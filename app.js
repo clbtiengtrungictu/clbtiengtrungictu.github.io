@@ -434,10 +434,10 @@ const doiMK = batBuoc => bieu({ ten: batBuoc ? 'Đặt mật khẩu mới' : 'Đ
 
 /* ---------- Khung trang ---------- */
 const MUC = [['tong-quan', 'Tổng quan', pTongQuan], ['thanh-vien', 'Thành viên', pThanhVien], ['ban', 'Các ban', pBan], ['viec', 'Công việc', pViec], ['su-kien', 'Sự kiện, điểm danh', pSuKien], ['quy', 'Quỹ CLB', pQuy], ['tuyen', 'Tuyển thành viên', pTuyen], null, ['nhat-ky', 'Nhật ký', pNhatKy], ['thung-rac', 'Thùng rác', pThungRac], ['cai-dat', 'Cài đặt', pCaiDat]];
-const an = '<div class="an-trien" aria-hidden="true">中</div>';
+const an = '<img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317">';
 const ve = () => {
   if (!toi) return; const m = MUC.find(x => x?.[0] === trang) || MUC[0], don = D.don_dang_ky.filter(d => d.trang_thai === 'Chờ duyệt').length, y = scrollY, ten = D.cai_dat[0]?.ten_clb || 'CLB Tiếng Trung';
-  $('#app').innerHTML = `${THU ? '<div class="mau">Bản xem thử với dữ liệu mẫu. Mọi thay đổi mất khi tải lại trang. Điền config.js để dùng thật.</div>' : ''}<div class="mobi"><button data-a="menu">Menu</button><b>${m[1]}</b></div><div class="khung"><nav class="thanh" aria-label="Menu chính"><div class="hieu">${an}<div><b>${e(ten)}</b><small>ICTU</small></div></div>${MUC.map(x => x ? `<button data-a="di" data-id="${x[0]}" ${x === m ? 'aria-current="page"' : ''}>${x[1]}${x[0] === 'tuyen' && don ? `<i>${don}</i>` : ''}</button>` : '<hr>').join('')}<div class="day"><p>${e(toi.ho_ten || toi.email)}<br>${VAI[toi.vai_tro]}</p><button data-a="lamMoi">Làm mới dữ liệu</button><button data-a="nen">Đổi nền sáng / tối</button><button data-a="thoat">Đăng xuất</button></div></nav><main>${m[2]()}</main></div>`;
+  $('#app').innerHTML = `${THU ? '<div class="mau">Bản xem thử với dữ liệu mẫu. Mọi thay đổi mất khi tải lại trang. Điền config.js để dùng thật.</div>' : ''}<div class="mobi"><button data-a="menu">Menu</button><b>${m[1]}</b><img src="logo-ngan.webp" alt="" width="66" height="38" style="width:auto"></div><div class="khung"><nav class="thanh" aria-label="Menu chính"><div class="hieu">${an}<b>${e(ten)}</b><small>ICTU</small></div>${MUC.map(x => x ? `<button data-a="di" data-id="${x[0]}" ${x === m ? 'aria-current="page"' : ''}>${x[1]}${x[0] === 'tuyen' && don ? `<i>${don}</i>` : ''}</button>` : '<hr>').join('')}<div class="day"><p>${e(toi.ho_ten || toi.email)}<br>${VAI[toi.vai_tro]}</p><button data-a="lamMoi">Làm mới dữ liệu</button><button data-a="nen">Đổi nền sáng / tối</button><button data-a="thoat">Đăng xuất</button></div></nav><main>${m[2]()}</main></div>`;
   document.title = `${m[1]} - ${ten}`; scrollTo(0, y);
 };
 const di = t => { trang = t; T.sk = T.dt = null; T.skq = T.skl = ''; document.body.classList.remove('mo-menu'); if (location.hash !== '#' + t) history.pushState(null, '', '#' + t); ve(); scrollTo(0, 0); if (!THU && Date.now() - lucTai > 60000) { lucTai = Date.now(); taiHet().then(() => { if (!$('dialog') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) ve(); }).catch(() => {}); } };
@@ -513,7 +513,7 @@ document.addEventListener('input', ev => { const o = ev.target.closest('[data-i]
 
 /* ---------- Trang công khai ---------- */
 const ngoai = (than, lop = '') => { $('#app').innerHTML = `<div class="ngoai ${lop}"><div class="o">${than}</div></div>`; };
-const hieu = (t, p) => `<div class="hieu">${an}<div><b>${e(t)}</b><small>${e(p)}</small></div></div>`;
+const hieu = (t, p) => `<div class="hieu"><img src="logo.webp" alt="${e(t)} ICTU" width="788" height="517"><small>${e(p)}</small></div>`;
 const guiNgoai = (f, lamGi) => { const b = $('button[type=submit]', f), l = $('.loi', f); f.onsubmit = async ev => { ev.preventDefault(); b.disabled = true; l.classList.add('an'); try { await lamGi(); } catch (x) { l.textContent = dichLoi(x); l.classList.remove('an'); } b.disabled = false; }; };
 const trangThamGia = async () => {
   const c = await api.goi('thong_tin_cong_khai'); document.title = 'Đăng ký ' + c.ten_clb;
