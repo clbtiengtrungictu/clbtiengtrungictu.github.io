@@ -46,6 +46,8 @@ const dichLoi = x => {
   const m = x?.message || String(x);
   if (/row-level security|permission denied|0 rows|PGRST116/i.test(m)) return 'Tài khoản của bạn không có quyền làm việc này, hoặc dữ liệu đã bị người khác thay đổi.';
   if (/thanh_vien_mssv_key/.test(m)) return 'Mã sinh viên này đã có (kiểm tra cả thùng rác).';
+  if (/bcn_ten_dang_nhap_key/.test(m)) return 'Tên đăng nhập này đã có người dùng.';
+  if (/bcn_ten_dang_nhap_dung/.test(m)) return 'Tên đăng nhập dài 3 đến 30 ký tự, chỉ gồm chữ thường không dấu, số, dấu chấm, gạch dưới.';
   if (/duplicate key/.test(m)) return 'Dữ liệu này đã tồn tại.';
   if (/dot_thu_id_fkey/.test(m)) return 'Đợt thu này đã có người đóng nên không xóa được.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Không kết nối được máy chủ. Kiểm tra mạng, hoặc dự án Supabase đang tạm dừng.';
@@ -82,7 +84,12 @@ const that = {
   sua: async (b, id, d) => kq(await sb.from(b).update(d).eq('id', id).select().single()),
   ghiDe: async (b, d, k) => kq(await sb.from(b).upsert(d, { onConflict: k }).select()),
   async xoa(b, id) { if (!kq(await sb.from(b).delete().eq('id', id).select('id')).length) throw new Error('0 rows'); },
-  goi: async (h, a) => kq(await sb.rpc(h, a))
+  goi: async (h, a) => kq(await sb.rpc(h, a)),
+  async tk(viec, b) {
+    const { data, error } = await sb.functions.invoke('tai-khoan', { body: { viec, ...b } });
+    if (error) { const x = await error.context?.json?.().catch(() => null); throw new Error(x?.loi || (error.context ? 'Máy chủ tài khoản chưa sẵn sàng. Thử lại sau.' : 'Failed to fetch')); }
+    return data;
+  }
 };
 let M = null;
 const id = () => 'm' + Math.random().toString(36).slice(2, 12);
@@ -96,7 +103,14 @@ const mauApi = {
   sua: async (b, i, d) => { const r = M[b].find(x => x.id === i); Object.assign(r, d); ghi('deleted_at' in d ? (d.deleted_at ? 'Xóa' : 'Khôi phục') : 'Sửa', b, r); return { ...r }; },
   ghiDe: async (b, d, k) => { const ks = k.split(','), r = []; for (const x of [].concat(d)) { const c = M[b].find(y => ks.every(q => y[q] === x[q])); r.push(c ? { ...Object.assign(c, x) } : (await mauApi.them(b, x))[0]); } return r; },
   xoa: async (b, i) => { if (b === 'dot_thu' && M.dong_quy.some(q => q.dot_thu_id === i)) throw new Error('dot_thu_id_fkey'); M[b] = M[b].filter(x => x.id !== i); },
+  async tk(viec, b) {
+    if (viec === 'tao') { if (M.bcn.some(x => x.ten_dang_nhap && x.ten_dang_nhap === b.ten_dang_nhap)) throw new Error('Tên đăng nhập này đã có người dùng.'); return { dong: (await mauApi.them('bcn', { ...b, email: b.email || b.ten_dang_nhap + '@taikhoan.invalid', hoat_dong: true, doi_mk: true }))[0], mat_khau: '123456' }; }
+    if (viec === 'dat-lai') return { dong: await mauApi.sua('bcn', b.id, { doi_mk: true }), mat_khau: '123456' };
+    if (viec === 'xoa') return mauApi.xoa('bcn', b.id);
+    throw new Error('Bản xem thử không có mật khẩu.');
+  },
   async goi(h, a) {
+    if (h === 'sua_ten_toi') return mauApi.sua('bcn', toi.id, { ho_ten: a.p_ten });
     if (h === 'ma_qr') return 'xemthu' + Math.floor(Date.now() / 60000);
     if (h === 'thong_tin_cong_khai') return { ...M.cai_dat[0], ban: M.ban };
     if (h === 'duyet_don') { const d = M.don_dang_ky.find(x => x.id === a.p_don); const { id: _, trang_thai, ly_do, created_at, ...o } = d; await mauApi.them('thanh_vien', { ...o, ban_id: a.p_ban, ngay_tham_gia: nay() }); d.trang_thai = 'Đã nhận'; return; }
@@ -110,7 +124,7 @@ const taoMau = () => {
   const lui = (d, h = 19) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
   const m = {}; BANG.forEach(b => m[b] = []);
   m.cai_dat = [{ id: 1, ten_clb: 'CLB Tiếng Trung', khau_hieu: 'Học cùng nhau, nói cùng nhau', mo_tuyen: true, loi_moi: 'Điền thông tin bên dưới, Ban Chủ nhiệm sẽ liên hệ với bạn.' }];
-  m.bcn = [{ id: 'b1', email: 'xemthu@clb', ho_ten: 'Tài khoản xem thử', vai_tro: 'chu_nhiem', quan_ly_quy: true, hoat_dong: true }];
+  m.bcn = [{ id: 'b1', email: 'xemthu@clb', ho_ten: 'Tài khoản xem thử', ten_dang_nhap: 'xemthu', vai_tro: 'chu_nhiem', quan_ly_quy: true, hoat_dong: true }];
   m.ban = ['Ban Chuyên môn', 'Ban Truyền thông', 'Ban Sự kiện'].map((ten, i) => ({ id: 'ban' + i, ten, mo_ta: ['Nội dung sinh hoạt, luyện nói, ôn HSK', 'Bài đăng, hình ảnh, video', 'Tổ chức chương trình, hậu cần'][i], truong_ban_id: 't' + (i + 1) }));
   for (let i = 0; i < 48; i++) {
     const nu = rd(10) < 6, k = 22 + rd(4);
@@ -544,19 +558,49 @@ const bangNK = () => { const q = khongDau(T.nk), a = D.nhat_ky.filter(n => !q ||
 const pNhatKy = () => `${dau('Nhật ký', '500 thao tác gần nhất. Không ai sửa hay xóa được từ web.')}<div class="loc"><input type="search" data-i="nk" value="${e(T.nk)}" placeholder="Tìm người, thao tác, tên" aria-label="Tìm nhật ký"></div><div id="bang">${bangNK()}</div>`;
 const pThungRac = () => { const a = [['thanh_vien', 'ho_ten'], ['su_kien', 'ten'], ['giao_dich', 'noi_dung']].flatMap(([b, k]) => D[b].filter(x => x.deleted_at).map(x => ({ b, ten: x[k], x }))).sort((m, n) => m.x.deleted_at < n.x.deleted_at ? 1 : -1); return `${dau('Thùng rác', 'Mục đã xóa được giữ ở đây cho đến khi Chủ nhiệm xóa hẳn.')}<div class="cuon"><table><thead><tr><th>Tên</th><th>Loại</th><th>Xóa lúc</th><th></th></tr></thead><tbody>${a.map(({ b, ten, x }) => `<tr><td>${e(ten)}</td><td>${e(TEN_BANG[b])}</td><td>${ngayGio(x.deleted_at)}</td><td>${(b === 'giao_dich' ? quyenQuy() : quyenXoa()) ? `<button class="nut be" data-a="khoiPhuc" data-b="${b}" data-id="${x.id}">Khôi phục</button>` : ''} ${laCN() && b !== 'giao_dich' ? `<button class="nut be nguy" data-a="xoaHan" data-b="${b}" data-id="${x.id}">Xóa hẳn</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="mo">Thùng rác trống</td></tr>'}</tbody></table></div>`; };
 const pCaiDat = () => { const c = D.cai_dat[0] || {}; return `${dau('Cài đặt')}<div class="luoi"><section class="o"><div class="hang gian"><h2>Thông tin CLB</h2>${laCN() ? '<button class="nut be" data-a="suaCD">Sửa</button>' : ''}</div><dl><dt>Tên</dt><dd>${e(c.ten_clb)}</dd><dt>Khẩu hiệu</dt><dd>${e(c.khau_hieu)}</dd><dt>Lời mời ở form</dt><dd>${e(c.loi_moi)}</dd></dl></section>
-  <section class="o"><div class="hang gian"><h2>Tài khoản Ban Chủ nhiệm</h2>${laCN() ? '<button class="nut be" data-a="themBCN">Thêm người</button>' : ''}</div><div class="cuon"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Quyền</th><th>Quản lý quỹ</th><th></th></tr></thead><tbody>${D.bcn.map(b => `<tr><td>${e(b.ho_ten)}</td><td>${e(b.email)}</td><td>${VAI[b.vai_tro]}${b.hoat_dong ? '' : ' ' + the('Đã khóa', 's')}</td><td>${b.quan_ly_quy || b.vai_tro === 'chu_nhiem' ? 'Có' : 'Không'}</td><td>${laCN() ? `<button class="nut be" data-a="suaBCN" data-id="${b.id}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div><p class="mo nho" style="margin-top:12px">Chủ nhiệm: toàn quyền. Phó: mọi việc trừ cài đặt, phân quyền, xóa hẳn. Ủy viên: thêm và sửa, không xóa và không xuất danh sách thành viên.</p></section>
-  <section class="o"><h2>Tài khoản của bạn</h2><div class="hang"><button class="nut" data-a="doiMK">Đổi mật khẩu</button>${laCN() ? '<button class="nut" data-a="saoLuu">Tải bản sao lưu Excel</button>' : ''}</div></section></div>`; };
-const suaBCN = b => bieu({ ten: b ? 'Sửa tài khoản' : 'Thêm người vào BCN', lop: 'hep', gt: b || { hoat_dong: true }, dau: b ? '' : '<p class="tin" style="margin-bottom:14px">Sau khi thêm ở đây, tạo tài khoản cùng email trong Supabase: Authentication, Users, Add user.</p>', truong: [{ k: 'ho_ten', n: 'Họ tên', bb: 1, ca: 1 }, { k: 'email', n: 'Email đăng nhập', l: 'email', bb: 1, ca: 1 }, { k: 'vai_tro', n: 'Quyền', l: 'chon', ca: 1, md: 'uy_vien', ds: Object.entries(VAI) }, { k: 'quan_ly_quy', n: 'Được ghi sổ quỹ', l: 'tich', ca: 1 }, { k: 'hoat_dong', n: 'Đang hoạt động', l: 'tich', ca: 1, gy: 'Bỏ chọn để khóa quyền truy cập ngay' }], luu: async v => { v.email = v.email.toLowerCase(); thayDong('bcn', b ? await api.sua('bcn', b.id, v) : await api.them('bcn', v)); toi = D.bcn.find(x => x.id === toi.id) || toi; bao('Đã lưu'); } });
-const doiMK = batBuoc => bieu({ ten: batBuoc ? 'Đặt mật khẩu mới' : 'Đổi mật khẩu', lop: 'hep', truong: [{ k: 'a', n: 'Mật khẩu mới', l: 'password', bb: 1, ca: 1, tt: 'minlength="8" autocomplete="new-password"', gy: 'Ít nhất 8 ký tự' }, { k: 'b', n: 'Nhập lại', l: 'password', bb: 1, ca: 1, tt: 'autocomplete="new-password"' }], luu: async v => { if (v.a !== v.b) throw new Error('Hai mật khẩu chưa giống nhau.'); if (THU) throw new Error('Bản xem thử không có mật khẩu.'); kq(await sb.auth.updateUser({ password: v.a })); bao('Đã đổi mật khẩu'); } });
+  <section class="o"><div class="hang gian"><h2>Tài khoản Ban Chủ nhiệm</h2>${laCN() ? '<button class="nut chinh" data-a="themBCN">Cấp tài khoản</button>' : ''}</div><div class="cuon"><table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Email</th><th>Quyền</th><th>Quản lý quỹ</th><th></th></tr></thead><tbody>${D.bcn.slice().sort((a, b) => soTen(a.ho_ten || a.email, b.ho_ten || b.email)).map(b => `<tr><td class="chinh-td">${e(b.ho_ten)}${b.id === toi.id ? ' ' + the('Bạn', 'x') : ''}</td><td>${trongO(b.ten_dang_nhap)}</td><td>${trongO(emailThat(b))}</td><td>${VAI[b.vai_tro]}${b.hoat_dong ? '' : ' ' + the('Đã khóa', 's')}${b.doi_mk ? ' ' + the('Chưa đổi mật khẩu', 'v') : ''}</td><td>${b.quan_ly_quy || b.vai_tro === 'chu_nhiem' ? 'Có' : 'Không'}</td><td>${laCN() ? `<button class="nut be" data-a="suaBCN" data-id="${b.id}">Sửa</button>${b.id === toi.id ? '' : ` <button class="nut be" data-a="datLaiMK" data-id="${b.id}">Đặt lại mật khẩu</button> <button class="nut be nguy" data-a="xoaBCN" data-id="${b.id}">Xóa</button>`}` : ''}</td></tr>`).join('')}</tbody></table></div><p class="mo nho" style="margin-top:12px">Chủ nhiệm: toàn quyền. Phó: mọi việc trừ cài đặt, phân quyền, xóa hẳn. Ủy viên: thêm và sửa, không xóa và không xuất danh sách thành viên.</p></section>
+  ${laCN() ? '<section class="o"><h2>Sao lưu</h2><button class="nut" data-a="saoLuu">Tải bản sao lưu Excel</button></section>' : ''}</div>`; };
+const emailThat = b => /\.invalid$/.test(b.email) ? '' : b.email;
+const dangNhapBang = b => [b.ten_dang_nhap, emailThat(b)].filter(Boolean).join(' hoặc ');
+const tinTK = b => `Tài khoản web CLB của ${b.ho_ten}\nĐịa chỉ: ${goc()}\nĐăng nhập bằng: ${dangNhapBang(b)}\nMật khẩu tạm: 123456\nLần đầu đăng nhập, web sẽ yêu cầu đổi mật khẩu. Mật khẩu tạm dùng được trong 7 ngày.`;
+const baoTK = (ten, b) => { const d = hop({ ten, lop: 'hep', than: `<dl><dt>Họ tên</dt><dd>${e(b.ho_ten)}</dd><dt>Đăng nhập bằng</dt><dd><b>${e(dangNhapBang(b))}</b></dd><dt>Mật khẩu tạm</dt><dd><b>123456</b></dd></dl><p class="tin v" style="margin-top:16px">Nhắn người này đăng nhập và đổi mật khẩu sớm. Trước khi đổi, tài khoản chưa xem được dữ liệu nào. Sau 7 ngày mật khẩu tạm hết hạn.</p>`, chan: '<button class="nut chinh" data-chep>Chép tin gửi người này</button>' }); $('[data-chep]', d).onclick = () => chep(tinTK(b)); };
+const TEN_DN = { k: 'ten_dang_nhap', n: 'Tên đăng nhập', ca: 1, goi: 'VD: duchieu', tt: 'pattern="[a-z0-9._]{3,30}" maxlength="30" autocapitalize="none" title="3 đến 30 ký tự: chữ thường không dấu, số, dấu chấm, gạch dưới"' };
+const QUYEN_TK = [{ k: 'vai_tro', n: 'Quyền', l: 'chon', ca: 1, md: 'uy_vien', ds: Object.entries(VAI) }, { k: 'quan_ly_quy', n: 'Được ghi sổ quỹ', l: 'tich', ca: 1 }];
+const suaBCN = b => b ? bieu({ ten: 'Sửa tài khoản', lop: 'hep', gt: b, dau: `<p class="mo" style="margin-bottom:14px">Email: ${e(emailThat(b) || 'Chưa có')}</p>`, truong: [{ k: 'ho_ten', n: 'Họ tên', bb: 1, ca: 1 }, { ...TEN_DN, bb: !emailThat(b) }, ...QUYEN_TK, { k: 'hoat_dong', n: 'Đang hoạt động', l: 'tich', ca: 1, gy: 'Bỏ chọn để khóa quyền truy cập ngay' }], luu: async v => { thayDong('bcn', await api.sua('bcn', b.id, v)); toi = D.bcn.find(x => x.id === toi.id) || toi; bao('Đã lưu'); } })
+  : bieu({ ten: 'Cấp tài khoản', lop: 'hep', nut: 'Cấp tài khoản', dau: '<p class="tin" style="margin-bottom:14px">Điền tên đăng nhập, email, hoặc cả hai. Mật khẩu tạm là <b>123456</b>.</p>', truong: [{ k: 'ho_ten', n: 'Họ tên', bb: 1, ca: 1 }, TEN_DN, { k: 'email', n: 'Email', l: 'email', ca: 1, gy: 'Có email thì người này tự lấy lại được mật khẩu' }, ...QUYEN_TK], luu: async v => { if (!v.ten_dang_nhap && !v.email) throw new Error('Nhập tên đăng nhập hoặc email.'); const x = await api.tk('tao', v); thayDong('bcn', x.dong); setTimeout(() => baoTK('Đã cấp tài khoản', x.dong), 60); } });
+
+/* Thông tin tài khoản của người đang đăng nhập */
+const pTaiKhoan = () => `${dau('Tài khoản của bạn')}<div class="luoi l22"><section class="o"><div class="nguoi to">${mat(toi.ho_ten || toi.email)}<div><h2>${e(toi.ho_ten)}</h2><span class="mo">${VAI[toi.vai_tro]}</span></div></div><dl style="margin-top:18px"><dt>Tên đăng nhập</dt><dd>${trongO(toi.ten_dang_nhap)}</dd><dt>Email</dt><dd>${trongO(emailThat(toi))}</dd><dt>Quản lý quỹ</dt><dd>${quyenQuy() ? 'Có' : 'Không'}</dd></dl><p class="mo nho" style="margin-top:14px">${laCN() ? 'Đổi tên đăng nhập hoặc quyền ở Cài đặt.' : 'Cần đổi tên đăng nhập hoặc quyền, nhờ Chủ nhiệm.'}</p></section>
+  <section class="o"><h2>Đổi họ tên</h2><form class="bieu" data-tk="ten"><label class="ca">Họ tên<input name="ten" required minlength="2" maxlength="80" value="${e(toi.ho_ten)}" autocomplete="name"></label><p class="loi an ca" role="alert"></p><div class="ca"><button class="nut chinh" type="submit">Lưu họ tên</button></div></form></section>
+  <section class="o"><h2>Đổi mật khẩu</h2><form class="bieu" data-tk="mk">${oMK('cu', 'Mật khẩu hiện tại', 'current-password')}${oMK('a', 'Mật khẩu mới', 'new-password', 'Ít nhất 8 ký tự, không chứa 123456')}${oMK('b', 'Nhập lại mật khẩu mới', 'new-password')}<p class="loi an ca" role="alert"></p><div class="ca"><button class="nut chinh" type="submit">Đổi mật khẩu</button></div></form></section></div>`;
+const oMK = (k, n, ac, gy = '') => `<label class="ca">${n}<input name="${k}" type="password" required autocomplete="${ac}" ${ac === 'new-password' ? 'minlength="8" maxlength="72"' : ''}>${gy ? `<small>${gy}</small>` : ''}</label>`;
+const datMK = async f => {
+  const g = k => f.elements[k]?.value || ''; if (g('a') !== g('b')) throw new Error('Hai mật khẩu mới chưa giống nhau.');
+  await api.tk('doi-mat-khau', { cu: g('cu'), moi: g('a') });
+  kq(await sb.auth.signInWithPassword({ email: toi.email, password: g('a') }));
+};
+document.addEventListener('submit', async ev => {
+  const f = ev.target.closest('[data-tk]'); if (!f) return; ev.preventDefault();
+  const b = $('button[type=submit]', f), l = $('.loi', f); b.disabled = true; l.classList.add('an');
+  try { if (f.dataset.tk === 'ten') { toi = await api.goi('sua_ten_toi', { p_ten: f.elements.ten.value.trim() }); thayDong('bcn', toi); bao('Đã lưu họ tên'); } else { await datMK(f); bao('Đã đổi mật khẩu'); } ve(); }
+  catch (x) { l.textContent = dichLoi(x); l.classList.remove('an'); b.disabled = false; }
+});
+// Lần đầu đăng nhập bằng mật khẩu tạm
+const trangDoiMK = () => {
+  ngoai(`${hieu('CLB Tiếng Trung', 'Dành cho Ban Chủ nhiệm')}<h1>Đặt mật khẩu của bạn</h1><p class="mo" style="margin:6px 0 16px">Chào ${e(toi.ho_ten)}. Bạn đang dùng mật khẩu tạm, hãy đổi sang mật khẩu riêng để vào web.</p><form class="bieu">${oMK('a', 'Mật khẩu mới', 'new-password', 'Ít nhất 8 ký tự, không chứa 123456')}${oMK('b', 'Nhập lại', 'new-password')}<p class="loi an ca" role="alert"></p><button class="nut chinh ca" type="submit">Lưu và vào web</button></form><p style="margin-top:14px"><button class="lk" id="ra">Đăng xuất</button></p>`, 'dn');
+  const f = $('form'); guiNgoai(f, async () => { await datMK(f); toi = null; await vao(); }); $('#ra').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+};
+// Từ đường dẫn quên mật khẩu trong email
+const doiMK = () => bieu({ ten: 'Đặt mật khẩu mới', lop: 'hep', truong: [{ k: 'a', n: 'Mật khẩu mới', l: 'password', bb: 1, ca: 1, tt: 'minlength="8" autocomplete="new-password"', gy: 'Ít nhất 8 ký tự' }, { k: 'b', n: 'Nhập lại', l: 'password', bb: 1, ca: 1, tt: 'autocomplete="new-password"' }], luu: async v => { if (v.a !== v.b) throw new Error('Hai mật khẩu chưa giống nhau.'); kq(await sb.auth.updateUser({ password: v.a })); bao('Đã đổi mật khẩu'); } });
 
 /* ---------- Khung trang ---------- */
-const MUC = [['tong-quan', 'Tổng quan', pTongQuan], ['thanh-vien', 'Thành viên', pThanhVien], ['ban', 'Các ban', pBan], ['viec', 'Công việc', pViec], ['su-kien', 'Sự kiện, điểm danh', pSuKien], ['quy', 'Quỹ CLB', pQuy], ['tuyen', 'Tuyển thành viên', pTuyen], null, ['nhat-ky', 'Nhật ký', pNhatKy], ['thung-rac', 'Thùng rác', pThungRac], ['cai-dat', 'Cài đặt', pCaiDat]];
+const MUC = [['tong-quan', 'Tổng quan', pTongQuan], ['thanh-vien', 'Thành viên', pThanhVien], ['ban', 'Các ban', pBan], ['viec', 'Công việc', pViec], ['su-kien', 'Sự kiện, điểm danh', pSuKien], ['quy', 'Quỹ CLB', pQuy], ['tuyen', 'Tuyển thành viên', pTuyen], null, ['nhat-ky', 'Nhật ký', pNhatKy], ['thung-rac', 'Thùng rác', pThungRac], ['cai-dat', 'Cài đặt', pCaiDat], ['tai-khoan', 'Tài khoản của bạn', pTaiKhoan]];
 const an = '<img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317">';
 const DAY = [['tong-quan', 'Tổng quan'], ['thanh-vien', 'Thành viên'], ['su-kien', 'Điểm danh'], ['quy', 'Quỹ']];
 const nutMuc = (k, t, them = '', act = 'di') => `<button data-a="${act}" data-id="${k}" ${k === trang && act === 'di' ? 'aria-current="page"' : ''}>${hinh(k === 'menu' ? 'them' : k)}<span>${t}</span>${them}</button>`;
 const ve = () => {
   if (!toi) return; const m = MUC.find(x => x?.[0] === trang) || MUC[0], don = D.don_dang_ky.filter(d => d.trang_thai === 'Chờ duyệt').length, y = scrollY, ten = D.cai_dat[0]?.ten_clb || 'CLB Tiếng Trung', so = don ? `<i>${don}</i>` : '';
-  $('#app').innerHTML = `${THU ? '<div class="mau">Bản xem thử với dữ liệu mẫu. Mọi thay đổi mất khi tải lại trang. Điền config.js để dùng thật.</div>' : ''}<div class="mobi"><img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317"><b>${e(ten)}</b><button data-a="timNhanh" aria-label="Tìm nhanh">${hinh('tim')}</button></div><div class="khung"><nav class="thanh" aria-label="Menu chính"><div class="hieu">${an}<b>${e(ten)}</b></div><button class="tim" data-a="timNhanh">${hinh('tim')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button>${MUC.map(x => x ? nutMuc(x[0], x[1], x[0] === 'tuyen' ? so : '') : '<hr>').join('')}<div class="day"><p>${mat(toi.ho_ten || toi.email)}<span><b>${e(toi.ho_ten || toi.email)}</b><br>${VAI[toi.vai_tro]}</span></p><button data-a="lamMoi">${hinh('lam_moi')}Làm mới dữ liệu</button><button data-a="nen">${hinh('nen')}Đổi nền sáng / tối</button><button data-a="thoat">${hinh('thoat')}Đăng xuất</button></div></nav><main>${m[2]()}</main></div><nav class="duoi" aria-label="Menu nhanh">${DAY.map(([k, t]) => nutMuc(k, t)).join('')}${nutMuc('menu', 'Thêm', so, 'themNua')}</nav>`;
+  $('#app').innerHTML = `${THU ? '<div class="mau">Bản xem thử với dữ liệu mẫu. Mọi thay đổi mất khi tải lại trang. Điền config.js để dùng thật.</div>' : ''}<div class="mobi"><img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317"><b>${e(ten)}</b><button data-a="timNhanh" aria-label="Tìm nhanh">${hinh('tim')}</button></div><div class="khung"><nav class="thanh" aria-label="Menu chính"><div class="hieu">${an}<b>${e(ten)}</b></div><button class="tim" data-a="timNhanh">${hinh('tim')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button>${MUC.filter(x => x?.[0] !== 'tai-khoan').map(x => x ? nutMuc(x[0], x[1], x[0] === 'tuyen' ? so : '') : '<hr>').join('')}<div class="day"><button class="toi" data-a="di" data-id="tai-khoan" ${trang === 'tai-khoan' ? 'aria-current="page"' : ''}>${mat(toi.ho_ten || toi.email)}<span><b>${e(toi.ho_ten || toi.email)}</b><br>Xem tài khoản</span></button><button data-a="lamMoi">${hinh('lam_moi')}Làm mới dữ liệu</button><button data-a="nen">${hinh('nen')}Đổi nền sáng / tối</button><button data-a="thoat">${hinh('thoat')}Đăng xuất</button></div></nav><main>${m[2]()}</main></div><nav class="duoi" aria-label="Menu nhanh">${DAY.map(([k, t]) => nutMuc(k, t)).join('')}${nutMuc('menu', 'Thêm', so, 'themNua')}</nav>`;
   document.title = `${m[1]} - ${ten}`; ganNhan(); scrollTo(0, y);
 };
 // Trên điện thoại mỗi dòng bảng thành một thẻ, nhãn lấy từ tiêu đề cột
@@ -647,7 +691,9 @@ const A = {
   khoiPhuc: x => lam(async () => { thayDong(x.b, await api.sua(x.b, x.id, { deleted_at: null })); cc = null; }, 'Đã khôi phục'),
   xoaHan: async x => { const r = D[x.b].find(y => y.id === x.id); if (await hoi('Xóa hẳn', `Xóa hẳn "${r.ho_ten || r.ten}" cùng dữ liệu điểm danh liên quan? Không khôi phục được.`, 'Xóa hẳn', 1)) lam(async () => { await api.xoa(x.b, x.id); await taiLai(x.b, 'diem_danh', 'dong_quy', 'ban', 'cong_viec', 'nhat_ky'); }, 'Đã xóa hẳn'); },
   suaCD: () => bieu({ ten: 'Thông tin CLB', gt: D.cai_dat[0], truong: [{ k: 'ten_clb', n: 'Tên CLB', bb: 1, ca: 1 }, { k: 'khau_hieu', n: 'Khẩu hiệu', ca: 1, rong: '' }, { k: 'loi_moi', n: 'Lời mời ở form đăng ký', l: 'dai', ca: 1, rong: '' }], luu: async v => { thayDong('cai_dat', await api.sua('cai_dat', 1, v)); bao('Đã lưu'); } }),
-  themBCN: () => suaBCN(), suaBCN: x => suaBCN(D.bcn.find(b => b.id === x.id)), doiMK: () => doiMK(),
+  themBCN: () => suaBCN(), suaBCN: x => suaBCN(D.bcn.find(b => b.id === x.id)),
+  datLaiMK: async x => { const b = D.bcn.find(y => y.id === x.id); if (await hoi('Đặt lại mật khẩu', `Đưa mật khẩu của ${b.ho_ten} về 123456? Người này phải đổi mật khẩu mới thì mới xem được dữ liệu.`, 'Đặt lại')) { let r; if (await lam(async () => { r = await api.tk('dat-lai', { id: b.id }); thayDong('bcn', r.dong); })) baoTK('Đã đặt lại mật khẩu', r.dong); } },
+  xoaBCN: async x => { const b = D.bcn.find(y => y.id === x.id); if (await hoi('Xóa tài khoản', `Xóa tài khoản của ${b.ho_ten}? Người này không đăng nhập được nữa. Dữ liệu họ đã nhập vẫn còn. Không khôi phục được.`, 'Xóa tài khoản', 1)) lam(async () => { await api.tk('xoa', { id: b.id }); D.bcn = D.bcn.filter(y => y.id !== b.id); }, 'Đã xóa tài khoản'); },
   saoLuu: () => lam(() => xuat('sao-luu-clb', Object.fromEntries(BANG.map(b => { const k = Object.keys(D[b][0] || { trong: 1 }); return [b, [k, ...D[b].map(r => k.map(x => typeof r[x] === 'object' && r[x] ? JSON.stringify(r[x]).slice(0, 32000) : r[x]))]]; }))), 'Đã tải bản sao lưu')
 };
 const C = {
@@ -681,16 +727,16 @@ const trangDiemDanh = q => {
   const f = $('form'); guiNgoai(f, async () => { const m = f.elements.m.value.trim().toUpperCase(); const t = await api.goi('diem_danh_qr', { p_sk: q.get('dd'), p_ma: q.get('ma'), p_mssv: m }); try { localStorage.mssv = m; } catch {} ngoai(`${hieu('CLB Tiếng Trung', 'Điểm danh')}<h1>Đã điểm danh</h1><p style="margin-top:8px">${e(m)} có mặt tại ${e(t)}.</p>`, 'dn'); });
 };
 const trangDangNhap = tb => {
-  ngoai(`${hieu('CLB Tiếng Trung', 'Dành cho Ban Chủ nhiệm')}${tb ? `<p class="loi" style="margin:0 0 14px">${e(tb)}</p>` : ''}<form><label class="nhan">Email<input name="em" type="email" required autocomplete="username" style="width:100%;margin-top:5px"></label><label class="nhan" style="margin-top:12px" for="mk">Mật khẩu</label><div class="mk"><input id="mk" name="mk" type="password" required autocomplete="current-password"><button type="button" data-a="hienMK">Hiện</button></div><p class="loi an" role="alert"></p><button class="nut chinh" type="submit" style="width:100%;margin-top:16px">Đăng nhập</button></form><p style="margin-top:14px"><button class="lk" id="quen">Quên mật khẩu</button></p>`, 'dn');
-  const f = $('form'); guiNgoai(f, async () => { kq(await sb.auth.signInWithPassword({ email: f.elements.em.value.trim(), password: f.elements.mk.value })); await vao(); });
-  $('#quen').onclick = async () => { const em = f.elements.em; if (!em.reportValidity()) return; const { error } = await sb.auth.resetPasswordForEmail(em.value.trim(), { redirectTo: goc() }); error ? bao(dichLoi(error), 1) : bao('Nếu email có tài khoản, đường dẫn đặt lại mật khẩu đã được gửi.'); };
+  ngoai(`${hieu('CLB Tiếng Trung', 'Dành cho Ban Chủ nhiệm')}${tb ? `<p class="loi" style="margin:0 0 14px">${e(tb)}</p>` : ''}<form><label class="nhan">Tên đăng nhập hoặc email<input name="em" required autocomplete="username" autocapitalize="none" style="width:100%;margin-top:5px"></label><label class="nhan" style="margin-top:12px" for="mk">Mật khẩu</label><div class="mk"><input id="mk" name="mk" type="password" required autocomplete="current-password"><button type="button" data-a="hienMK">Hiện</button></div><p class="loi an" role="alert"></p><button class="nut chinh" type="submit" style="width:100%;margin-top:16px">Đăng nhập</button></form><p style="margin-top:14px"><button class="lk" id="quen">Quên mật khẩu</button></p>`, 'dn');
+  const f = $('form'); guiNgoai(f, async () => { const t = f.elements.em.value.trim(), mk = f.elements.mk.value; if (t.includes('@')) kq(await sb.auth.signInWithPassword({ email: t, password: mk })); else kq(await sb.auth.setSession(await api.tk('dang-nhap', { ten: t, mk }))); await vao(); });
+  $('#quen').onclick = async () => { const em = f.elements.em; if (!em.value.includes('@')) { em.focus(); return bao('Nhập email của tài khoản để nhận đường dẫn. Tài khoản không có email thì nhờ Chủ nhiệm đặt lại mật khẩu.', 1); } const { error } = await sb.auth.resetPasswordForEmail(em.value.trim(), { redirectTo: goc() }); error ? bao(dichLoi(error), 1) : bao('Nếu email có tài khoản, đường dẫn đặt lại mật khẩu đã được gửi.'); };
 };
 const vao = async () => {
   if (!THU) {
     const { data: { session: s } } = await sb.auth.getSession(); if (!s) return trangDangNhap();
-    const r = kq(await sb.from('bcn').select('*').eq('email', s.user.email.toLowerCase()).maybeSingle());
+    const r = kq(await sb.rpc('tai_khoan_toi'));
     if (!r?.hoat_dong) { await sb.auth.signOut(); return trangDangNhap('Tài khoản này chưa được cấp quyền Ban Chủ nhiệm.'); }
-    toi = r;
+    toi = r; if (r.doi_mk) return trangDoiMK();
   }
   await taiHet(); if (THU) toi = D.bcn[0];
   docDuong(); ve();
