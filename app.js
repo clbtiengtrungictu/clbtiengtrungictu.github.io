@@ -142,9 +142,12 @@ const hd = () => tvs().filter(t => t.trang_thai === 'Hoạt động');
 const sks = () => D.su_kien.filter(s => !s.deleted_at);
 const gds = () => D.giao_dich.filter(g => !g.deleted_at);
 const tv = i => D.thanh_vien.find(t => t.id === i);
+// Trang cũ ghi "Thành viên CLB Tiếng Trung": bỏ phần tên CLB để lọc và hiển thị thống nhất
+const gonCV = t => String(t || '').replace(/\s+CLB\b.*$/i, '').trim() || 'Thành viên';
+const gonTV = (b, x) => b === 'thanh_vien' && x ? { ...x, chuc_vu: gonCV(x.chuc_vu) } : x;
 const tenTV = i => i ? tv(i)?.ho_ten || 'Đã xóa' : '';
 const tenBan = i => D.ban.find(b => b.id === i)?.ten || '';
-const thayDong = (b, r) => { for (const x of [].concat(r)) { const i = D[b].findIndex(y => y.id === x.id); i < 0 ? D[b].push(x) : D[b][i] = x; } };
+const thayDong = (b, r) => { for (const x0 of [].concat(r)) { const x = gonTV(b, x0), i = D[b].findIndex(y => y.id === x.id); i < 0 ? D[b].push(x) : D[b][i] = x; } };
 const soDu = () => tong(D.dong_quy, q => q.so_tien) + tong(gds(), g => g.loai === 'Thu' ? g.so_tien : -g.so_tien);
 
 // Chuyên cần: chỉ tính buổi đã qua, có bật tính chuyên cần và đã có người được điểm danh
@@ -169,8 +172,8 @@ const chuyenCan = () => {
 };
 const daDong = d => { const m = new Map(D.dong_quy.filter(q => q.dot_thu_id === d.id).map(q => [q.thanh_vien_id, q])); return hd().map(t => { const q = m.get(t.id); return { t, q, du: !!q && (q.hinh_thuc === 'Miễn' || q.so_tien >= d.so_tien) }; }); };
 
-const taiHet = async () => { const r = await Promise.all(BANG.map(b => api.doc(b))); BANG.forEach((b, i) => D[b] = r[i]); cc = null; lucTai = Date.now(); };
-const taiLai = async (...b) => { const r = await Promise.all(b.map(x => api.doc(x))); b.forEach((x, i) => D[x] = r[i]); cc = null; };
+const taiHet = async () => { const r = await Promise.all(BANG.map(b => api.doc(b))); BANG.forEach((b, i) => D[b] = r[i].map(x => gonTV(b, x))); cc = null; lucTai = Date.now(); };
+const taiLai = async (...b) => { const r = await Promise.all(b.map(x => api.doc(x))); b.forEach((x, i) => D[x] = r[i].map(y => gonTV(x, y))); cc = null; };
 
 /* ---------- Hộp thoại ---------- */
 const hop = ({ ten, than, chan = '', lop = '', dong, giu }) => {
@@ -363,7 +366,7 @@ const phanTich = wb => {
     if (thay.has(mssv)) return loi.push(`Dòng ${so}: mã ${mssv} bị lặp trong file`); thay.add(mssv);
     const t = cu.get(mssv); if (t?.deleted_at) return loi.push(`Dòng ${so}: ${ten} đang ở thùng rác`);
     const v = { mssv, ho_ten: ten };
-    for (const k of ['gioi_tinh', 'dan_toc', 'chi_hoi', 'chuc_vu', 'email', 'trinh_do', 'ghi_chu']) if (g(k)) v[k] = g(k);
+    for (const k of ['gioi_tinh', 'dan_toc', 'chi_hoi', 'chuc_vu', 'email', 'trinh_do', 'ghi_chu']) if (g(k)) v[k] = k === 'chuc_vu' ? gonCV(g(k)) : g(k);
     if (g('lien_chi_hoi')) v.lien_chi_hoi = KHOA.find(k => khongDau(k) === khongDau(g('lien_chi_hoi'))) || g('lien_chi_hoi');
     if (g('sdt')) { let s = g('sdt').replace(/\D/g, ''); if (s.length === 9) s = '0' + s; if (/^84\d{9}$/.test(s)) s = '0' + s.slice(2); if (/^0\d{9}$/.test(s)) v.sdt = s; else loi.push(`Dòng ${so}: SĐT của ${ten} chưa đúng, đã bỏ qua SĐT`); }
     for (const k of ['ngay_sinh', 'ngay_tham_gia']) if (c[k] != null) { const n = docNgay(r[c[k]]); if (n === undefined) loi.push(`Dòng ${so}: ngày của ${ten} chưa đúng, đã bỏ qua ngày`); else if (n) v[k] = n; }
