@@ -8,7 +8,7 @@ const CHUC_VU = ['Thành viên', 'Chủ nhiệm', 'Phó Chủ nhiệm', 'Ủy vi
 const TRINH_DO = ['Chưa học', 'HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'HSK 6 trở lên'];
 const TT = ['Hoạt động', 'Tạm nghỉ', 'Đã rời'];
 const LOAI_SK = ['Sinh hoạt', 'Lớp học', 'Sự kiện', 'Họp BCN', 'Tình nguyện'];
-const DM = ['Hội phí', 'Tài trợ', 'Tổ chức sự kiện', 'In ấn', 'Quà tặng', 'Nước uống', 'Khác'];
+const DM = ['Hội phí', 'Tài trợ', 'Tổ chức sự kiện', 'In ấn', 'Quà tặng', 'Nước uống', 'Hoàn quỹ', 'Khác'];
 const VAI = { chu_nhiem: 'Chủ nhiệm', pho: 'Phó Chủ nhiệm', uy_vien: 'Ủy viên' };
 const TEN_BANG = { bcn: 'tài khoản BCN', cai_dat: 'cài đặt', ban: 'ban', thanh_vien: 'thành viên', su_kien: 'sự kiện', diem_danh: 'điểm danh', cong_viec: 'công việc', dot_thu: 'đợt thu', dong_quy: 'khoản đóng quỹ', giao_dich: 'giao dịch quỹ', don_dang_ky: 'đơn đăng ký' };
 const BANG = ['bcn', 'cai_dat', 'ban', 'thanh_vien', 'su_kien', 'diem_danh', 'cong_viec', 'dot_thu', 'dong_quy', 'giao_dich', 'don_dang_ky', 'nhat_ky'];
@@ -220,7 +220,7 @@ const pTongQuan = () => {
   const them = (n, chu, act, nut, dl = '') => n && viec.push(`<li><div><b class="so">${n}</b> ${chu}</div><button class="nut be" data-a="${act}" ${dl}>${nut}</button></li>`);
   them(don, 'đơn đăng ký chờ duyệt', 'di', 'Duyệt', 'data-id="tuyen"');
   them(D.cong_viec.filter(v => v.trang_thai !== 'Xong' && v.han && v.han < nay()).length, 'công việc quá hạn', 'di', 'Xem', 'data-id="viec"');
-  D.dot_thu.forEach(d => them(daDong(d).filter(x => !x.du).length, `người chưa đóng đủ ${e(d.ten)}`, 'moDT', 'Xem', `data-id="${d.id}"`));
+  D.dot_thu.filter(d => !d.ket_thuc).forEach(d => them(daDong(d).filter(x => !x.du).length, `người chưa đóng đủ ${e(d.ten)}`, 'moDT', 'Xem', `data-id="${d.id}"`));
   them(a.filter(t => c.r.get(t.id)?.vang >= 3).length, 'người vắng từ 3 buổi liên tiếp', 'dsVang', 'Xem');
   them(a.filter(t => thieu(t).length).length, 'hồ sơ thiếu thông tin', 'dsThieu', 'Xem');
   const th = new Date().getMonth() + 1, sn = a.filter(t => t.ngay_sinh && +t.ngay_sinh.slice(5, 7) === th).sort((x, y) => x.ngay_sinh.slice(8) - y.ngay_sinh.slice(8));
@@ -398,9 +398,9 @@ const chieuQR = async () => {
 const pQuy = () => {
   if (T.dt) { const d = D.dot_thu.find(x => x.id === T.dt); if (d) return pMotDT(d); T.dt = null; }
   const g = gds().sort((a, b) => a.ngay < b.ngay ? 1 : -1), q = quyenQuy();
-  return `${dau('Quỹ CLB', q ? '' : 'Bạn chỉ xem được. Chủ nhiệm có thể giao quyền quản lý quỹ trong Cài đặt.', `<button class="nut" data-a="xuatQuy">Xuất sổ quỹ</button>${q ? '<button class="nut" data-a="themDT">Tạo đợt thu</button><button class="nut chinh" data-a="themGD">Ghi thu chi</button>' : ''}`)}
+  return `${dau('Quỹ CLB', q ? '' : 'Bạn chỉ xem được. Chủ nhiệm có thể giao quyền quản lý quỹ trong Cài đặt.', `<button class="nut" data-a="xuatQuy">Xuất sổ quỹ</button>${q ? '<button class="nut" data-a="nhapQuy">Nhập Excel</button><button class="nut" data-a="themDT">Tạo đợt thu</button><button class="nut chinh" data-a="themGD">Ghi thu chi</button>' : ''}`)}
   <div class="dai ba"><div><b>${tien(soDu())}</b><span>Số dư hiện tại</span></div><div><b>${tien(tong(D.dong_quy, x => x.so_tien) + tong(g, x => x.loai === 'Thu' ? x.so_tien : 0))}</b><span>Tổng thu</span></div><div><b>${tien(tong(g, x => x.loai === 'Chi' ? x.so_tien : 0))}</b><span>Tổng chi</span></div></div>
-  <section class="o" style="margin-bottom:16px"><h2>Đợt thu</h2><ul class="ds">${D.dot_thu.map(d => { const a = daDong(d), n = a.filter(x => x.du).length; return `<li><div style="flex:1"><button class="lk" data-a="moDT" data-id="${d.id}">${e(d.ten)}</button><div class="mo nho">${tien(d.so_tien)} mỗi người${d.han_nop ? ', hạn ' + ngay(d.han_nop) : ''}</div><div class="tien" style="margin-top:7px"><i style="width:${pt(n, a.length)}%"></i></div></div><span class="so">${n}/${a.length} người</span></li>`; }).join('') || '<li class="mo">Chưa có đợt thu nào.</li>'}</ul></section>
+  <section class="o" style="margin-bottom:16px"><h2>Đợt thu</h2><ul class="ds">${D.dot_thu.slice().sort((x, y) => vn.compare(x.ten, y.ten)).map(d => { const a = daDong(d), n = a.filter(x => x.du).length; return `<li><div style="flex:1"><button class="lk" data-a="moDT" data-id="${d.id}">${e(d.ten)}</button>${d.ket_thuc ? ' ' + the('Đã kết thúc', 'x') : ''}<div class="mo nho">${tien(d.so_tien)} mỗi người${d.han_nop ? ', hạn ' + ngay(d.han_nop) : ''}</div><div class="tien" style="margin-top:7px"><i style="width:${pt(n, a.length)}%"></i></div></div><span class="so">${n}/${a.length} người</span></li>`; }).join('') || '<li class="mo">Chưa có đợt thu nào.</li>'}</ul></section>
   <h2 style="margin-bottom:10px">Thu chi khác</h2><div class="cuon"><table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Danh mục</th><th class="p">Số tiền</th><th></th></tr></thead><tbody>${g.map(x => `<tr><td>${ngay(x.ngay)}</td><td class="dai-chu">${e(x.noi_dung)}</td><td>${e(x.danh_muc)}</td><td class="p" style="color:var(--${x.loai === 'Thu' ? 'luc' : 'son'})">${x.loai === 'Thu' ? '+' : '-'}${tien(x.so_tien)}</td><td>${q ? `<button class="nut be" data-a="suaGD" data-id="${x.id}">Sửa</button> <button class="nut be nguy" data-a="xoaGD" data-id="${x.id}">Xóa</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mo">Chưa có khoản nào</td></tr>'}</tbody></table></div>`;
 };
 const pMotDT = d => {
@@ -409,8 +409,67 @@ const pMotDT = d => {
   <p style="margin-bottom:12px"><b>${n}/${a.length}</b> người đã đóng đủ, thu được <b>${tien(tong(D.dong_quy.filter(y => y.dot_thu_id === d.id), y => y.so_tien))}</b></p><div class="tab">${[['chua', `Chưa đủ (${a.length - n})`], ['roi', `Đã đóng (${n})`], ['het', 'Tất cả']].map(([k, t]) => `<button data-a="dtl" data-id="${k}" aria-pressed="${T.dtl === k}">${t}</button>`).join('')}</div>
   <div class="cuon"><table><thead><tr><th>Họ và tên</th><th>Mã SV</th><th>Ban</th><th>Tình trạng</th><th></th></tr></thead><tbody>${x.map(({ t, q: k, du }) => `<tr><td>${e(t.ho_ten)}</td><td>${e(t.mssv)}</td><td>${e(tenBan(t.ban_id))}</td><td>${k ? the(k.hinh_thuc === 'Miễn' ? 'Miễn' : tien(k.so_tien), du ? 'l' : 'v') + ` <span class="mo nho">${k.hinh_thuc === 'Miễn' ? '' : e(k.hinh_thuc) + ', '}${ngay(k.ngay)}</span>` : the('Chưa đóng', 's')}</td><td>${q ? (k ? `<button class="nut be nguy" data-a="huyDong" data-id="${k.id}">Hủy</button> ` : `<button class="nut be" data-a="dongNhanh" data-id="${t.id}" data-ht="Tiền mặt">Tiền mặt</button> <button class="nut be" data-a="dongNhanh" data-id="${t.id}" data-ht="Chuyển khoản">Chuyển khoản</button> `) + `<button class="nut be" data-a="dongKhac" data-id="${t.id}">Khác</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mo">Không có ai</td></tr>'}</tbody></table></div>`;
 };
-const suaDT = d => bieu({ ten: d ? 'Sửa đợt thu' : 'Tạo đợt thu', lop: 'hep', gt: d, truong: [{ k: 'ten', n: 'Tên đợt thu', bb: 1, ca: 1, goi: 'VD: Hội phí học kỳ 2' }, { k: 'so_tien', n: 'Số tiền mỗi người', l: 'number', bb: 1, tt: 'min="1000" step="1000"' }, { k: 'han_nop', n: 'Hạn nộp', l: 'date' }, { k: 'ghi_chu', n: 'Nội dung chuyển khoản, người thu', l: 'dai', ca: 1, gy: 'Được thêm vào tin nhắc đóng quỹ' }], luu: async v => { thayDong('dot_thu', d ? await api.sua('dot_thu', d.id, v) : await api.them('dot_thu', v)); bao('Đã lưu'); } });
+const suaDT = d => bieu({ ten: d ? 'Sửa đợt thu' : 'Tạo đợt thu', lop: 'hep', gt: d, truong: [{ k: 'ten', n: 'Tên đợt thu', bb: 1, ca: 1, goi: 'VD: Hội phí học kỳ 2' }, { k: 'so_tien', n: 'Số tiền mỗi người', l: 'number', bb: 1, tt: 'min="1000" step="1000"' }, { k: 'han_nop', n: 'Hạn nộp', l: 'date' }, { k: 'ghi_chu', n: 'Nội dung chuyển khoản, người thu', l: 'dai', ca: 1, gy: 'Được thêm vào tin nhắc đóng quỹ' }, { k: 'ket_thuc', n: 'Đã kết thúc', l: 'tich', ca: 1, gy: 'Không nhắc ở trang Tổng quan nữa' }], luu: async v => { thayDong('dot_thu', d ? await api.sua('dot_thu', d.id, v) : await api.them('dot_thu', v)); bao('Đã lưu'); } });
 const suaGD = g => bieu({ ten: g ? 'Sửa khoản thu chi' : 'Ghi thu chi', lop: 'hep', gt: g || { ngay: nay(), loai: 'Chi' }, truong: [{ k: 'loai', n: 'Loại', l: 'chon', ds: ['Thu', 'Chi'] }, { k: 'so_tien', n: 'Số tiền', l: 'number', bb: 1, tt: 'min="1" step="1"' }, { k: 'ngay', n: 'Ngày', l: 'date', bb: 1 }, { k: 'danh_muc', n: 'Danh mục', l: 'chon', ds: DM }, { k: 'noi_dung', n: 'Nội dung', bb: 1, ca: 1 }], luu: async v => { thayDong('giao_dich', g ? await api.sua('giao_dich', g.id, v) : await api.them('giao_dich', v)); bao('Đã ghi'); } });
+/* Nhập sổ quỹ: 3 sheet "Đợt thu", "Đóng quỹ", "Thu chi" */
+const docSheet = (wb, ten, can) => {
+  const n = wb.SheetNames.find(x => khongDau(x).trim() === khongDau(ten)); if (!n) return [];
+  const d = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }), o = d.findIndex(r => r.some(v => khongDau(v).trim() === khongDau(can)));
+  if (o < 0) throw new Error(`Sheet "${ten}" thiếu cột "${can}".`);
+  const h = d[o].map(v => khongDau(v).trim());
+  return d.slice(o + 1).map((r, i) => ({ so: o + i + 2, g: k => { const j = h.indexOf(khongDau(k)); return j < 0 ? '' : typeof r[j] === 'string' ? r[j].trim().replace(/\s+/g, ' ') : r[j]; } })).filter(x => x.g(can) !== '');
+};
+const docTien = v => typeof v === 'number' ? Math.round(v) : Number(String(v).replace(/[^\d]/g, '') || 0);
+const phanTichQuy = wb => {
+  const loi = [], dot = new Map(D.dot_thu.map(d => [khongDau(d.ten), d])), dotMoi = [], dong = [], gd = [], khoa = g => [g.loai, Number(g.so_tien), g.noi_dung].join('|');
+  const cu = new Map(); D.giao_dich.forEach(g => cu.set(khoa(g), (cu.get(khoa(g)) || 0) + 1));
+  const themGD = g => { const k = khoa(g), n = cu.get(k) || 0; if (n) cu.set(k, n - 1); else gd.push(g); };
+  for (const x of docSheet(wb, 'Đợt thu', 'Tên đợt thu')) {
+    const ten = String(x.g('Tên đợt thu')), st = docTien(x.g('Số tiền mỗi người')); if (dot.has(khongDau(ten))) continue;
+    if (!st) { loi.push(`Đợt thu, dòng ${x.so}: thiếu số tiền`); continue; }
+    const d = { ten, so_tien: st, han_nop: docNgay(x.g('Hạn nộp')) || null, ket_thuc: khongDau(x.g('Đã kết thúc')) === 'co' }; dotMoi.push(d); dot.set(khongDau(ten), d);
+  }
+  const tvm = new Map(tvs().map(t => [t.mssv, t])), thay = new Set(); let ngoaiN = 0;
+  for (const x of docSheet(wb, 'Đóng quỹ', 'Mã sinh viên')) {
+    const mssv = String(x.g('Mã sinh viên')).toUpperCase().replace(/\s/g, ''), ten = String(x.g('Họ và tên')), d = dot.get(khongDau(x.g('Đợt thu'))), st = docTien(x.g('Số tiền')), k = mssv + '|' + d?.ten;
+    if (!d) { loi.push(`Đóng quỹ, dòng ${x.so}: không có đợt thu "${x.g('Đợt thu')}"`); continue; }
+    if (!st) { loi.push(`Đóng quỹ, dòng ${x.so}: thiếu số tiền`); continue; }
+    if (thay.has(k)) { loi.push(`Đóng quỹ, dòng ${x.so}: ${ten} bị lặp ở ${d.ten}`); continue; } thay.add(k);
+    const ng = docNgay(x.g('Ngày')) || nay(), t = tvm.get(mssv), g = { loai: 'Thu', so_tien: st, ngay: ng, danh_muc: 'Hội phí', noi_dung: `Đóng ${d.ten}: ${ten} (${mssv})` };
+    if (!t) { ngoaiN++; themGD(g); continue; }
+    if (gds().some(y => khoa(y) === khoa(g))) { loi.push(`Đóng quỹ, dòng ${x.so}: khoản của ${ten} đã có ở Thu chi khác, xóa khoản đó rồi nhập lại`); continue; }
+    const c = d.id && D.dong_quy.find(q => q.dot_thu_id === d.id && q.thanh_vien_id === t.id); if (c && Number(c.so_tien) === st) continue;
+    const ht = String(x.g('Hình thức')); dong.push({ d, thanh_vien_id: t.id, so_tien: st, ngay: ng, hinh_thuc: ['Tiền mặt', 'Chuyển khoản'].includes(ht) ? ht : 'Chuyển khoản' });
+  }
+  for (const x of docSheet(wb, 'Thu chi', 'Nội dung')) {
+    const loai = khongDau(x.g('Loại')) === 'thu' ? 'Thu' : khongDau(x.g('Loại')) === 'chi' ? 'Chi' : '', st = docTien(x.g('Số tiền'));
+    if (!loai || !st) { loi.push(`Thu chi, dòng ${x.so}: thiếu loại hoặc số tiền`); continue; }
+    themGD({ loai, so_tien: st, ngay: docNgay(x.g('Ngày')) || nay(), danh_muc: String(x.g('Danh mục')) || 'Khác', noi_dung: String(x.g('Nội dung')) });
+  }
+  const doi = tong(dong, q => q.so_tien - (D.dong_quy.find(c => q.d.id && c.dot_thu_id === q.d.id && c.thanh_vien_id === q.thanh_vien_id)?.so_tien || 0));
+  return { dotMoi, dong, gd, loi, ngoaiN, sau: soDu() + doi + tong(gd, g => g.loai === 'Thu' ? g.so_tien : -g.so_tien) };
+};
+const nhapQuy = () => {
+  const d = hop({ ten: 'Nhập sổ quỹ từ Excel', than: '<p>File có 3 sheet: <b>Đợt thu</b>, <b>Đóng quỹ</b>, <b>Thu chi</b>. Khoản đã có trên web sẽ được bỏ qua, nên nhập lại không bị cộng đôi. Người không có trong danh sách thành viên được ghi vào Thu chi khác để giữ đúng tổng.</p><p style="margin:14px 0"><input type="file" accept=".xlsx,.xls" aria-label="Chọn file sổ quỹ"></p><div id="xt"></div>', chan: '<button class="nut" data-a="mauQuy">Tải file mẫu</button><button class="nut chinh" data-nhap disabled>Nhập</button>' });
+  let r; const n = $('[data-nhap]', d), x = $('#xt', d);
+  $('input', d).onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return; n.disabled = true; x.textContent = 'Đang đọc...';
+    try {
+      if (f.size > 1e7) throw new Error('File quá lớn (tối đa 10 MB).'); await canXlsx(); await taiLai('dot_thu', 'dong_quy', 'giao_dich', 'thanh_vien'); r = phanTichQuy(XLSX.read(await f.arrayBuffer())); n.disabled = !(r.dotMoi.length + r.dong.length + r.gd.length);
+      x.innerHTML = `<dl class="tin"><dt>Đợt thu mới</dt><dd>${r.dotMoi.length}</dd><dt>Khoản đóng quỹ</dt><dd>${r.dong.length}</dd><dt>Thu chi khác</dt><dd>${r.gd.length}${r.ngoaiN ? `, gồm khoản của người ngoài danh sách (${r.ngoaiN})` : ''}</dd><dt>Số dư hiện tại</dt><dd>${tien(soDu())}</dd><dt>Số dư sau nhập</dt><dd><b>${tien(r.sau)}</b></dd></dl>${r.loi.length ? `<p style="margin-top:12px"><b>${r.loi.length}</b> dòng bị bỏ qua:</p><ul class="nho">${r.loi.slice(0, 15).map(l => `<li>${e(l)}</li>`).join('')}</ul>` : ''}`;
+    } catch (l) { x.innerHTML = `<p class="loi">${e(dichLoi(l))}</p>`; }
+  };
+  n.onclick = async () => {
+    n.disabled = true; n.textContent = 'Đang nhập...';
+    try {
+      if (r.dotMoi.length) { const m = await api.them('dot_thu', r.dotMoi); r.dotMoi.forEach(o => { o.id = m.find(y => y.ten === o.ten).id; }); }
+      for (let i = 0; i < r.dong.length; i += 200) await api.ghiDe('dong_quy', r.dong.slice(i, i + 200).map(({ d: o, ...q }) => ({ ...q, dot_thu_id: o.id })), 'dot_thu_id,thanh_vien_id');
+      for (let i = 0; i < r.gd.length; i += 200) await api.them('giao_dich', r.gd.slice(i, i + 200));
+      await taiLai('dot_thu', 'dong_quy', 'giao_dich', 'nhat_ky'); d.close(); bao('Đã nhập sổ quỹ, số dư ' + tien(soDu())); ve();
+    } catch (l) { await taiLai('dot_thu', 'dong_quy', 'giao_dich').catch(() => {}); x.innerHTML = `<p class="loi">Dừng giữa chừng: ${e(dichLoi(l))} Chọn lại file để nhập tiếp phần còn thiếu.</p>`; n.textContent = 'Nhập'; $('input', d).value = ''; }
+  };
+};
+const MAU_QUY = { 'Đợt thu': [['Tên đợt thu', 'Số tiền mỗi người', 'Hạn nộp', 'Đã kết thúc'], ['Quý I/2027', 100000, '31/03/2027', '']], 'Đóng quỹ': [['Mã sinh viên', 'Họ và tên', 'Đợt thu', 'Số tiền', 'Ngày', 'Hình thức'], ['DTC000000000', 'Nguyễn Văn Mẫu', 'Quý I/2027', 100000, '05/01/2027', 'Chuyển khoản']], 'Thu chi': [['Ngày', 'Loại', 'Danh mục', 'Nội dung', 'Số tiền'], ['06/01/2027', 'Chi', 'Nước uống', 'Nước buổi sinh hoạt', 50000]] };
 const dongTien = (t, so_tien, hinh_thuc, ng = nay()) => api.ghiDe('dong_quy', { dot_thu_id: T.dt, thanh_vien_id: t, so_tien, hinh_thuc, ngay: ng }, 'dot_thu_id,thanh_vien_id').then(r => thayDong('dong_quy', r));
 
 /* ---------- Tuyển thành viên ---------- */
@@ -462,6 +521,7 @@ const A = {
   chonTT: () => bieu({ ten: `Đổi trạng thái ${T.chon.size} người`, lop: 'hep', truong: [{ k: 'trang_thai', n: 'Trạng thái', l: 'chon', ds: TT, ca: 1 }], luu: async v => { for (const i of T.chon) thayDong('thanh_vien', await api.sua('thanh_vien', i, v)); cc = null; bao('Đã đổi'); T.chon.clear(); } }),
   chonXoa: async () => { if (await hoi('Xóa nhiều thành viên', `Chuyển ${T.chon.size} người vào thùng rác? Có thể khôi phục lại.`, `Xóa ${T.chon.size} người`, 1)) lam(async () => { for (const i of [...T.chon]) { await xoaMem('thanh_vien', i); T.chon.delete(i); } cc = null; }, 'Đã chuyển vào thùng rác'); },
   xuatTV: () => lam(() => xuat('thanh-vien-clb', { 'Thành viên': [TD, ...locTV().map(dongTV)] }), 'Đã xuất theo bộ lọc hiện tại'),
+  mauQuy: () => xuat('mau-nhap-quy', MAU_QUY).catch(x => bao(dichLoi(x), 1)),
   fileMau: () => canXlsx().then(() => xuat('mau-nhap-thanh-vien', { 'Mẫu': [TD, [1, 'DTC000000000', 'Nguyễn Văn Mẫu', '01/01/2007', 'Nam', 'Kinh', 'CNTT K24A', KHOA[0], 'Thành viên', '0900000000', '', '', 'HSK 1', 'Hoạt động', '']] })).catch(x => bao(dichLoi(x), 1)),
   // Ban, công việc
   themBan: () => suaBan(), suaBan: x => suaBan(D.ban.find(b => b.id === x.id)),
@@ -477,7 +537,7 @@ const A = {
   xuatDD: () => lam(() => { const s = skNay(), m = new Map(D.diem_danh.filter(d => d.su_kien_id === s.id).map(d => [d.thanh_vien_id, d])); return xuat('diem-danh', { 'Điểm danh': [['STT', 'Mã sinh viên', 'Họ và tên', 'Chi hội', 'Tình trạng', 'Giờ ghi nhận'], ...tvs().filter(t => t.trang_thai === 'Hoạt động' || m.has(t.id)).sort((a, b) => soTen(a.ho_ten, b.ho_ten)).map((t, i) => { const d = m.get(t.id); return [i + 1, t.mssv, t.ho_ten, t.chi_hoi, d ? d.trang_thai === 'co_mat' ? 'Có mặt' : 'Vắng có phép' : 'Vắng', d ? ngayGio(d.luc) : '']; })] }); }, 'Đã xuất'),
   xuatCC: () => lam(() => { const c = chuyenCan(); return xuat('chuyen-can', { 'Chuyên cần': [['STT', 'Mã sinh viên', 'Họ và tên', 'Chi hội', ...c.buoi.map(s => `${s.ten} (${ngay(s.bat_dau)})`), 'Số buổi dự', 'Số buổi tính', 'Tỷ lệ %'], ...hd().sort((a, b) => soTen(a.ho_ten, b.ho_ten)).map((t, i) => { const k = c.r.get(t.id); return [i + 1, t.mssv, t.ho_ten, t.chi_hoi, ...c.buoi.map(s => { const d = c.map.get(s.id + t.id); return d ? d.trang_thai === 'co_mat' ? 'x' : 'P' : ''; }), k.den, k.tinh, k.tl ?? '']; })] }); }, 'Đã xuất'),
   // Quỹ
-  themDT: () => suaDT(), suaDT: () => suaDT(D.dot_thu.find(d => d.id === T.dt)), moDT: x => { trang = 'quy'; T.dt = x.id; T.dtl = 'chua'; ve(); scrollTo(0, 0); }, dongDT: () => di('quy'), dtl: x => { T.dtl = x.id; ve(); },
+  nhapQuy, themDT: () => suaDT(), suaDT: () => suaDT(D.dot_thu.find(d => d.id === T.dt)), moDT: x => { trang = 'quy'; T.dt = x.id; T.dtl = 'chua'; ve(); scrollTo(0, 0); }, dongDT: () => di('quy'), dtl: x => { T.dtl = x.id; ve(); },
   xoaDT: async () => { if (await hoi('Xóa đợt thu', 'Chỉ xóa được khi chưa có ai đóng. Tiếp tục?', 'Xóa', 1)) lam(async () => { await api.xoa('dot_thu', T.dt); D.dot_thu = D.dot_thu.filter(d => d.id !== T.dt); T.dt = null; }, 'Đã xóa'); },
   dongNhanh: x => lam(() => dongTien(x.id, D.dot_thu.find(d => d.id === T.dt).so_tien, x.ht), 'Đã ghi ' + tenTV(x.id)),
   dongKhac: x => { const d = D.dot_thu.find(y => y.id === T.dt), c = D.dong_quy.find(q => q.dot_thu_id === d.id && q.thanh_vien_id === x.id); bieu({ ten: 'Ghi đóng quỹ: ' + tenTV(x.id), lop: 'hep', gt: c || { so_tien: d.so_tien, ngay: nay() }, truong: [{ k: 'hinh_thuc', n: 'Hình thức', l: 'chon', ds: ['Tiền mặt', 'Chuyển khoản', 'Miễn'], gy: 'Chọn Miễn thì số tiền tính là 0' }, { k: 'so_tien', n: 'Số tiền', l: 'number', bb: 1, tt: 'min="0" step="1"' }, { k: 'ngay', n: 'Ngày', l: 'date', bb: 1 }], luu: async v => { await dongTien(x.id, v.hinh_thuc === 'Miễn' ? 0 : v.so_tien, v.hinh_thuc, v.ngay); bao('Đã ghi'); } }); },

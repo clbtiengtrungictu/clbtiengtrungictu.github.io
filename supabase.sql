@@ -117,6 +117,8 @@ create table if not exists public.dot_thu (
   created_at timestamptz not null default now()
 );
 
+alter table public.dot_thu add column if not exists ket_thuc boolean not null default false;
+
 create table if not exists public.dong_quy (
   id uuid primary key default gen_random_uuid(),
   dot_thu_id uuid not null references public.dot_thu(id) on delete restrict,
