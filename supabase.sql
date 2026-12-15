@@ -1,0 +1,430 @@
+-- ============================================================
+--  CLB TIẾNG TRUNG ICTU - CƠ SỞ DỮ LIỆU
+--  Cách dùng: Supabase > SQL Editor > dán toàn bộ > sửa email > Run
+--  Chạy lại nhiều lần không mất dữ liệu.
+-- ============================================================
+
+-- >>> SỬA 2 DÒNG NÀY: email đăng nhập và họ tên của bạn <<<
+select set_config('clb.email', 'THAY_EMAIL_CUA_BAN', false);
+select set_config('clb.ho_ten', 'Chủ nhiệm CLB', false);
+
+do $$ begin
+  if current_setting('clb.email') not like '%@%' then
+    raise exception 'Chưa sửa email ở dòng đầu file. Thay THAY_EMAIL_CUA_BAN bằng email của bạn rồi chạy lại.';
+  end if;
+end $$;
+
+-- ---------- 1. BẢNG ----------
+create table if not exists public.bcn (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique check (email = lower(btrim(email)) and email like '%@%'),
+  ho_ten text not null default '',
+  vai_tro text not null default 'uy_vien' check (vai_tro in ('chu_nhiem','pho','uy_vien')),
+  quan_ly_quy boolean not null default false,
+  hoat_dong boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.cai_dat (
+  id int primary key default 1 check (id = 1),
+  ten_clb text not null default 'CLB Tiếng Trung',
+  khau_hieu text not null default 'Học cùng nhau, nói cùng nhau',
+  mo_tuyen boolean not null default false,
+  loi_moi text not null default 'Điền thông tin bên dưới, Ban Chủ nhiệm sẽ liên hệ với bạn.'
+);
+
+create table if not exists public.ban (
+  id uuid primary key default gen_random_uuid(),
+  ten text not null unique,
+  mo_ta text not null default '',
+  truong_ban_id uuid,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.thanh_vien (
+  id uuid primary key default gen_random_uuid(),
+  mssv text not null unique check (mssv = upper(btrim(mssv)) and mssv <> ''),
+  ho_ten text not null check (btrim(ho_ten) <> ''),
+  ngay_sinh date,
+  gioi_tinh text,
+  dan_toc text,
+  chi_hoi text,
+  lien_chi_hoi text,
+  chuc_vu text not null default 'Thành viên',
+  sdt text,
+  email text,
+  ban_id uuid references public.ban(id) on delete set null,
+  trang_thai text not null default 'Hoạt động' check (trang_thai in ('Hoạt động','Tạm nghỉ','Đã rời')),
+  trinh_do text,
+  ngay_tham_gia date,
+  ghi_chu text,
+  deleted_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'ban_truong_ban_fk') then
+    alter table public.ban add constraint ban_truong_ban_fk
+      foreign key (truong_ban_id) references public.thanh_vien(id) on delete set null;
+  end if;
+end $$;
+
+create table if not exists public.su_kien (
+  id uuid primary key default gen_random_uuid(),
+  ten text not null,
+  loai text not null default 'Sinh hoạt',
+  bat_dau timestamptz not null,
+  ket_thuc timestamptz,
+  dia_diem text,
+  mo_ta text,
+  tinh_chuyen_can boolean not null default true,
+  mo_diem_danh boolean not null default false,
+  deleted_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.diem_danh (
+  id uuid primary key default gen_random_uuid(),
+  su_kien_id uuid not null references public.su_kien(id) on delete cascade,
+  thanh_vien_id uuid not null references public.thanh_vien(id) on delete cascade,
+  trang_thai text not null default 'co_mat' check (trang_thai in ('co_mat','vang_phep')),
+  hinh_thuc text not null default 'BCN' check (hinh_thuc in ('BCN','QR')),
+  luc timestamptz not null default now(),
+  nguoi_ghi text default lower(auth.jwt() ->> 'email'),
+  unique (su_kien_id, thanh_vien_id)
+);
+
+create table if not exists public.cong_viec (
+  id uuid primary key default gen_random_uuid(),
+  tieu_de text not null,
+  mo_ta text,
+  ban_id uuid references public.ban(id) on delete set null,
+  phu_trach_id uuid references public.thanh_vien(id) on delete set null,
+  su_kien_id uuid references public.su_kien(id) on delete set null,
+  han date,
+  uu_tien text not null default 'Thường' check (uu_tien in ('Thường','Gấp')),
+  trang_thai text not null default 'Cần làm' check (trang_thai in ('Cần làm','Đang làm','Xong')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.dot_thu (
+  id uuid primary key default gen_random_uuid(),
+  ten text not null,
+  so_tien bigint not null check (so_tien > 0),
+  han_nop date,
+  ghi_chu text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.dong_quy (
+  id uuid primary key default gen_random_uuid(),
+  dot_thu_id uuid not null references public.dot_thu(id) on delete restrict,
+  thanh_vien_id uuid references public.thanh_vien(id) on delete set null,
+  so_tien bigint not null check (so_tien >= 0),
+  hinh_thuc text not null default 'Tiền mặt' check (hinh_thuc in ('Tiền mặt','Chuyển khoản','Miễn')),
+  ngay date not null default current_date,
+  nguoi_ghi text default lower(auth.jwt() ->> 'email'),
+  created_at timestamptz not null default now(),
+  unique (dot_thu_id, thanh_vien_id)
+);
+
+create table if not exists public.giao_dich (
+  id uuid primary key default gen_random_uuid(),
+  loai text not null check (loai in ('Thu','Chi')),
+  so_tien bigint not null check (so_tien > 0),
+  ngay date not null default current_date,
+  danh_muc text not null default 'Khác',
+  noi_dung text not null,
+  nguoi_ghi text default lower(auth.jwt() ->> 'email'),
+  deleted_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.don_dang_ky (
+  id uuid primary key default gen_random_uuid(),
+  mssv text not null,
+  ho_ten text not null,
+  ngay_sinh date,
+  gioi_tinh text,
+  dan_toc text,
+  chi_hoi text,
+  lien_chi_hoi text,
+  sdt text,
+  email text,
+  trinh_do text,
+  ban_id uuid references public.ban(id) on delete set null,
+  ly_do text,
+  trang_thai text not null default 'Chờ duyệt' check (trang_thai in ('Chờ duyệt','Đã nhận','Từ chối')),
+  ghi_chu text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.nhat_ky (
+  id uuid primary key default gen_random_uuid(),
+  luc timestamptz not null default now(),
+  email text,
+  hanh_dong text not null,
+  bang text not null,
+  doi_tuong text,
+  chi_tiet jsonb
+);
+create index if not exists nhat_ky_luc on public.nhat_ky (luc desc);
+create index if not exists diem_danh_tv on public.diem_danh (thanh_vien_id);
+
+-- Khóa bí mật để tạo mã QR, không ai đọc được từ web
+create table if not exists public.bi_mat (
+  id int primary key default 1 check (id = 1),
+  khoa text not null
+);
+insert into public.bi_mat (id, khoa)
+  values (1, gen_random_uuid()::text || gen_random_uuid()::text) on conflict (id) do nothing;
+
+-- ---------- 2. HÀM KIỂM TRA QUYỀN ----------
+create or replace function public.vai_tro_toi() returns text
+language sql stable security definer set search_path = '' as $$
+  select b.vai_tro from public.bcn b
+  where b.email = lower(auth.jwt() ->> 'email') and b.hoat_dong
+$$;
+
+create or replace function public.duoc_quan_ly_quy() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.bcn b
+    where b.email = lower(auth.jwt() ->> 'email') and b.hoat_dong
+      and (b.vai_tro = 'chu_nhiem' or b.quan_ly_quy))
+$$;
+
+-- ---------- 3. TRIGGER ----------
+create or replace function public.tg_cap_nhat() returns trigger
+language plpgsql set search_path = '' as $$
+begin new.updated_at := now(); return new; end $$;
+drop trigger if exists cap_nhat on public.thanh_vien;
+create trigger cap_nhat before update on public.thanh_vien
+  for each row execute function public.tg_cap_nhat();
+
+-- Ủy viên không được xóa / khôi phục
+create or replace function public.tg_chan_xoa() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if old.deleted_at is distinct from new.deleted_at and public.vai_tro_toi() = 'uy_vien' then
+    raise exception 'Ủy viên không có quyền xóa hoặc khôi phục';
+  end if;
+  return new;
+end $$;
+drop trigger if exists chan_xoa on public.thanh_vien;
+create trigger chan_xoa before update on public.thanh_vien for each row execute function public.tg_chan_xoa();
+drop trigger if exists chan_xoa on public.su_kien;
+create trigger chan_xoa before update on public.su_kien for each row execute function public.tg_chan_xoa();
+
+-- Luôn còn ít nhất 1 Chủ nhiệm đang hoạt động
+create or replace function public.tg_giu_chu_nhiem() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.bcn where vai_tro = 'chu_nhiem' and hoat_dong) then
+    raise exception 'Phải còn ít nhất một Chủ nhiệm đang hoạt động';
+  end if;
+  return null;
+end $$;
+drop trigger if exists giu_chu_nhiem on public.bcn;
+create trigger giu_chu_nhiem after update or delete on public.bcn
+  for each statement execute function public.tg_giu_chu_nhiem();
+
+-- Nhật ký tự động, không sửa hay xóa được từ web
+create or replace function public.tg_nhat_ky() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  cu jsonb := '{}'; moi jsonb := '{}'; r jsonb; hd text; ct jsonb; ten text;
+begin
+  if tg_op <> 'INSERT' then cu := to_jsonb(old) - 'updated_at'; end if;
+  if tg_op <> 'DELETE' then moi := to_jsonb(new) - 'updated_at'; end if;
+  if tg_op = 'UPDATE' and cu = moi then return null; end if;
+  r := case when tg_op = 'DELETE' then cu else moi end;
+  hd := case
+    when tg_op = 'INSERT' then 'Thêm'
+    when tg_op = 'DELETE' then 'Xóa hẳn'
+    when cu ->> 'deleted_at' is null and moi ->> 'deleted_at' is not null then 'Xóa'
+    when cu ->> 'deleted_at' is not null and moi ->> 'deleted_at' is null then 'Khôi phục'
+    else 'Sửa' end;
+  if hd = 'Sửa' then
+    select jsonb_object_agg(k, jsonb_build_array(cu -> k, moi -> k)) into ct
+      from jsonb_object_keys(moi) k where cu -> k is distinct from moi -> k;
+  end if;
+  ten := coalesce(r ->> 'ho_ten', r ->> 'ten', r ->> 'tieu_de', r ->> 'noi_dung', r ->> 'ten_clb');
+  if r ? 'thanh_vien_id' then
+    select t.ho_ten into ten from public.thanh_vien t where t.id = (r ->> 'thanh_vien_id')::uuid;
+  end if;
+  if r ? 'so_tien' then ten := coalesce(ten, 'Thành viên đã xóa') || ' - ' || (r ->> 'so_tien') || 'đ'; end if;
+  insert into public.nhat_ky (email, hanh_dong, bang, doi_tuong, chi_tiet)
+    values (lower(auth.jwt() ->> 'email'), hd, tg_table_name, ten, ct);
+  return null;
+end $$;
+
+do $$ declare t text; begin
+  foreach t in array array['bcn','cai_dat','ban','thanh_vien','su_kien','cong_viec','dot_thu','dong_quy','giao_dich','don_dang_ky'] loop
+    execute format('drop trigger if exists nhat_ky on public.%I', t);
+    execute format('create trigger nhat_ky after insert or update or delete on public.%I for each row execute function public.tg_nhat_ky()', t);
+  end loop;
+end $$;
+drop trigger if exists nhat_ky on public.diem_danh;
+create trigger nhat_ky after update or delete on public.diem_danh
+  for each row execute function public.tg_nhat_ky();
+
+-- ---------- 4. PHÂN QUYỀN TỪNG DÒNG (RLS) ----------
+do $$ declare t text; p record; begin
+  foreach t in array array['bcn','cai_dat','ban','thanh_vien','su_kien','diem_danh','cong_viec','dot_thu','dong_quy','giao_dich','don_dang_ky','nhat_ky','bi_mat'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    for p in select policyname from pg_policies where schemaname = 'public' and tablename = t loop
+      execute format('drop policy %I on public.%I', p.policyname, t);
+    end loop;
+    if t <> 'bi_mat' then
+      execute format('grant select on public.%I to authenticated', t);
+      execute format('create policy xem on public.%I for select to authenticated using ((select public.vai_tro_toi()) is not null)', t);
+    end if;
+  end loop;
+
+  -- Cả BCN được thêm, sửa
+  foreach t in array array['thanh_vien','su_kien','diem_danh','cong_viec','don_dang_ky'] loop
+    execute format('grant insert, update, delete on public.%I to authenticated', t);
+    execute format('create policy them on public.%I for insert to authenticated with check ((select public.vai_tro_toi()) is not null)', t);
+    execute format('create policy sua on public.%I for update to authenticated using ((select public.vai_tro_toi()) is not null) with check ((select public.vai_tro_toi()) is not null)', t);
+  end loop;
+  foreach t in array array['diem_danh','cong_viec'] loop
+    execute format('create policy xoa on public.%I for delete to authenticated using ((select public.vai_tro_toi()) is not null)', t);
+  end loop;
+  create policy xoa on public.don_dang_ky for delete to authenticated using ((select public.vai_tro_toi()) in ('chu_nhiem','pho'));
+
+  -- Xóa vĩnh viễn: chỉ Chủ nhiệm, và phải qua thùng rác trước
+  foreach t in array array['thanh_vien','su_kien'] loop
+    execute format('create policy xoa on public.%I for delete to authenticated using ((select public.vai_tro_toi()) = ''chu_nhiem'' and deleted_at is not null)', t);
+  end loop;
+
+  -- Ban chuyên môn: Chủ nhiệm, Phó
+  grant insert, update, delete on public.ban to authenticated;
+  create policy ghi on public.ban for all to authenticated
+    using ((select public.vai_tro_toi()) in ('chu_nhiem','pho')) with check ((select public.vai_tro_toi()) in ('chu_nhiem','pho'));
+
+  -- Quỹ: Chủ nhiệm và người được giao quản lý quỹ
+  foreach t in array array['dot_thu','dong_quy','giao_dich'] loop
+    execute format('grant insert, update, delete on public.%I to authenticated', t);
+    execute format('create policy ghi on public.%I for all to authenticated using ((select public.duoc_quan_ly_quy())) with check ((select public.duoc_quan_ly_quy()))', t);
+  end loop;
+  revoke delete on public.giao_dich from authenticated;  -- sổ quỹ chỉ chuyển vào thùng rác
+
+  -- Phân quyền và cài đặt: chỉ Chủ nhiệm
+  grant insert, update, delete on public.bcn to authenticated;
+  create policy ghi on public.bcn for all to authenticated
+    using ((select public.vai_tro_toi()) = 'chu_nhiem') with check ((select public.vai_tro_toi()) = 'chu_nhiem');
+  grant update on public.cai_dat to authenticated;
+  create policy ghi on public.cai_dat for update to authenticated
+    using ((select public.vai_tro_toi()) = 'chu_nhiem') with check ((select public.vai_tro_toi()) = 'chu_nhiem');
+end $$;
+
+-- ---------- 5. HÀM CHO TRANG CÔNG KHAI ----------
+create or replace function public.thong_tin_cong_khai() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('ten_clb', c.ten_clb, 'khau_hieu', c.khau_hieu, 'mo_tuyen', c.mo_tuyen, 'loi_moi', c.loi_moi,
+    'ban', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'ten', b.ten) order by b.ten) from public.ban b), '[]'))
+  from public.cai_dat c where c.id = 1
+$$;
+
+create or replace function public.nop_don(p jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_mssv text := upper(btrim(coalesce(p ->> 'mssv', ''))); v_ten text := btrim(coalesce(p ->> 'ho_ten', ''));
+  v_sdt text := regexp_replace(coalesce(p ->> 'sdt', ''), '\D', '', 'g');
+begin
+  if not (select mo_tuyen from public.cai_dat where id = 1) then raise exception 'CLB hiện chưa mở đăng ký'; end if;
+  if length(p::text) > 5000 then raise exception 'Nội dung quá dài'; end if;
+  if v_mssv !~ '^[A-Z0-9]{5,20}$' then raise exception 'Mã sinh viên chưa đúng'; end if;
+  if length(v_ten) < 2 or length(v_ten) > 80 then raise exception 'Vui lòng nhập họ tên'; end if;
+  if v_sdt !~ '^0\d{9}$' then raise exception 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0'; end if;
+  if (select count(*) from public.don_dang_ky where created_at > now() - interval '1 hour') >= 200 then
+    raise exception 'Đang có quá nhiều lượt đăng ký, vui lòng thử lại sau';
+  end if;
+  if exists (select 1 from public.don_dang_ky where mssv = v_mssv and trang_thai = 'Chờ duyệt')
+     or exists (select 1 from public.thanh_vien where mssv = v_mssv and deleted_at is null and trang_thai <> 'Đã rời') then
+    raise exception 'Mã sinh viên này đã có đơn hoặc đã ở trong CLB. Vui lòng liên hệ Ban Chủ nhiệm';
+  end if;
+  insert into public.don_dang_ky (mssv, ho_ten, ngay_sinh, gioi_tinh, dan_toc, chi_hoi, lien_chi_hoi, sdt, email, trinh_do, ban_id, ly_do)
+  values (v_mssv, v_ten, nullif(p ->> 'ngay_sinh', '')::date, nullif(p ->> 'gioi_tinh', ''), nullif(btrim(p ->> 'dan_toc'), ''),
+    nullif(btrim(p ->> 'chi_hoi'), ''), nullif(p ->> 'lien_chi_hoi', ''), v_sdt, nullif(btrim(p ->> 'email'), ''),
+    nullif(p ->> 'trinh_do', ''), nullif(p ->> 'ban_id', '')::uuid, nullif(btrim(p ->> 'ly_do'), ''));
+end $$;
+
+create or replace function public.tinh_ma(p_sk uuid, p_lui int) returns text
+language sql stable security definer set search_path = '' as $$
+  select substr(md5(b.khoa || p_sk::text || (floor(extract(epoch from now()) / 60)::bigint - p_lui)::text), 1, 12)
+  from public.bi_mat b where b.id = 1
+$$;
+
+-- BCN lấy mã QR hiện tại (đổi mỗi phút, mỗi mã dùng được khoảng 4 phút)
+create or replace function public.ma_qr(p_sk uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if public.vai_tro_toi() is null then raise exception 'Không có quyền'; end if;
+  return public.tinh_ma(p_sk, 0);
+end $$;
+
+create or replace function public.diem_danh_qr(p_sk uuid, p_ma text, p_mssv text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_sk public.su_kien; v_tv uuid;
+begin
+  select * into v_sk from public.su_kien where id = p_sk and deleted_at is null;
+  if v_sk.id is null or not v_sk.mo_diem_danh then raise exception 'Sự kiện này chưa mở hoặc đã đóng điểm danh'; end if;
+  if p_ma is null or p_ma not in (public.tinh_ma(p_sk,0), public.tinh_ma(p_sk,1), public.tinh_ma(p_sk,2), public.tinh_ma(p_sk,3)) then
+    raise exception 'Mã QR đã hết hạn. Hãy quét lại mã đang chiếu trên màn hình';
+  end if;
+  select id into v_tv from public.thanh_vien
+    where mssv = upper(btrim(p_mssv)) and deleted_at is null and trang_thai = 'Hoạt động';
+  if v_tv is null then raise exception 'Không tìm thấy mã sinh viên này. Hãy báo Ban Chủ nhiệm điểm danh giúp'; end if;
+  insert into public.diem_danh (su_kien_id, thanh_vien_id, trang_thai, hinh_thuc, nguoi_ghi)
+    values (p_sk, v_tv, 'co_mat', 'QR', null)
+    on conflict (su_kien_id, thanh_vien_id) do update set trang_thai = 'co_mat', hinh_thuc = 'QR', luc = now()
+      where public.diem_danh.trang_thai <> 'co_mat';
+  return v_sk.ten;
+end $$;
+
+-- Duyệt đơn: tạo hồ sơ thành viên trong cùng một bước
+create or replace function public.duyet_don(p_don uuid, p_ban uuid) returns uuid
+language plpgsql security invoker set search_path = '' as $$
+declare d public.don_dang_ky; v_id uuid;
+begin
+  select * into d from public.don_dang_ky where id = p_don and trang_thai = 'Chờ duyệt' for update;
+  if d.id is null then raise exception 'Đơn này đã được xử lý'; end if;
+  if exists (select 1 from public.thanh_vien where mssv = d.mssv and deleted_at is not null) then
+    raise exception 'Mã sinh viên này đang nằm trong thùng rác. Hãy khôi phục hồ sơ cũ trước';
+  end if;
+  insert into public.thanh_vien (mssv, ho_ten, ngay_sinh, gioi_tinh, dan_toc, chi_hoi, lien_chi_hoi, sdt, email, trinh_do, ban_id, ngay_tham_gia)
+    values (d.mssv, d.ho_ten, d.ngay_sinh, d.gioi_tinh, d.dan_toc, d.chi_hoi, d.lien_chi_hoi, d.sdt, d.email, d.trinh_do, p_ban, (now() at time zone 'Asia/Ho_Chi_Minh')::date)
+    on conflict (mssv) do update set trang_thai = 'Hoạt động', ban_id = excluded.ban_id, sdt = excluded.sdt
+    returning id into v_id;
+  update public.don_dang_ky set trang_thai = 'Đã nhận' where id = p_don;
+  return v_id;
+end $$;
+
+-- Quyền gọi hàm
+do $$ declare f text; begin
+  foreach f in array array['vai_tro_toi()','duoc_quan_ly_quy()','thong_tin_cong_khai()','nop_don(jsonb)','tinh_ma(uuid,int)','ma_qr(uuid)','diem_danh_qr(uuid,text,text)','duyet_don(uuid,uuid)','tg_cap_nhat()','tg_chan_xoa()','tg_giu_chu_nhiem()','tg_nhat_ky()'] loop
+    execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
+  end loop;
+  foreach f in array array['vai_tro_toi()','duoc_quan_ly_quy()','ma_qr(uuid)','duyet_don(uuid,uuid)'] loop
+    execute 'grant execute on function public.' || f || ' to authenticated';
+  end loop;
+  foreach f in array array['thong_tin_cong_khai()','nop_don(jsonb)','diem_danh_qr(uuid,text,text)'] loop
+    execute 'grant execute on function public.' || f || ' to anon, authenticated';
+  end loop;
+end $$;
+
+-- ---------- 6. DỮ LIỆU BAN ĐẦU ----------
+insert into public.cai_dat (id) values (1) on conflict (id) do nothing;
+insert into public.ban (ten, mo_ta)
+  select * from (values
+    ('Ban Chuyên môn', 'Nội dung sinh hoạt, luyện nói, ôn HSK'),
+    ('Ban Truyền thông', 'Bài đăng, hình ảnh, video'),
+    ('Ban Sự kiện', 'Tổ chức chương trình, hậu cần')) v(a, b)
+  where not exists (select 1 from public.ban);
+insert into public.bcn (email, ho_ten, vai_tro, quan_ly_quy)
+  values (lower(btrim(current_setting('clb.email'))), current_setting('clb.ho_ten'), 'chu_nhiem', true)
+  on conflict (email) do update set vai_tro = 'chu_nhiem', hoat_dong = true;
+
+select 'Cài đặt xong. Chủ nhiệm: ' || string_agg(email, ', ') as ket_qua from public.bcn where vai_tro = 'chu_nhiem';
