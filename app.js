@@ -588,7 +588,7 @@ document.addEventListener('submit', async ev => {
 // Lần đầu đăng nhập bằng mật khẩu tạm
 const trangDoiMK = () => {
   ngoai(`${hieu('CLB Tiếng Trung', 'Dành cho Ban Chủ nhiệm')}<h1>Đặt mật khẩu của bạn</h1><p class="mo" style="margin:6px 0 16px">Chào ${e(toi.ho_ten)}. Bạn đang dùng mật khẩu tạm, hãy đổi sang mật khẩu riêng để vào web.</p><form class="bieu">${oMK('a', 'Mật khẩu mới', 'new-password', 'Ít nhất 8 ký tự, không chứa 123456')}${oMK('b', 'Nhập lại', 'new-password')}<p class="loi an ca" role="alert"></p><button class="nut chinh ca" type="submit">Lưu và vào web</button></form><p style="margin-top:14px"><button class="lk" id="ra">Đăng xuất</button></p>`, 'dn');
-  const f = $('form'); guiNgoai(f, async () => { await datMK(f); toi = null; await vao(); }); $('#ra').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  const f = $('form'); guiNgoai(f, async () => { await datMK(f); toi = null; await vao(); }); $('#ra').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
 };
 // Từ đường dẫn quên mật khẩu trong email
 const doiMK = () => bieu({ ten: 'Đặt mật khẩu mới', lop: 'hep', truong: [{ k: 'a', n: 'Mật khẩu mới', l: 'password', bb: 1, ca: 1, tt: 'minlength="8" autocomplete="new-password"', gy: 'Ít nhất 8 ký tự' }, { k: 'b', n: 'Nhập lại', l: 'password', bb: 1, ca: 1, tt: 'autocomplete="new-password"' }], luu: async v => { if (v.a !== v.b) throw new Error('Hai mật khẩu chưa giống nhau.'); kq(await sb.auth.updateUser({ password: v.a })); bao('Đã đổi mật khẩu'); } });
@@ -635,7 +635,7 @@ const xoaMem = async (b, i) => { thayDong(b, await api.sua(b, i, { deleted_at: n
 const A = {
   di: x => di(x.id), menu: () => document.body.classList.toggle('mo-menu'),
   nen: () => { const t = document.documentElement.dataset.nen !== 'toi'; document.documentElement.dataset.nen = t ? 'toi' : ''; try { localStorage.nen = t ? 'toi' : ''; } catch {} },
-  lamMoi: () => lam(taiHet, 'Đã cập nhật'), thoat: async () => { if (THU) return bao('Bản xem thử không cần đăng nhập.'); await sb.auth.signOut(); location.reload(); },
+  lamMoi: () => lam(taiHet, 'Đã cập nhật'), thoat: async () => { if (THU) return bao('Bản xem thử không cần đăng nhập.'); await sb.auth.signOut({ scope: 'local' }); location.reload(); },
   cc: x => { T.cc = x.id; ve(); },
   dsVang: () => { Object.assign(T, { db: 'vang', tt: 'Hoạt động', q: '', khoa: '', khoahoc: '', ban: '', cv: '', tr: 1 }); di('thanh-vien'); },
   dsThieu: () => { Object.assign(T, { db: 'thieu', tt: 'Hoạt động', q: '', khoa: '', khoahoc: '', ban: '', cv: '', tr: 1 }); di('thanh-vien'); },
@@ -734,8 +734,10 @@ const trangDangNhap = tb => {
 const vao = async () => {
   if (!THU) {
     const { data: { session: s } } = await sb.auth.getSession(); if (!s) return trangDangNhap();
+    const { error: hetPhien } = await sb.auth.getUser();
+    if (hetPhien && [401, 403].includes(hetPhien.status)) { await sb.auth.signOut({ scope: 'local' }); return trangDangNhap('Phiên đăng nhập trên máy này đã kết thúc. Đăng nhập lại để tiếp tục.'); }
     const r = kq(await sb.rpc('tai_khoan_toi'));
-    if (!r?.hoat_dong) { await sb.auth.signOut(); return trangDangNhap('Tài khoản này chưa được cấp quyền Ban Chủ nhiệm.'); }
+    if (!r?.hoat_dong) { await sb.auth.signOut({ scope: 'local' }); return trangDangNhap('Tài khoản này chưa được cấp quyền Ban Chủ nhiệm.'); }
     toi = r; if (r.doi_mk) return trangDoiMK();
   }
   await taiHet(); if (THU) toi = D.bcn[0];
