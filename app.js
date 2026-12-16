@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 30;
+const BAN = 31;
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -20,7 +20,7 @@ const BANG = ['bcn', 'cai_dat', 'ban', 'thanh_vien', 'su_kien', 'diem_danh', 'co
 /* ---------- Tiện ích ---------- */
 const $ = (s, g = document) => g.querySelector(s);
 const HINH = {
-  'sinh-nhat': 'M4 21h16v-8a2 2 0 00-2-2H6a2 2 0 00-2 2zM4 16c2 0 2 1.500 4 1.500s2-1.500 4-1.500 2 1.500 4 1.500 2-1.500 4-1.500M12 11V7M12 4.500v-.5', tai: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+  'hoi-nhanh': 'M4 5h16v11H9l-5 4zM8.500 9.500h7M8.500 12.500h4', 'sinh-nhat': 'M4 21h16v-8a2 2 0 00-2-2H6a2 2 0 00-2 2zM4 16c2 0 2 1.500 4 1.500s2-1.500 4-1.500 2 1.500 4 1.500 2-1.500 4-1.500M12 11V7M12 4.500v-.5', tai: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   'tong-quan': 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', 'thanh-vien': 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6.5 7-6.5s7 2.500 7 6.500M16 3.500a4 4 0 010 7M18 15c2.500.700 4 2.700 4 6', ban: 'M12 8a3 3 0 100-6 3 3 0 000 6zM5 22a3 3 0 100-6 3 3 0 000 6zM19 22a3 3 0 100-6 3 3 0 000 6zM12 8v4M5 16v-2a2 2 0 012-2h10a2 2 0 012 2v2',
   viec: 'M9 6h12M9 12h12M9 18h12M3 6l1.500 1.500L7 5M3 12l1.500 1.500L7 11M3 18l1.500 1.500L7 17', 'su-kien': 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4', quy: 'M3 7h16a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4v4M16 14h2', tuyen: 'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6.500 7-6.500 1.500 0 2.800.300 4 .900M18 14v7M14.500 17.500h7',
   o_khoa: 'M6 11h12v10H6zM8.500 11V7.500a3.500 3.500 0 017 0V11', nguoi: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500', di: 'M5 12h14M13 6l6 6-6 6',
@@ -133,6 +133,12 @@ const mauApi = {
     if (h === 'thiep_ve_nhom' || h === 'zalo_tin_lai') return 'ok';
     if (h === 'zalo_tin_huy') { const g = M.zalo.gan_day.find(y => y.id === a.p_id), c = M.thiep_sn.find(y => y.thanh_vien_id === g.tv); M.zalo.gan_day = M.zalo.gan_day.filter(y => y !== g); if (g.tv) { if (c) Object.assign(c, { gui_boi: null, gui_luc: null, cho_gui: true }); else M.thiep_sn.push({ id: id(), thanh_vien_id: g.tv, nam: g.nam, cho_gui: true }); } return { tv: g.tv, nam: g.nam }; }
     if (h === 'thiep_gui') { let x = M.thiep_sn.find(y => y.thanh_vien_id === a.p_tv && y.nam === a.p_nam), moi = !x?.gui_boi; if (!x) M.thiep_sn.push(x = { id: id(), thanh_vien_id: a.p_tv, nam: a.p_nam }); if (moi) Object.assign(x, { gui_boi: toi.ho_ten, gui_luc: new Date().toISOString() }); return { ...x, moi }; }
+    if (h === 'thiep_cho') { const c = M.thiep_sn.find(y => y.thanh_vien_id === a.p_tv); if (c) Object.assign(c, { gui_boi: null, gui_luc: null, cho_gui: true }); return null; }
+    if (h.startsWith('zalo_hoi')) {
+      const q = M.hoi ||= [{ id: 'h1', tu_khoa: 'quỹ, đóng quỹ, tiền', mo_ta: 'số dư và số người chưa đóng', tra_loi: '{quỹ}', bat: true }, { id: 'h2', tu_khoa: 'lịch, sự kiện', mo_ta: 'các buổi 14 ngày tới', tra_loi: '{lịch}', bat: true }];
+      if (h === 'zalo_hoi_thu') return (q.find(x => x.bat && x.tu_khoa.split(',').some(k => khongDau(a.p).includes(khongDau(k.trim()))))?.tra_loi || 'Em là bot tự động của CLB.') + ' (bản xem thử)';
+      if (h === 'zalo_hoi_luu') { const x = q.find(y => y.id === a.p.id); x ? Object.assign(x, a.p) : q.push({ bat: true, ...a.p, id: id() }); } if (h === 'zalo_hoi_xoa') M.hoi = q.filter(x => x.id !== a.p_id); return M.hoi.map(x => ({ ...x }));
+    }
     if (h.startsWith('zalo_')) {
       const z = M.zalo ||= { co_bot: false, co_nhom: false, bat: true, bat_don: true, bat_sk: true, bat_tuan: true, bat_hoi: false, thang_nay: 12, gio: 7,  mau: 'Chúc mừng sinh nhật {ten}!\n' + SLOGAN, gan_day: [] };
       if (h === 'zalo_luu_bot') Object.assign(z, { co_bot: true, ten_bot: 'Bot xem thử', co_nhom: false }); if (h === 'zalo_nghe') z.bat_hoi = true; if (h === 'zalo_tim_nhom') Object.assign(z, { co_nhom: true, nhom_ten: 'Nhóm xem thử' });
@@ -277,7 +283,7 @@ const moMenu = n => {
   const cu = $('#menu-bc')?.nut; dongMenu(); if (cu === n) return;
   const m = document.createElement('div'); m.id = 'menu-bc'; m.setAttribute('role', 'menu'); m.nut = n; m.append(n.nextElementSibling.content.cloneNode(true)); document.body.append(m); n.setAttribute('aria-expanded', 'true');
   const o = n.getBoundingClientRect(); m.y0 = o.top; const w = m.offsetWidth, h = m.offsetHeight, day = innerWidth <= 820 ? 76 : 8;
-  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, o.right - w)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - day - h, o.bottom + 6 + h > innerHeight - day ? o.top - h - 6 : o.bottom + 6)) + 'px'; m.firstElementChild.focus({ preventScroll: true });
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, n.matches('.o-sn') ? o.left + (o.width - w) / 2 : o.right - w)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - day - h, o.bottom + 6 + h > innerHeight - day ? o.top - h - 6 : o.bottom + 6)) + 'px'; m.firstElementChild.focus({ preventScroll: true });
 };
 document.addEventListener('click', ev => { if (!ev.target.closest('[data-a=baCham]') && $('#menu-bc')) setTimeout(dongMenu); }, true);
 document.addEventListener('keydown', ev => { const m = $('#menu-bc'); if (!m) return; if (ev.key === 'Escape') { ev.preventDefault(); dongMenu(1); } else if (ev.key === 'Tab') dongMenu(); else if (/^Arrow(Up|Down)$/.test(ev.key)) { ev.preventDefault(); const a = [...m.children]; a[(a.indexOf(document.activeElement) + (ev.key === 'ArrowDown' ? 1 : -1) + a.length) % a.length].focus(); } });
@@ -768,14 +774,14 @@ const dsSN = (a, b) => {
     ds.filter(t => t.ngay_sinh.slice(5) === k || (nh && t.ngay_sinh.slice(5) === '02-29')).sort((x, y) => soTen(x.ho_ten, y.ho_ten)).forEach(t => r.push({ t, n, i, nam: n.getFullYear(), th: D.thiep_sn.find(x => x.thanh_vien_id === t.id && x.nam === n.getFullYear()) })); }
   return r;
 };
-const VIEC_BOT = [['bat', 'Chúc sinh nhật', 'Nhắc BCN và gửi thiệp để chuyển sang cộng đồng'], ['bat_don', 'Đơn đăng ký mới', 'Báo trong vài phút, ban đêm thì để đến 7 giờ sáng'], ['bat_sk', 'Buổi sinh hoạt', 'Nhắc trước một ngày, sau buổi báo số có mặt và vắng'], ['bat_tuan', 'Tổng kết thứ Hai', '8 giờ sáng: quỹ, lịch, việc, đơn, sinh nhật, người vắng nhiều'], ['bat_hoi', 'Hỏi nhanh trong nhóm', 'Nhắc tên bot kèm: quỹ, lịch, đơn, việc, sinh nhật, vắng']];
+const VIEC_BOT = [['bat', 'Chúc sinh nhật', 'Nhắc BCN và gửi thiệp để chuyển sang cộng đồng'], ['bat_don', 'Đơn đăng ký mới', 'Báo trong vài phút, ban đêm thì để đến 7 giờ sáng'], ['bat_sk', 'Buổi sinh hoạt', 'Nhắc trước một ngày, sau buổi báo số có mặt và vắng'], ['bat_tuan', 'Tổng kết thứ Hai', '8 giờ sáng: quỹ, lịch, việc, đơn, sinh nhật, người vắng nhiều'], ['bat_hoi', 'Hỏi nhanh trong nhóm', 'Nhắc tên bot kèm từ khóa như quỹ, lịch, đơn']];
 const tenSN = t => t.ho_ten + (t.chi_hoi ? ` (${t.chi_hoi})` : '');
 const theZL = () => {
   const z = ZL; if (!z) return '<p class="mo">Đang tải...</p>'; const cn = laCN(), chay = VIEC_BOT.filter(x => z[x[0]]).length, tt = !z.co_bot ? the('Chưa kết nối', 'x') : !z.co_nhom ? the('Chưa có nhóm', 'v') : chay ? the('Đang chạy', 'l') : the('Đang tắt', 'x');
   if (!z.co_bot || !z.co_nhom) return `<div class="hang gian"><h2>Bot Zalo</h2>${tt}</div>${!z.co_bot ? `<p style="margin-top:8px">Bot nhắn vào nhóm Zalo của Ban Chủ nhiệm: sinh nhật, đơn mới, lịch sinh hoạt, tổng kết tuần. Cần làm một lần duy nhất:</p><ol class="buoc"><li>Mở <a href="https://bot.zaloplatforms.com" target="_blank" rel="noopener">bot.zaloplatforms.com</a>, đăng nhập Zalo và tạo một bot.</li><li>Chép mã bot (Bot Token), bấm nút bên dưới rồi dán vào.</li></ol>${cn ? '<button class="nut chinh" data-a="zlBot">Kết nối bot</button>' : '<p class="mo">Nhờ Chủ nhiệm kết nối.</p>'}`
     : `<p style="margin-top:8px">Đã kết nối <b>${e(z.ten_bot)}</b>. Giờ chọn nhóm nhận tin:</p><ol class="buoc"><li>Trong Zalo Bot Creator, mở bot, vào mục Mời Bot vào nhóm, gửi liên kết vào nhóm Ban Chủ nhiệm rồi để trưởng nhóm bấm xác nhận.</li><li>Bấm Tìm nhóm, web sẽ hiện một mã 6 số để nhắn trong nhóm.</li></ol>${cn ? '<div class="hang"><button class="nut chinh" data-a="zlNhom">Tìm nhóm</button><button class="nut" data-a="zlBot">Đổi bot</button></div>' : ''}`}`;
   return `<div class="hang gian"><h2>Bot Zalo</h2>${tt}</div><div class="zl-c"><div><p class="mo">${e(z.ten_bot)}, ${e(z.nhom_ten)}. Tháng này đã gửi ${z.thang_nay} tin, gói miễn phí được 3.000.</p>
-  <div class="cong-tac">${VIEC_BOT.map(([k, n, m]) => `<label><span><b>${n}</b><small>${m}</small></span><input type="checkbox" role="switch" data-c="zlBat" data-k="${k}" ${z[k] ? 'checked' : ''} ${cn ? '' : 'disabled'}></label>`).join('')}</div>
+  <div class="cong-tac">${VIEC_BOT.map(([k, n, m]) => `<label><span><b>${n}</b><small>${m}</small>${k === 'bat_hoi' ? `<button type="button" class="lk" data-a="di" data-id="hoi-nhanh">${cn ? 'Thêm, sửa câu hỏi' : 'Xem câu hỏi'}</button>` : ''}</span><input type="checkbox" role="switch" data-c="zlBat" data-k="${k}" ${z[k] ? 'checked' : ''} ${cn ? '' : 'disabled'}></label>`).join('')}</div>
   ${cn ? `<div class="hang"><button class="nut chinh" data-a="di" data-id="sinh-nhat">Thiệp sinh nhật</button><button class="nut" data-a="zlSua">Sửa lời chúc, giờ gửi</button><button class="nut" data-a="zlThu">Gửi thử</button>${bc('Zalo', [['Đổi nhóm', 'zlNhom'], ['Đổi bot', 'zlBot']])}</div>` : '<div class="hang"><button class="nut chinh" data-a="di" data-id="sinh-nhat">Thiệp sinh nhật</button></div>'}</div>
   <div><h3>Lời chúc, gửi lúc ${p2(z.gio)}:00</h3><p class="mau-chuc">${e(z.mau.replaceAll('{ten}', 'Nguyễn Văn A (lớp)'))}</p><h3>Tin gần đây</h3><ul class="ds">${z.gan_day.map(g => { const ck = g.tv || cn; return `<li class="tin-b"><div><span>${e(g.loai)}${g.ten ? `: ${e(g.ten)}` : ''}</span><small class="${g.loi ? 'loi' : 'mo'}">${g.xong ? ngayGio(g.luc) : g.cho ? 'Đang chờ gửi' : 'Không gửi được'}${g.loi ? `. ${e(g.loi)}` : ''}</small></div><div class="hang">${ck ? `<button class="nut be" data-a="tinLai" data-id="${g.id}">${g.xong || !g.cho ? 'Gửi lại' : 'Gửi ngay'}</button>` : ''}${g.tv || (cn && g.cho) ? `<button class="nut be nguy" data-a="tinHuy" data-id="${g.id}">Hủy</button>` : ''}</div></li>`; }).join('') || '<li class="mo">Chưa có tin tự động nào.</li>'}</ul></div></div>`;
 };
@@ -836,7 +842,7 @@ const tinLai = x => lam(async () => {
 const tinHuy = async x => {
   const g = ZL.gan_day.find(y => y.id === +x.id); if (!g) return;
   if (!await hoi('Hủy tin này', g.tv ? `Đưa ${g.ten} về trang Sinh nhật để chờ gửi?${g.xong ? ' Tin đã nằm trong nhóm Zalo thì web không rút lại được, cần thì anh chị xóa trong Zalo.' : ''}` : 'Bot sẽ không gửi tin này nữa.', 'Hủy tin', 1)) return;
-  if (await lam(async () => { const r = await api.goi('zalo_tin_huy', { p_id: g.id }); if (r.tv) await taiLai('thiep_sn'); }, g.tv ? 'Đã đưa về danh sách chờ gửi' : 'Đã hủy') && g.tv) di('sinh-nhat');
+  await lam(async () => { const r = await api.goi('zalo_tin_huy', { p_id: g.id }); if (r.tv) await taiLai('thiep_sn'); }, g.tv ? 'Đã đưa về danh sách chờ gửi ở trang Sinh nhật' : 'Đã hủy');
 };
 let dangVeThiep = false;
 const veThiepTruoc = async () => {
@@ -850,13 +856,23 @@ const veThiepTruoc = async () => {
 };
 const loiChuc = t => (ZL?.mau || `🎂 生日快乐! Chúc mừng sinh nhật {ten}!\nCLB Tiếng Trung ICTU chúc bạn tuổi mới thật nhiều sức khỏe, học tốt và luôn vui vẻ 🎉\n${SLOGAN}`).replaceAll('{ten}', tenSN(t));
 const daChuc = x => x.th?.gui_boi ? `<p class="da-chuc">${hinh('xong')}${e(x.th.gui_boi)} đã gửi lúc ${ngayGio(x.th.gui_luc)}</p>` : '';
-const dongSN = x => `<li><div class="hang" style="flex-wrap:nowrap"><div class="lich"><small>Th ${x.n.getMonth() + 1}</small><b>${x.n.getDate()}</b></div><div><b>${e(x.t.ho_ten)}</b><div class="mo nho">${e(x.t.chi_hoi || '')}${x.th?.gui_boi ? `${x.t.chi_hoi ? ', ' : ''}${e(x.th.gui_boi)} đã chúc` : x.th?.cho_gui ? ' Chờ gửi' : ''}</div></div></div><button class="nut be" data-a="moThiep" data-id="${x.t.id}" data-n="${x.i}">Xem thiệp</button></li>`;
+const oSN = x => {
+  const { t, th } = x, tt = th?.gui_boi ? ['l', 'Đã chúc'] : x.i === 0 ? ['s', 'Hôm nay'] : x.i < 0 || th?.cho_gui ? ['v', 'Chờ gửi'] : ['x', x.i === 1 ? 'Ngày mai' : `Còn ${x.i} ngày`], d = `data-id="${t.id}" data-n="${x.i}"`;
+  return `<li class="bc"><button class="o-sn" data-a="baCham" aria-haspopup="menu" aria-expanded="false" aria-label="${e(t.ho_ten)}, ${ngay(ymd(x.n)).slice(0, 5)}, ${tt[1]}"><span class="lich"><small>Th ${x.n.getMonth() + 1}</small><b>${x.n.getDate()}</b></span><b class="ten">${e(t.ho_ten)}</b><span class="mo nho">${e(t.chi_hoi || '')}</span>${the(tt[1], tt[0])}</button><template><button role="menuitem" data-a="moThiep" ${d}>Xem thiệp</button><button role="menuitem" data-a="snNhom" ${d}>Gửi vào nhóm BCN</button><button role="menuitem" data-a="snLoi" ${d}>Chép lời chúc</button>${th?.gui_boi ? `<button role="menuitem" data-a="snCho" ${d}>Đưa về chờ gửi</button>` : `<button role="menuitem" data-a="snXong" ${d}>Đã gửi sang cộng đồng</button>`}</template></li>`;
+};
+const luoiSN = a => `<ul class="luoi-sn">${a.map(oSN).join('')}</ul>`;
+const timSN = x => dsSN(+x.n, +x.n).find(y => y.t.id === x.id);
+const ghiChuc = async v => { const r = await api.goi('thiep_gui', { p_tv: v.t.id, p_nam: v.nam }), c = D.thiep_sn.find(y => y.thanh_vien_id === v.t.id && y.nam === v.nam); c ? Object.assign(c, r) : D.thiep_sn.push(r); return r; };
+const snNhom = x => { const v = timSN(x); if (v) lam(() => guiNhom(v), `Đã gửi thiệp của ${v.t.ho_ten} vào nhóm BCN`); };
+const snLoi = x => { const v = timSN(x); if (v) chep(loiChuc(v.t)); };
+const snXong = x => { const v = timSN(x); if (v) lam(async () => { const r = await ghiChuc(v); if (!r.moi) throw new Error(`${r.gui_boi} đã gửi trước rồi`); }, `Đã ghi nhận bạn chúc ${v.t.ho_ten}`); };
+const snCho = x => { const v = timSN(x); if (v) lam(async () => { await api.goi('thiep_cho', { p_tv: v.t.id, p_nam: v.nam }); await taiLai('thiep_sn'); }, `Đã đưa ${v.t.ho_ten} về chờ gửi`); };
 const pSinhNhat = () => {
   const nayD = dsSN(0, 0), qua = dsSN(-60, -1).filter(x => !x.th?.gui_boi && (x.i >= -7 || x.th?.cho_gui)), toiD = dsSN(1, 30); if (!ZL) setTimeout(() => api.goi('zalo_tt').then(z => { ZL = z; }).catch(() => {}));
-  return `${dau('Sinh nhật', 'Thiệp có tên từng người. Bấm gửi rồi chọn cộng đồng CLB trong Zalo.')}
-  <section class="o"><h2>Hôm nay, ${ngay(nay())}</h2><ul class="ds">${nayD.map(dongSN).join('') || `<li class="mo">Hôm nay không có ai sinh nhật.${toiD[0] ? ` Gần nhất là ${e(toiD[0].t.ho_ten)}, ngày ${ngay(ymd(toiD[0].n)).slice(0, 5)}.` : ''}</li>`}</ul></section>
-  ${qua.length ? `<section class="o" style="margin-top:16px"><h2>Đang chờ gửi</h2><ul class="ds">${qua.map(dongSN).join('')}</ul></section>` : ''}
-  <section class="o" style="margin-top:16px"><h2>30 ngày tới</h2><ul class="ds">${toiD.map(dongSN).join('') || '<li class="mo">Không có ai.</li>'}</ul></section>`;
+  return `${dau('Sinh nhật', 'Bấm vào một ô để xem thiệp, gửi vào nhóm BCN hoặc đánh dấu đã chúc.')}
+  <section class="o"><h2>Hôm nay, ${ngay(nay())}</h2>${nayD.length ? luoiSN(nayD) : `<p class="mo">Hôm nay không có ai sinh nhật.${toiD[0] ? ` Gần nhất là ${e(toiD[0].t.ho_ten)}, ngày ${ngay(ymd(toiD[0].n)).slice(0, 5)}.` : ''}</p>`}</section>
+  ${qua.length ? `<section class="o" style="margin-top:16px"><h2>Đang chờ gửi</h2>${luoiSN(qua)}</section>` : ''}
+  <section class="o" style="margin-top:16px"><h2>30 ngày tới</h2>${toiD.length ? luoiSN(toiD) : '<p class="mo">Không có ai.</p>'}</section>`;
 };
 const moThiep = x => {
   const v = dsSN(+x.n, +x.n).find(y => y.t.id === x.id); if (!v) return; const { t } = v, ten = `thiep-sinh-nhat-${khongDau(t.ho_ten).replace(/\s+/g, '-')}.jpg`; let tep = null, khung = null;
@@ -865,7 +881,7 @@ const moThiep = x => {
     <button class="nut chinh" data-t="nhom" disabled>${hinh('di')}Gửi vào nhóm BCN</button><button class="nut" data-t="gui" disabled>${chiaDc ? 'Gửi sang cộng đồng' : 'Chép thiệp để dán vào Zalo'}</button><button class="nut" data-t="loi">Chép lời chúc</button><button class="nut" data-t="tai" disabled>Tải thiệp về</button>
     <button class="nut" data-t="xong" ${v.th?.gui_boi ? 'hidden' : ''}>${hinh('xong')}Đã gửi sang cộng đồng</button><p class="mo nho">Bot gửi thiệp kèm lời chúc vào nhóm BCN. Trong Zalo, nhấn giữ thiệp rồi chọn Chuyển tiếp sang cộng đồng CLB. Chuyển xong bấm Đã gửi để người khác không gửi trùng.</p></div>` });
   thiep(t).then(async k => { khung = k; tep = new File([await raTep(k)], ten, { type: 'image/jpeg' }); const o = $('.khung-thiep', d); if (!o) return; o.replaceChildren(k); k.setAttribute('role', 'img'); k.setAttribute('aria-label', 'Thiệp chúc mừng sinh nhật ' + t.ho_ten); d.querySelectorAll('[data-t]:disabled').forEach(b => { b.disabled = false; }); }).catch(y => { const o = $('.khung-thiep', d); if (o) o.innerHTML = `<p class="loi">${e(dichLoi(y))}</p>`; });
-  const xong = async () => { const r = await api.goi('thiep_gui', { p_tv: t.id, p_nam: v.nam }); const c = D.thiep_sn.find(y => y.thanh_vien_id === t.id && y.nam === v.nam); c ? Object.assign(c, r) : D.thiep_sn.push(r); bao(r.moi ? 'Đã ghi nhận, cảm ơn bạn' : `${r.gui_boi} đã gửi trước rồi`); if (d.isConnected) d.close(); ve(); };
+  const xong = async () => { const r = await ghiChuc(v); bao(r.moi ? 'Đã ghi nhận, cảm ơn bạn' : `${r.gui_boi} đã gửi trước rồi`); if (d.isConnected) d.close(); ve(); };
   d.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-t]'), k = b?.dataset.t; if (!b) return;
     try {
@@ -878,6 +894,26 @@ const moThiep = x => {
     } catch (y) { b.disabled = false; if (y.name !== 'AbortError') bao(y.name === 'NotAllowedError' ? 'Trình duyệt chặn thao tác này. Bấm Tải thiệp về rồi gửi.' : dichLoi(y), 1); }
   });
 };
+/* Câu hỏi nhanh trong nhóm */
+let HQ = null;
+const SO_LIEU = ['quỹ', 'lịch', 'đơn', 'việc', 'sinh nhật', 'vắng', 'web'];
+const chuBot = t => e(t).replace(/\{\/?(red|orange|yellow|green|big|underline)\}/g, '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const pHoi = () => {
+  setTimeout(() => api.goi('zalo_hoi_ds').then(r => { HQ = r; const o = $('#ds-hoi'); if (o) o.innerHTML = dsHoi(); }).catch(x => { const o = $('#ds-hoi'); if (o) o.innerHTML = `<p class="loi">${e(dichLoi(x))}</p>`; }));
+  return `${dau('Câu hỏi nhanh', 'Trong nhóm BCN, nhắc tên bot kèm một từ khóa thì bot trả lời theo danh sách này.', laCN() ? '<button class="nut chinh" data-a="themHoi">Thêm câu hỏi</button>' : '')}
+  <section class="o"><h2>Thử hỏi bot</h2><p class="mo nho" style="margin:2px 0 10px">Xem trước câu trả lời, không gửi vào nhóm.</p><form class="thu-hoi" id="thu-hoi"><input type="text" name="q" maxlength="300" placeholder="VD: quỹ còn bao nhiêu" aria-label="Câu hỏi thử" autocomplete="off"><button class="nut chinh">Hỏi thử</button></form><div id="tra-thu" role="status"></div></section>
+  <section class="o" style="margin-top:16px"><h2>Danh sách câu hỏi</h2><div id="ds-hoi">${dsHoi()}</div></section>`;
+};
+const dsHoi = () => !HQ ? '<p class="mo">Đang tải...</p>' : `<ul class="ds">${HQ.map(h => { const [k, ...khac] = h.tu_khoa.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); return `<li class="${h.bat ? '' : 'tat'}"><div class="cau"><b>${e(k)}</b>${khac.length ? `<span class="mo nho"> hoặc ${khac.map(e).join(', ')}</span>` : ''}${h.mo_ta ? `<div class="nho mo">${e(h.mo_ta)}</div>` : ''}<p>${chuBot(h.tra_loi).replace(/\{([^{}]+)\}/g, (m, k) => SO_LIEU.includes(k) ? `<span class="the x">${k === 'web' ? 'đường dẫn web' : 'số liệu ' + k}</span>` : m)}</p></div>${laCN() ? `<div class="hang cong-tac" style="flex-wrap:nowrap"><input type="checkbox" role="switch" data-c="batHoi" data-id="${h.id}" ${h.bat ? 'checked' : ''} aria-label="Bật câu ${e(k)}">${bc('câu ' + k, [['Sửa', 'suaHoi', `data-id="${h.id}"`], ['Xóa', 'xoaHoi', `data-id="${h.id}"`, 1]])}</div>` : h.bat ? '' : the('Đang tắt', 'x')}</li>`; }).join('') || '<li class="mo">Chưa có câu hỏi nào.</li>'}</ul>`;
+const suaHoi = h => {
+  const d = bieu({ ten: h ? 'Sửa câu hỏi' : 'Thêm câu hỏi', gt: h || {}, truong: [{ k: 'tu_khoa', n: 'Từ khóa', bb: 1, ca: 1, goi: 'VD: nội quy, quy định', tt: 'maxlength="200"', gy: 'Nhiều từ cách nhau bằng dấu phẩy. Không cần phân biệt dấu và chữ hoa.' }, { k: 'mo_ta', n: 'Mô tả ngắn', ca: 1, goi: 'VD: nội quy buổi sinh hoạt', tt: 'maxlength="100"', gy: 'Hiện trong danh sách hướng dẫn khi có người hỏi sai từ khóa' }, { k: 'tra_loi', n: 'Bot trả lời', l: 'dai', bb: 1, ca: 1, tt: 'maxlength="1500" rows="7"', gy: 'Chữ nằm giữa hai cặp ** sẽ in đậm.' }], luu: async v => { HQ = await api.goi('zalo_hoi_luu', { p: { ...v, ...(h ? { id: h.id } : {}) } }); bao('Đã lưu. Bot dùng ngay câu trả lời mới.'); } });
+  const o = $('[name=tra_loi]', d); o.insertAdjacentHTML('afterend', `<span class="chen">Chèn số liệu: ${SO_LIEU.map(x => `<button type="button" data-chen="{${x}}">${x === 'web' ? 'đường dẫn web' : x}</button>`).join('')}</span>`);
+  d.addEventListener('click', ev => { const b = ev.target.closest('[data-chen]'); if (!b) return; ev.preventDefault(); o.setRangeText(b.dataset.chen, o.selectionStart, o.selectionEnd, 'end'); o.dispatchEvent(new Event('input', { bubbles: true })); o.focus(); });
+};
+document.addEventListener('submit', async ev => {
+  if (ev.target.id !== 'thu-hoi') return; ev.preventDefault(); const q = ev.target.q.value.trim(), o = $('#tra-thu'); if (!q) return ev.target.q.focus(); o.innerHTML = '<p class="mo">Đang hỏi...</p>';
+  try { o.innerHTML = `<p class="mau-chuc">${chuBot(await api.goi('zalo_hoi_thu', { p: q }))}</p>`; } catch (x) { o.innerHTML = `<p class="loi">${e(dichLoi(x))}</p>`; }
+});
 const emailThat = b => /\.invalid$/.test(b.email) ? '' : b.email;
 const dangNhapBang = b => [b.ten_dang_nhap, emailThat(b)].filter(Boolean).join(' hoặc ');
 const tinTK = (b, mk) => `Tài khoản web CLB của ${b.ho_ten}\nĐịa chỉ: ${goc()}\nĐăng nhập bằng: ${dangNhapBang(b)}\nMật khẩu tạm: ${mk}\nLần đầu đăng nhập, web sẽ yêu cầu đổi mật khẩu. Mật khẩu tạm dùng được trong 7 ngày.`;
@@ -917,14 +953,14 @@ const trangDoiMK = () => {
 const doiMK = () => bieu({ ten: 'Đặt mật khẩu mới', lop: 'hep', truong: [{ k: 'a', n: 'Mật khẩu mới', l: 'password', bb: 1, ca: 1, tt: 'minlength="6" autocomplete="new-password"', gy: 'Ít nhất 6 ký tự, có chữ hoa, chữ thường và ký tự đặc biệt' }, { k: 'b', n: 'Nhập lại', l: 'password', bb: 1, ca: 1, tt: 'autocomplete="new-password"' }], luu: async v => { if (v.a !== v.b) throw new Error('Hai mật khẩu chưa giống nhau.'); kiemMK(v.a); kq(await sb.auth.updateUser({ password: v.a })); bao('Đã đổi mật khẩu'); } });
 
 /* ---------- Khung trang ---------- */
-const MUC = [['tong-quan', 'Tổng quan', pTongQuan], ['thanh-vien', 'Thành viên', pThanhVien], ['ban', 'Các ban', pBan], ['viec', 'Công việc', pViec], ['su-kien', 'Sự kiện, điểm danh', pSuKien], ['quy', 'Quỹ CLB', pQuy], ['tuyen', 'Tuyển thành viên', pTuyen], null, ['nhat-ky', 'Nhật ký', pNhatKy], ['thung-rac', 'Thùng rác', pThungRac], ['cai-dat', 'Cài đặt', pCaiDat], ['tai-khoan', 'Tài khoản của bạn', pTaiKhoan], ['sinh-nhat', 'Sinh nhật, thiệp chúc mừng', pSinhNhat]];
+const MUC = [['tong-quan', 'Tổng quan', pTongQuan], ['thanh-vien', 'Thành viên', pThanhVien], ['ban', 'Các ban', pBan], ['viec', 'Công việc', pViec], ['su-kien', 'Sự kiện, điểm danh', pSuKien], ['quy', 'Quỹ CLB', pQuy], ['tuyen', 'Tuyển thành viên', pTuyen], null, ['nhat-ky', 'Nhật ký', pNhatKy], ['thung-rac', 'Thùng rác', pThungRac], ['cai-dat', 'Cài đặt', pCaiDat], ['tai-khoan', 'Tài khoản của bạn', pTaiKhoan], ['sinh-nhat', 'Sinh nhật, thiệp chúc mừng', pSinhNhat], ['hoi-nhanh', 'Câu hỏi nhanh của bot', pHoi]];
 const an = '<img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317">';
 const DAY = [['tong-quan', 'Tổng quan'], ['thanh-vien', 'Thành viên'], ['su-kien', 'Điểm danh'], ['quy', 'Quỹ']];
 const nutMuc = (k, t, them = '', act = 'di') => `<button data-a="${act}" data-id="${k}" ${k === trang && act === 'di' ? 'aria-current="page"' : ''}>${hinh(k === 'menu' ? 'them' : k)}<span>${t}</span>${them}</button>`;
 const ve = () => {
   if (!toi) return; const m = MUC.find(x => x?.[0] === trang) || MUC[0], don = D.don_dang_ky.filter(d => d.trang_thai === 'Chờ duyệt').length, y = scrollY, ten = D.cai_dat[0]?.ten_clb || 'CLB Tiếng Trung', so = don ? `<i>${don}</i>` : '';
   dongMenu(); dongChon(); dongLich(); choVe = false; const noi = trang + (T.sk || '') + (T.dt || ''), cuonCu = noi === ve.noi ? [...document.querySelectorAll('main .cuon')].map(x => [x.scrollTop, x.scrollLeft]) : []; ve.noi = noi;
-  $('#app').innerHTML = `${THU ? '<div class="mau">Bản xem thử với dữ liệu mẫu. Mọi thay đổi mất khi tải lại trang. Điền config.js để dùng thật.</div>' : ''}<div class="mobi"><img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317"><b>${e(ten)}</b><button data-a="timNhanh" aria-label="Tìm nhanh">${hinh('tim')}</button></div><div class="khung"><nav class="thanh" aria-label="Menu chính"><div class="hieu">${an}<img class="tron-l" src="logo-clb-tron.webp" alt="" width="200" height="200"><b>${e(ten)}</b></div><button class="tim" data-a="timNhanh">${hinh('tim')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button>${MUC.filter(x => !['tai-khoan', 'sinh-nhat'].includes(x?.[0])).map(x => x ? nutMuc(x[0], x[1], x[0] === 'tuyen' ? so : '') : '<hr>').join('')}<div class="day"><button class="toi" data-a="di" data-id="tai-khoan" ${trang === 'tai-khoan' ? 'aria-current="page"' : ''}>${mat(toi.ho_ten || toi.email)}<span><b>${e(toi.ho_ten || toi.email)}</b><br>Xem tài khoản</span></button><button class="khong-mobi" data-a="phimTat">${hinh('phim')}Phím tắt</button><button data-a="nen">${hinh('nen')}Đổi nền sáng / tối</button><button data-a="thoat">${hinh('thoat')}Đăng xuất</button></div></nav><main>${m[2]()}</main></div><nav class="duoi" aria-label="Menu nhanh">${DAY.map(([k, t]) => nutMuc(k, t)).join('')}${nutMuc('menu', 'Thêm', so, 'themNua')}</nav>`;
+  $('#app').innerHTML = `${THU ? '<div class="mau">Bản xem thử với dữ liệu mẫu. Mọi thay đổi mất khi tải lại trang. Điền config.js để dùng thật.</div>' : ''}<div class="mobi"><img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317"><b>${e(ten)}</b><button data-a="timNhanh" aria-label="Tìm nhanh">${hinh('tim')}</button></div><div class="khung"><nav class="thanh" aria-label="Menu chính"><div class="hieu">${an}<img class="tron-l" src="logo-clb-tron.webp" alt="" width="200" height="200"><b>${e(ten)}</b></div><button class="tim" data-a="timNhanh">${hinh('tim')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button>${MUC.filter(x => !['tai-khoan', 'sinh-nhat', 'hoi-nhanh'].includes(x?.[0])).map(x => x ? nutMuc(x[0], x[1], x[0] === 'tuyen' ? so : '') : '<hr>').join('')}<div class="day"><button class="toi" data-a="di" data-id="tai-khoan" ${trang === 'tai-khoan' ? 'aria-current="page"' : ''}>${mat(toi.ho_ten || toi.email)}<span><b>${e(toi.ho_ten || toi.email)}</b><br>Xem tài khoản</span></button><button class="khong-mobi" data-a="phimTat">${hinh('phim')}Phím tắt</button><button data-a="nen">${hinh('nen')}Đổi nền sáng / tối</button><button data-a="thoat">${hinh('thoat')}Đăng xuất</button></div></nav><main>${m[2]()}</main></div><nav class="duoi" aria-label="Menu nhanh">${DAY.map(([k, t]) => nutMuc(k, t)).join('')}${nutMuc('menu', 'Thêm', so, 'themNua')}</nav>`;
   document.body.classList.remove('cong'); document.body.classList.add('tq'); document.body.classList.toggle('con', m[0] !== 'tong-quan'); document.title = `${m[1]} - ${ten}`; ganNhan(); scrollTo(0, y); document.querySelectorAll('main .cuon').forEach((x, i) => { if (cuonCu[i]) [x.scrollTop, x.scrollLeft] = cuonCu[i]; });
 };
 // Trên điện thoại mỗi dòng bảng thành một thẻ, nhãn lấy từ tiêu đề cột
@@ -1062,7 +1098,9 @@ const A = {
   khoiPhuc: x => lam(async () => { thayDong(x.b, await api.sua(x.b, x.id, { deleted_at: null })); cc = null; }, 'Đã khôi phục'),
   xoaHan: async x => { const r = D[x.b].find(y => y.id === x.id); if (await hoi('Xóa hẳn', `Xóa hẳn "${r.ho_ten || r.ten}" cùng dữ liệu điểm danh liên quan? Không khôi phục được.`, 'Xóa hẳn', 1)) lam(async () => { await api.xoa(x.b, x.id); await taiLai(x.b, 'diem_danh', 'dong_quy', 'ban', 'cong_viec', 'nhat_ky'); }, 'Đã xóa hẳn'); },
   zlBot: () => bieu({ ten: 'Kết nối bot Zalo', lop: 'hep', nut: 'Kết nối', dau: '<p class="tin" style="margin-bottom:14px">Mã bot được cất riêng trong máy chủ. Sau khi lưu, web không hiện lại mã này. Đừng gửi mã cho người khác.</p>', truong: [{ k: 'ma', n: 'Mã bot (Bot Token)', l: 'password', bb: 1, ca: 1, goi: '123456789:abc...', tt: 'autocomplete="off" maxlength="240"' }], luu: async v => { ZL = await api.goi('zalo_luu_bot', { p_token: v.ma }); bao(ZL.vao_nhom === false ? 'Đã kết nối bot. Zalo báo bot này chưa được phép vào nhóm, hãy bật quyền đó trong Zalo Bot Creator.' : 'Đã kết nối ' + ZL.ten_bot); } }),
-  zlNhom: timNhom, moThiep, tinLai, tinHuy,
+  zlNhom: timNhom, moThiep, tinLai, tinHuy, snNhom, snLoi, snXong, snCho,
+  themHoi: () => suaHoi(), suaHoi: x => suaHoi(HQ.find(h => h.id === x.id)),
+  xoaHoi: async x => { const h = HQ.find(y => y.id === x.id); if (h && await hoi('Xóa câu hỏi', `Xóa câu "${h.tu_khoa.split(',')[0]}"? Bot sẽ không trả lời từ khóa này nữa. Nếu chỉ tạm ngừng thì tắt công tắc bên cạnh.`, 'Xóa', 1)) lam(async () => { HQ = await api.goi('zalo_hoi_xoa', { p_id: h.id }); }, 'Đã xóa'); },
   zlThu: async () => { if (await hoi('Gửi thử vào nhóm', `Gửi một tin có chữ [Tin thử], kèm lịch và sinh nhật sắp tới? Cả nhóm sẽ thấy tin này.`, 'Gửi thử')) lam(() => api.goi('zalo_thu'), 'Đã gửi. Mở nhóm Zalo để xem.'); },
   zlSua: () => bieu({ ten: 'Lời chúc và giờ gửi', lop: 'hep', gt: { gio: String(ZL.gio), mau: ZL.mau }, truong: [{ k: 'gio', n: 'Giờ gửi', l: 'chon', ca: 1, ds: [...Array(16)].map((_, i) => [String(i + 6), p2(i + 6) + ':00']) }, { k: 'mau', n: 'Lời chúc', l: 'dai', ca: 1, bb: 1, tt: 'maxlength="1000" rows="7"', gy: 'Giữ chữ {ten}, web thay bằng tên và lớp. Nhiều người cùng ngày thì gộp chung một tin.' }], luu: async v => { if (!v.mau.includes('{ten}')) throw new Error('Lời chúc phải có chữ {ten}.'); await suaZL({ gio: +v.gio, mau: v.mau }); bao('Đã lưu'); } }),
   suaCD: () => bieu({ ten: 'Thông tin CLB', gt: D.cai_dat[0], truong: [{ k: 'ten_clb', n: 'Tên CLB', bb: 1, ca: 1 }, { k: 'khau_hieu', n: 'Khẩu hiệu', ca: 1, rong: '' }, { k: 'loi_moi', n: 'Lời mời ở form đăng ký', l: 'dai', ca: 1, rong: '' }], luu: async v => { thayDong('cai_dat', await api.sua('cai_dat', 1, v)); bao('Đã lưu'); } }),
@@ -1072,6 +1110,7 @@ const A = {
   saoLuu: () => lam(() => ghiXuat('sao_luu', 0, 'sao-luu-clb', Object.fromEntries(BANG.map(b => { const k = Object.keys(D[b][0] || { trong: 1 }); return [b, [k, ...D[b].map(r => k.map(x => typeof r[x] === 'object' && r[x] ? JSON.stringify(r[x]).slice(0, 32000) : r[x]))]]; }))), 'Đã tải bản sao lưu')
 };
 const C = {
+  batHoi: (x, o) => { const h = HQ.find(y => y.id === x.id); lam(async () => { HQ = await api.goi('zalo_hoi_luu', { p: { ...h, bat: o.checked } }); }, o.checked ? 'Đã bật' : 'Đã tắt').then(ok => { if (!ok) ve(); }); },
   zlBat: (x, o) => lam(async () => { if (x.k === 'bat_hoi' && o.checked) await batNghe(); await suaZL({ [x.k]: o.checked }); }, o.checked ? 'Đã bật' : 'Đã tắt').then(ok => { if (!ok) taiZL(); }),
   soDong: (x, o) => { T.sl = +o.value; T.tr = 1; luuCot(); $('#bang').innerHTML = bangTV(); },
   cotTV: (x, o) => { o.checked ? T.anCot.delete(x.id) : T.anCot.add(x.id); luuCot(); $('#bang').innerHTML = bangTV(); },
