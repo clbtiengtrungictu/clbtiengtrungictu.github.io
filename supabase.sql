@@ -584,6 +584,9 @@ begin
   if coalesce(p ->> 'gioi_tinh', '') not in ('', 'Nam', 'Nữ', 'Khác') or length(coalesce(p ->> 'chi_hoi', '')) > 60 or length(coalesce(p ->> 'lien_chi_hoi', '')) > 80
     or length(coalesce(p ->> 'trinh_do', '')) > 30 or length(coalesce(p ->> 'dan_toc', '')) > 30 or length(coalesce(p ->> 'ly_do', '')) > 1000
     or (coalesce(p ->> 'ban_id', '') <> '' and not exists (select 1 from public.ban b where b.id::text = p ->> 'ban_id')) then return public.bao_loi('Thông tin chưa hợp lệ'); end if;
+  if exists (select 1 from unnest(array['email','ngay_sinh','gioi_tinh','dan_toc','chi_hoi','lien_chi_hoi','trinh_do','ly_do']) k where coalesce(btrim(p ->> k), '') = '')
+    or (coalesce(p ->> 'ban_id', '') = '' and exists (select 1 from public.ban)) then return public.bao_loi('Vui lòng điền đủ các mục có dấu *'); end if;
+  if p ->> 'dan_toc' ~ '[<>0-9]' then return public.bao_loi('Dân tộc chưa đúng'); end if;
   if exists (select 1 from public.don_dang_ky where mssv = v_mssv and trang_thai = 'Chờ duyệt')
      or exists (select 1 from public.thanh_vien where mssv = v_mssv and deleted_at is null and trang_thai <> 'Đã rời') then
     return public.bao_loi('Mã sinh viên này đã có đơn hoặc đã ở trong CLB. Vui lòng liên hệ Ban Chủ nhiệm');
