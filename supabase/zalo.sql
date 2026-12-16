@@ -302,7 +302,7 @@ create or replace function public.zl_ban() returns text language sql stable secu
   select '🏷 **Các ban:**' || coalesce(string_agg(E'\n- **' || public.zl_sach(b.ten, 40) || '**: ' || (select count(*) from public.thanh_vien m where m.ban_id = b.id and m.trang_thai = 'Hoạt động' and m.deleted_at is null) || ' người, trưởng ban ' || coalesce(nullif(public.zl_sach(t.ho_ten, 60), ''), 'chưa có'), '' order by b.ten), ' chưa có ban nào.')
   from public.ban b left join public.thanh_vien t on t.id = b.truong_ban_id and t.deleted_at is null $$;
 create or replace function public.zl_bcn() returns text language sql stable security definer set search_path = '' as $$
-  select '⭐ **Ban Chủ nhiệm:**' || coalesce(string_agg(E'\n- ' || public.zl_sach(ho_ten, 60) || ': ' || case vai_tro when 'chu_nhiem' then 'Chủ nhiệm' when 'pho' then 'Phó Chủ nhiệm' else 'Ủy viên' end || case when quan_ly_quy then ', quản lý quỹ' else '' end, '' order by array_position(array['chu_nhiem','pho','uy_vien'], vai_tro), ho_ten), ' chưa có ai.')
+  select '⭐ **Ban Chủ nhiệm:**' || coalesce(string_agg(E'\n- ' || public.zl_sach(ho_ten, 60) || ': ' || case vai_tro when 'chu_nhiem' then 'Chủ nhiệm' when 'pho' then 'Phó Chủ nhiệm' else 'Ủy viên' end || case when vai_tro = 'chu_nhiem' or (select (q.quyen ->> 'quy')::boolean from public.vai_tro_quyen q where q.id = bcn.vai_tro) then ', quản lý quỹ' else '' end, '' order by array_position(array['chu_nhiem','pho','uy_vien'], vai_tro), ho_ten), ' chưa có ai.')
   from public.bcn where hoat_dong $$;
 create or replace function public.zl_chua_dong() returns text language plpgsql stable security definer set search_path = '' as $$
 declare r record; a text[]; t text := '🧾 **Chưa đóng quỹ:**'; n int := 0;

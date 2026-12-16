@@ -1,16 +1,26 @@
 begin;
--- ---------- 9. QUYỀN RIÊNG CHO TỪNG TÀI KHOẢN ----------
--- quyen chỉ giữ những mục khác mặc định của vai trò, ví dụ {"xoa": true}. Chủ nhiệm luôn có đủ quyền.
--- Ghi sổ quỹ vẫn nằm ở cột quan_ly_quy
-alter table public.bcn add column if not exists quyen jsonb not null default '{}';
-create or replace function public.quyen_dung(q jsonb) returns boolean language sql immutable set search_path = '' as $$
-  select jsonb_typeof(q) = 'object' and not exists (select 1 from jsonb_each(case when jsonb_typeof(q) = 'object' then q else '{}' end) x where jsonb_typeof(x.value) <> 'boolean' or x.key not in ('thanh_vien','su_kien','viec','tuyen','ban','xoa','xuat','cai_dat','bot')) $$;
+-- ---------- 9. QUYỀN THEO VAI TRÒ ----------
+-- Chủ nhiệm luôn có đủ quyền. Phó và Ủy viên theo bảng này, áp dụng cho mọi tài khoản cùng vai trò
 alter table public.bcn drop constraint if exists bcn_quyen_dung;
-alter table public.bcn add constraint bcn_quyen_dung check (public.quyen_dung(quyen));
+alter table public.bcn drop column if exists quyen;
+create or replace function public.quyen_dung(q jsonb) returns boolean language sql immutable set search_path = '' as $$
+  select jsonb_typeof(q) = 'object' and not exists (select 1 from jsonb_each(case when jsonb_typeof(q) = 'object' then q else '{}' end) x where jsonb_typeof(x.value) <> 'boolean' or x.key not in ('thanh_vien','su_kien','viec','tuyen','quy','ban','xoa','xuat','cai_dat','xem_tk','bot')) $$;
+create table if not exists public.vai_tro_quyen (id text primary key check (id in ('pho','uy_vien')), ten text not null, quyen jsonb not null default '{}');
+alter table public.vai_tro_quyen drop constraint if exists vai_tro_quyen_dung;
+alter table public.vai_tro_quyen add constraint vai_tro_quyen_dung check (public.quyen_dung(quyen));
+insert into public.vai_tro_quyen (id, ten, quyen) values
+  ('pho', 'Phó Chủ nhiệm', '{"thanh_vien":true,"su_kien":true,"viec":true,"tuyen":true,"quy":true,"ban":true,"xoa":true,"xuat":true,"cai_dat":false,"xem_tk":false,"bot":false}'),
+  ('uy_vien', 'Ủy viên', '{"thanh_vien":true,"su_kien":true,"viec":true,"tuyen":true,"quy":false,"ban":false,"xoa":false,"xuat":false,"cai_dat":false,"xem_tk":false,"bot":false}')
+  on conflict (id) do nothing;
+alter table public.vai_tro_quyen enable row level security;
+revoke all on public.vai_tro_quyen from public, anon, authenticated; grant select on public.vai_tro_quyen to authenticated; grant update (quyen) on public.vai_tro_quyen to authenticated;
+drop policy if exists xem on public.vai_tro_quyen; create policy xem on public.vai_tro_quyen for select to authenticated using ((select public.vai_tro_toi()) is not null);
+drop policy if exists ghi on public.vai_tro_quyen; create policy ghi on public.vai_tro_quyen for update to authenticated using ((select public.vai_tro_toi()) = 'chu_nhiem') with check ((select public.vai_tro_toi()) = 'chu_nhiem');
+drop trigger if exists nhat_ky on public.vai_tro_quyen; create trigger nhat_ky after update on public.vai_tro_quyen for each row execute function public.tg_nhat_ky();
 create or replace function public.co_quyen(k text) returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce((select b.vai_tro = 'chu_nhiem' or coalesce((b.quyen ->> k)::boolean, k in ('thanh_vien','su_kien','viec','tuyen') or (b.vai_tro = 'pho' and k in ('ban','xoa','xuat')))
-    from public.bcn b where b.uid = auth.uid() and public.vai_tro_toi() is not null), false)
+  select coalesce((select v.vt = 'chu_nhiem' or (select (q.quyen ->> k)::boolean from public.vai_tro_quyen q where q.id = v.vt) from (select public.vai_tro_toi() vt) v), false)
 $$;
+create or replace function public.duoc_quan_ly_quy() returns boolean language sql stable security definer set search_path = '' as $$ select public.co_quyen('quy') $$;
 do $$ declare t text; p record; begin
   for p in select policyname, tablename from pg_policies where schemaname = 'public' and policyname in ('them','sua','xoa','ghi') and tablename in ('thanh_vien','su_kien','diem_danh','cong_viec','don_dang_ky','ban','cai_dat') loop
     execute format('drop policy %I on public.%I', p.policyname, p.tablename);
@@ -66,7 +76,7 @@ revoke all on function public.co_quyen(text), public.quyen_dung(jsonb), public.d
 grant execute on function public.co_quyen(text), public.quyen_dung(jsonb), public.duyet_don(uuid, uuid), public.ghi_xuat(text, int) to authenticated;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.quyen_dung(jsonb) to service_role; end if; end $$;
 notify pgrst, 'reload schema';
-
-create or replace function public.zalo_la_cn() returns void language plpgsql set search_path = '' as $$
-begin if not public.co_quyen('bot') then raise exception 'Bạn chưa được cấp quyền chỉnh bot Zalo'; end if; end $$;
+create or replace function public.zl_bcn() returns text language sql stable security definer set search_path = '' as $$
+  select '⭐ **Ban Chủ nhiệm:**' || coalesce(string_agg(E'\n- ' || public.zl_sach(ho_ten, 60) || ': ' || case vai_tro when 'chu_nhiem' then 'Chủ nhiệm' when 'pho' then 'Phó Chủ nhiệm' else 'Ủy viên' end || case when vai_tro = 'chu_nhiem' or (select (q.quyen ->> 'quy')::boolean from public.vai_tro_quyen q where q.id = bcn.vai_tro) then ', quản lý quỹ' else '' end, '' order by array_position(array['chu_nhiem','pho','uy_vien'], vai_tro), ho_ten), ' chưa có ai.')
+  from public.bcn where hoat_dong $$;
 commit;
