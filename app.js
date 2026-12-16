@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 46, PHIEN_BAN = 'v1.1', NGAY_PB = '2026-12-16';
+const BAN = 47, PHIEN_BAN = 'v1.1', NGAY_PB = '2026-12-16';
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -14,7 +14,7 @@ const TT = ['Hoạt động', 'Tạm nghỉ', 'Đã rời'];
 const LOAI_SK = ['Sinh hoạt', 'Lớp học', 'Sự kiện', 'Họp BCN', 'Tình nguyện'];
 const DM = ['Hội phí', 'Tài trợ', 'Tổ chức sự kiện', 'In ấn', 'Quà tặng', 'Nước uống', 'Hoàn quỹ', 'Khác'];
 const VAI = { chu_nhiem: 'Chủ nhiệm', pho: 'Phó Chủ nhiệm', uy_vien: 'Ủy viên' };
-const DAN_TOC = 'Kinh|Tày|Nùng|Thái|Mường|Hmông|Dao|Sán Chay|Sán Dìu|Hoa|Khmer|Gia Rai|Ê Đê|Ba Na|Xơ Đăng|Cơ Ho|Chăm|Hrê|Ra Glai|Mnông|Xtiêng|Bru Vân Kiều|Thổ|Khơ Mú|Cơ Tu|Giáy|Giẻ Triêng|Tà Ôi|Mạ|Co|Chơ Ro|Xinh Mun|Hà Nhì|Chu Ru|Lào|Kháng|La Chí|Phù Lá|La Hủ|La Ha|Pà Thẻn|Lự|Ngái|Chứt|Lô Lô|Mảng|Cơ Lao|Bố Y|Cống|Si La|Pu Péo|Rơ Măm|Brâu|Ơ Đu'.split('|');
+const DAN_TOC = 'Kinh|Tày|Nùng|Thái|Mường|Mông|Dao|Sán Chay|Sán Dìu|Hoa|Khmer|Gia Rai|Ê Đê|Ba Na|Xơ Đăng|Cơ Ho|Chăm|Hrê|Ra Glai|Mnông|Xtiêng|Bru Vân Kiều|Thổ|Khơ Mú|Cơ Tu|Giáy|Giẻ Triêng|Tà Ôi|Mạ|Co|Chơ Ro|Xinh Mun|Hà Nhì|Chu Ru|Lào|Kháng|La Chí|Phù Lá|La Hủ|La Ha|Pà Thẻn|Lự|Ngái|Chứt|Lô Lô|Mảng|Cơ Lao|Bố Y|Cống|Si La|Pu Péo|Rơ Măm|Brâu|Ơ Đu'.split('|');
 const TEN_BANG = { bcn: 'tài khoản BCN', cai_dat: 'cài đặt', ban: 'ban', thanh_vien: 'thành viên', su_kien: 'sự kiện', diem_danh: 'điểm danh', cong_viec: 'công việc', dot_thu: 'đợt thu', dong_quy: 'khoản đóng quỹ', giao_dich: 'giao dịch quỹ', don_dang_ky: 'đơn đăng ký', thiep_sn: 'thiệp sinh nhật', chuyen_quy: 'chuyển quỹ', vai_tro_quyen: 'quyền của' };
 const BANG = ['bcn', 'cai_dat', 'ban', 'thanh_vien', 'su_kien', 'diem_danh', 'cong_viec', 'dot_thu', 'dong_quy', 'giao_dich', 'chuyen_quy', 'don_dang_ky', 'thiep_sn', 'vai_tro_quyen', 'nhat_ky'];
 
@@ -1328,7 +1328,7 @@ const trangThamGia = async () => {
   const khung = than => ngoai(`${canhCLB(c.ten_clb, c.khau_hieu, c.ban)}<section class="dk-form">${lui}${than}</section>`, 'dk');
   khung(`<h1>Đăng ký tham gia</h1><p class="mo">${e(c.loi_moi)}</p><form><div class="bieu">${[...muc, dy].map(f => oNhap(f)).join('')}</div><datalist id="ds-dt">${DAN_TOC.map(x => `<option value="${x}">`).join('')}</datalist><p class="loi an" role="alert"></p><button class="nut chinh" type="submit">Gửi đăng ký${hinh('di')}</button></form>`);
   const f = $('form');
-  guiNgoai(f, async () => { const v = docForm(f, tr); delete v.dong_y; const thieu = muc.find(x => !v[x.k]); if (thieu) { f.elements[thieu.k].focus(); throw new Error(`Vui lòng điền mục ${thieu.n}.`); } v.dan_toc = DAN_TOC.find(x => khongDau(x) === khongDau(v.dan_toc)) || v.dan_toc; await api.goi('nop_don', { p: v }); khung(`<div class="dk-xong">${hinh('xong')}<h1>Đã nhận đơn của bạn</h1><p>Ban Chủ nhiệm sẽ liên hệ qua số <b>${e(v.sdt)}</b>.</p><button class="nut" data-a="taiLaiTrang">${hinh('truoc')}Về trang đăng ký</button></div>`); scrollTo(0, 0); });
+  guiNgoai(f, async () => { const v = docForm(f, tr); delete v.dong_y; const thieu = muc.find(x => !v[x.k]); if (thieu) { f.elements[thieu.k].focus(); throw new Error(`Vui lòng điền mục ${thieu.n}.`); } v.dan_toc = DAN_TOC.find(x => khongDau(x) === khongDau(v.dan_toc).replace(/^h.?mong$/, 'mong')) || v.dan_toc; await api.goi('nop_don', { p: v }); khung(`<div class="dk-xong">${hinh('xong')}<h1>Đã nhận đơn của bạn</h1><p>Ban Chủ nhiệm sẽ liên hệ qua số <b>${e(v.sdt)}</b>.</p><button class="nut" data-a="taiLaiTrang">${hinh('truoc')}Về trang đăng ký</button></div>`); scrollTo(0, 0); });
 };
 const trangDiemDanh = q => {
   let cu = ''; try { cu = localStorage.mssv || ''; } catch {}
