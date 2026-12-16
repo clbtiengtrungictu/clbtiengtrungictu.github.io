@@ -615,7 +615,7 @@ const nutMuc = (k, t, them = '', act = 'di') => `<button data-a="${act}" data-id
 const ve = () => {
   if (!toi) return; const m = MUC.find(x => x?.[0] === trang) || MUC[0], don = D.don_dang_ky.filter(d => d.trang_thai === 'Chờ duyệt').length, y = scrollY, ten = D.cai_dat[0]?.ten_clb || 'CLB Tiếng Trung', so = don ? `<i>${don}</i>` : '';
   $('#app').innerHTML = `${THU ? '<div class="mau">Bản xem thử với dữ liệu mẫu. Mọi thay đổi mất khi tải lại trang. Điền config.js để dùng thật.</div>' : ''}<div class="mobi"><img src="logo-ngan.webp" alt="Logo ICC" width="560" height="317"><b>${e(ten)}</b><button data-a="timNhanh" aria-label="Tìm nhanh">${hinh('tim')}</button></div><div class="khung"><nav class="thanh" aria-label="Menu chính"><div class="hieu">${an}<img class="tron-l" src="logo-clb-tron.webp" alt="" width="200" height="200"><b>${e(ten)}</b></div><button class="tim" data-a="timNhanh">${hinh('tim')}<span>Tìm nhanh</span><kbd>Ctrl K</kbd></button>${MUC.filter(x => x?.[0] !== 'tai-khoan').map(x => x ? nutMuc(x[0], x[1], x[0] === 'tuyen' ? so : '') : '<hr>').join('')}<div class="day"><button class="toi" data-a="di" data-id="tai-khoan" ${trang === 'tai-khoan' ? 'aria-current="page"' : ''}>${mat(toi.ho_ten || toi.email)}<span><b>${e(toi.ho_ten || toi.email)}</b><br>Xem tài khoản</span></button><button data-a="lamMoi">${hinh('lam_moi')}Làm mới dữ liệu</button><button data-a="nen">${hinh('nen')}Đổi nền sáng / tối</button><button data-a="thoat">${hinh('thoat')}Đăng xuất</button></div></nav><main>${m[2]()}</main></div><nav class="duoi" aria-label="Menu nhanh">${DAY.map(([k, t]) => nutMuc(k, t)).join('')}${nutMuc('menu', 'Thêm', so, 'themNua')}</nav>`;
-  document.body.classList.toggle('tq', m[0] === 'tong-quan'); document.title = `${m[1]} - ${ten}`; ganNhan(); scrollTo(0, y);
+  document.body.classList.add('tq'); document.body.classList.toggle('con', m[0] !== 'tong-quan'); document.title = `${m[1]} - ${ten}`; ganNhan(); scrollTo(0, y);
 };
 // Trên điện thoại mỗi dòng bảng thành một thẻ, nhãn lấy từ tiêu đề cột
 const ganNhan = () => document.querySelectorAll('main table:not([data-n])').forEach(b => { b.dataset.n = 1; const h = [...b.querySelectorAll('thead th')].map(x => x.textContent.replace(/[↑↓]/g, '').trim()); b.querySelectorAll('tbody tr').forEach(r => [...r.cells].forEach((o, i) => { if (h[i] && o.colSpan < 2) o.dataset.l = h[i]; if (!o.textContent.trim() && !o.querySelector('button,input')) o.classList.add('rong'); })); });
@@ -728,7 +728,7 @@ document.addEventListener('change', ev => { const o = ev.target.closest('[data-c
 document.addEventListener('input', ev => { const o = ev.target.closest('[data-i]'); if (o) { T[o.dataset.i] = o.value; I[o.dataset.i](); } });
 
 /* ---------- Trang công khai ---------- */
-const ngoai = (than, lop = '') => { document.body.classList.remove('tq'); $('#app').innerHTML = `<div class="ngoai ${lop}"><div class="o">${than}</div></div>`; };
+const ngoai = (than, lop = '') => { document.body.classList.remove('tq', 'con'); $('#app').innerHTML = `<div class="ngoai ${lop}"><div class="o">${than}</div></div>`; };
 const hieu = (t, p) => `<div class="hieu"><img src="logo.webp" alt="${e(t)} ICTU" width="788" height="517"><small>${e(p)}</small></div>`;
 const guiNgoai = (f, lamGi) => { const b = $('button[type=submit]', f), l = $('.loi', f); f.onsubmit = async ev => { ev.preventDefault(); b.disabled = true; l.classList.add('an'); try { await lamGi(); } catch (x) { l.textContent = dichLoi(x); l.classList.remove('an'); } b.disabled = false; }; };
 const trangThamGia = async () => {
@@ -751,7 +751,7 @@ const vuaDong = () => {
   d.style.fontSize = Math.min(17, Math.floor(d.parentElement.clientWidth / r * 200 - .5) / 10) + 'px';
 };
 addEventListener('resize', vuaDong);
-const chiaDoi = than => { document.body.classList.remove('tq');
+const chiaDoi = than => { document.body.classList.remove('tq', 'con');
   $('#app').innerHTML = `<div class="nen-dn"><div class="doi"><section class="gt"><header><p>Hội Sinh viên Việt Nam Đại học Thái Nguyên</p><p class="mot-dong"><span>Ban Chấp hành Hội Sinh viên</span> <span>Trường Đại học</span> <span>Công nghệ Thông tin</span> <span>và Truyền thông</span></p><p class="clb">Câu lạc bộ Tiếng Trung</p></header>
   <div class="ba-logo"><img src="logo-truong.webp?v=2" alt="Logo Trường Đại học Công nghệ Thông tin và Truyền thông" width="320" height="320"><img src="logo-hoi.webp?v=2" alt="Logo Hội Sinh viên Việt Nam" width="320" height="320"><img src="logo-clb-tron.webp" alt="Logo Câu lạc bộ Tiếng Trung" width="320" height="320"></div>
   <div class="ten-ht"><p class="vien">Dành cho Ban Chủ nhiệm</p><h1><span>Hệ thống quản trị</span> <span>câu lạc bộ</span></h1><p class="mt">Một không gian làm việc tập trung cho Ban Chủ nhiệm: quản lý thành viên, tổ chức sinh hoạt và theo dõi quỹ câu lạc bộ.</p><ul><li>${hinh('thanh-vien')}Thành viên</li><li>${hinh('su-kien')}Điểm danh</li><li>${hinh('quy')}Quỹ CLB</li></ul></div>
