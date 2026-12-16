@@ -3,6 +3,7 @@
 'use strict';
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
+const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
 const CHUC_VU = ['Thành viên', 'Chủ nhiệm', 'Phó Chủ nhiệm', 'Ủy viên BCN'];
 const TRINH_DO = ['Chưa học', 'HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'HSK 6 trở lên'];
@@ -320,7 +321,7 @@ const TU = [['学习', 'xuéxí', 'học tập'], ['朋友', 'péngyou', 'bạn 
 const SO = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const soH = n => n < 10 ? SO[n] : (n < 20 ? '十' : SO[Math.floor(n / 10)] + '十') + SO[n % 10];
 const ngayH = d => `${soH(d.getMonth() + 1)}月${soH(d.getDate())}日 星期${'日一二三四五六'[d.getDay()]}`;
-const SLOGAN = 'ICC - 共同发展，共创辉煌。', coHan = t => /\p{Script=Han}/u.test(t);
+const coHan = t => /\p{Script=Han}/u.test(t);
 // Chỉ tải đúng các chữ Hán đang dùng, gộp dần khi sang trang khác
 const napChu = t => { const l = $('#chu') || Object.assign(document.createElement('link'), { id: 'chu', rel: 'stylesheet' }), c = [...new Set((l.dataset.t || '') + t)].filter(coHan).sort().join(''); if (c === (l.dataset.t || '')) return; l.dataset.t = c; l.href = 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap&text=' + encodeURIComponent(c + '，。'); if (!l.isConnected) document.head.append(l); };
 const khauHieu = (t, the = 'p') => { const h = coHan(t); if (h) napChu(t); return `<${the} class="khau-hieu${h ? ' han' : ''}"${h ? ' lang="zh"' : ''}>${e(t)}</${the}>`; };
