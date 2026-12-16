@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 26;
+const BAN = 27;
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -130,6 +130,11 @@ const mauApi = {
     if (h === 'thong_tin_cong_khai') return { ...M.cai_dat[0], ban: M.ban };
     if (h === 'duyet_don') { const d = M.don_dang_ky.find(x => x.id === a.p_don); const { id: _, trang_thai, ly_do, created_at, ...o } = d; await mauApi.them('thanh_vien', { ...o, ban_id: a.p_ban, ngay_tham_gia: nay() }); d.trang_thai = 'Đã nhận'; return; }
     if (h === 'nop_don') { await mauApi.them('don_dang_ky', { ...a.p, trang_thai: 'Chờ duyệt' }); return; }
+    if (h.startsWith('zalo_')) {
+      const z = M.zalo ||= { co_bot: false, co_nhom: false, bat: false, gio: 7, mau: 'Chúc mừng sinh nhật {ten}!\n' + SLOGAN, gan_day: [] };
+      if (h === 'zalo_luu_bot') Object.assign(z, { co_bot: true, ten_bot: 'Bot xem thử', co_nhom: false, bat: false }); if (h === 'zalo_tim_nhom') Object.assign(z, { co_nhom: true, nhom_ten: 'Nhóm xem thử' });
+      if (h === 'zalo_luu') Object.assign(z, { bat: a.p_bat, gio: a.p_gio, mau: a.p_mau }); return { ...z };
+    }
     if (h === 'diem_danh_qr') return 'Buổi sinh hoạt (xem thử)';
   }
 };
@@ -744,10 +749,39 @@ const themUD = async () => {
   const d = hop({ ten: 'Thêm ra màn hình chính', lop: 'hep', than: `${nhung ? '<p class="tin v" style="margin-bottom:14px">Bạn đang mở trong ứng dụng khác nên chưa thêm được. Chép đường dẫn rồi mở bằng trình duyệt.</p>' : ''}${dt ? (ios ? iP : an) : `<div class="qr nho-qr">${maQR(lk)}<p class="mo">Quét bằng điện thoại để mở web, rồi làm theo hướng dẫn.</p></div><h3>iPhone</h3>${iP}<h3>Android</h3>${an}`}`, chan: `<button class="nut" data-chep>Chép đường dẫn</button>${!dt && moiCai ? '<button class="nut chinh" data-cai>Cài lên máy tính này</button>' : ''}` });
   $('[data-chep]', d).onclick = () => chep(lk); const c = $('[data-cai]', d); if (c) c.onclick = async () => { d.close(); await caiNgay(); };
 };
-const pCaiDat = () => { const c = D.cai_dat[0] || {}; return `${dau('Cài đặt')}<div class="luoi"><section class="o"><div class="hang gian"><h2>Thông tin CLB</h2>${laCN() ? '<button class="nut be" data-a="suaCD">Sửa</button>' : ''}</div><dl><dt>Tên</dt><dd>${e(c.ten_clb)}</dd><dt>Khẩu hiệu</dt><dd>${e(c.khau_hieu)}</dd><dt>Lời mời ở form</dt><dd>${e(c.loi_moi)}</dd></dl></section>
+const pCaiDat = () => { const c = D.cai_dat[0] || {}; setTimeout(taiZL); return `${dau('Cài đặt')}<div class="luoi"><section class="o"><div class="hang gian"><h2>Thông tin CLB</h2>${laCN() ? '<button class="nut be" data-a="suaCD">Sửa</button>' : ''}</div><dl><dt>Tên</dt><dd>${e(c.ten_clb)}</dd><dt>Khẩu hiệu</dt><dd>${e(c.khau_hieu)}</dd><dt>Lời mời ở form</dt><dd>${e(c.loi_moi)}</dd></dl></section>
   <section class="o"><div class="hang gian"><h2>Tài khoản Ban Chủ nhiệm</h2>${laCN() ? '<button class="nut chinh" data-a="themBCN">Cấp tài khoản</button>' : ''}</div><div class="cuon"><table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Email</th><th>Quyền</th><th>Quản lý quỹ</th><th></th></tr></thead><tbody>${D.bcn.slice().sort((a, b) => soTen(a.ho_ten || a.email, b.ho_ten || b.email)).map(b => `<tr><td class="chinh-td">${e(b.ho_ten)}${b.id === toi.id ? ' ' + the('Bạn', 'x') : ''}</td><td>${trongO(b.ten_dang_nhap)}</td><td>${trongO(emailThat(b))}</td><td>${VAI[b.vai_tro]}${b.hoat_dong ? '' : ' ' + the('Đã khóa', 's')}${b.doi_mk ? ' ' + the('Chưa đổi mật khẩu', 'v') : ''}</td><td>${b.quan_ly_quy || b.vai_tro === 'chu_nhiem' ? 'Có' : 'Không'}</td><td>${laCN() ? bc(b.ho_ten, [['Sửa', 'suaBCN', ma(b.id)], b.id !== toi.id && ['Đặt lại mật khẩu', 'datLaiMK', ma(b.id)], b.id !== toi.id && ['Xóa', 'xoaBCN', ma(b.id), 1]]) : ''}</td></tr>`).join('')}</tbody></table></div><p class="mo nho" style="margin-top:12px">Chủ nhiệm: toàn quyền. Phó: mọi việc trừ cài đặt, phân quyền, xóa hẳn. Ủy viên: thêm và sửa, không xóa và không xuất danh sách thành viên.</p></section>
+  <section class="o" id="zalo">${theZL()}</section>
   <section class="o ung-dung"><img src="icon-192.png" alt="" width="192" height="192"><div><h2>Ứng dụng trên điện thoại</h2><p class="mo">${laUD() ? 'Bạn đang dùng bản ứng dụng.' : 'Thêm ICC ra màn hình chính để mở nhanh, toàn màn hình như app.'} Dữ liệu tự cập nhật 5 phút một lần, lần gần nhất lúc ${gio(new Date(lucTai))}.</p></div>${laUD() ? '' : `<button class="nut chinh" data-a="themUD">${hinh('dt')}Thêm ra màn hình chính</button>`}</section>
   ${laCN() ? '<section class="o"><h2>Sao lưu</h2><button class="nut" data-a="saoLuu">Tải bản sao lưu Excel</button></section>' : ''}</div>`; };
+/* Chúc mừng sinh nhật vào nhóm Zalo */
+let ZL = null, dangTim = false;
+const taiZL = () => api.goi('zalo_tt').then(z => { ZL = z; veZL(); }).catch(x => { const o = $('#zalo'); if (o) o.innerHTML = `<p class="loi">${e(dichLoi(x))}</p>`; });
+const sapSN = () => { const g = new Date(nay() + 'T00:00'); return hd().filter(t => t.ngay_sinh).map(t => { const [, m, d] = t.ngay_sinh.split('-').map(Number); let n = new Date(g.getFullYear(), m - 1, d); if (n < g) n = new Date(g.getFullYear() + 1, m - 1, d); return { t, n }; }).sort((a, b) => a.n - b.n || soTen(a.t.ho_ten, b.t.ho_ten)).slice(0, 4); };
+const theZL = () => {
+  const z = ZL; if (!z) return '<p class="mo">Đang tải...</p>'; const cn = laCN(), tt = !z.co_bot ? the('Chưa kết nối', 'x') : !z.co_nhom ? the('Chưa có nhóm', 'v') : z.bat ? the('Đang bật', 'l') : the('Đang tắt', 'x');
+  const sn = sapSN(), hen = `<h3>Sinh nhật sắp tới</h3><ul class="ds">${sn.map(({ t, n }) => `<li><span>${e(t.ho_ten)}</span><span class="mo nho">${ymd(n) === nay() ? 'Hôm nay' : `${p2(n.getDate())}/${p2(n.getMonth() + 1)}`}</span></li>`).join('') || '<li class="mo">Chưa có ai có ngày sinh</li>'}</ul>`;
+  const buoc = !z.co_bot ? `<p>Mỗi sáng web tự gửi lời chúc vào nhóm Zalo của CLB nếu hôm đó có người sinh nhật. Cần làm một lần duy nhất:</p><ol class="buoc"><li>Mở <a href="https://bot.zaloplatforms.com" target="_blank" rel="noopener">bot.zaloplatforms.com</a>, đăng nhập Zalo và tạo một bot.</li><li>Chép mã bot (Bot Token), bấm nút bên dưới rồi dán vào.</li></ol>${cn ? '<button class="nut chinh" data-a="zlBot">Kết nối bot</button>' : '<p class="mo">Nhờ Chủ nhiệm kết nối.</p>'}`
+    : !z.co_nhom ? `<p>Đã kết nối <b>${e(z.ten_bot)}</b>. Giờ chọn nhóm nhận lời chúc:</p><ol class="buoc"><li>Trong Zalo Bot Creator, mở bot, vào mục Mời Bot vào nhóm, gửi liên kết vào nhóm CLB rồi để trưởng nhóm bấm xác nhận.</li><li>Bấm Tìm nhóm, web sẽ hiện một mã 6 số để nhắn trong nhóm.</li></ol>${cn ? '<div class="hang"><button class="nut chinh" data-a="zlNhom">Tìm nhóm</button><button class="nut" data-a="zlBot">Đổi bot</button></div>' : ''}`
+    : `<dl><dt>Gửi lúc</dt><dd>${p2(z.gio)}:00 mỗi ngày có sinh nhật</dd><dt>Bot</dt><dd>${e(z.ten_bot)}</dd><dt>Nhóm</dt><dd>${e(z.nhom_ten)}</dd></dl><p class="mau-chuc">${e(z.mau.replaceAll('{ten}', sn[0] ? sn[0].t.ho_ten + (sn[0].t.chi_hoi ? ` (${sn[0].t.chi_hoi})` : '') : 'Nguyễn Văn A'))}</p>${cn ? `<div class="hang"><button class="nut ${z.bat ? '' : 'chinh'}" data-a="zlBat">${z.bat ? 'Tắt tự động gửi' : 'Bật tự động gửi'}</button><button class="nut" data-a="zlSua">Sửa lời chúc, giờ gửi</button><button class="nut" data-a="zlThu">Gửi thử</button>${bc('Zalo', [['Đổi nhóm', 'zlNhom'], ['Đổi bot', 'zlBot']])}</div>` : ''}`;
+  return `<div class="hang gian"><h2>Chúc mừng sinh nhật qua Zalo</h2>${tt}</div><div class="zl-c"><div>${buoc}</div><div>${hen}${z.gan_day.length ? `<h3>Đã gửi gần đây</h3><ul class="ds">${z.gan_day.map(g => `<li><span>${e(g.ten)}${g.xong ? '' : `<br><span class="loi nho">${e(g.loi)}</span>`}</span><span class="mo nho">${ngay(g.ngay)}</span></li>`).join('')}</ul>` : ''}</div></div>`;
+};
+const veZL = () => { const o = $('#zalo'); if (o) o.innerHTML = theZL(); };
+const suaZL = v => api.goi('zalo_luu', { p_bat: ZL.bat, p_gio: ZL.gio, p_mau: ZL.mau, ...v }).then(z => { ZL = z; });
+const timNhom = () => {
+  const ma6 = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); dangTim = true;
+  const d = hop({ ten: 'Tìm nhóm Zalo', lop: 'hep', dong: () => { dangTim = false; }, than: `<p>Vào nhóm Zalo của CLB, gõ <b>@</b>, chọn tên bot <b>${e(ZL.ten_bot)}</b> rồi nhắn mã này:</p><p class="ma-6">${ma6}</p><p class="mo" id="zl-tt" role="status">Đang chờ tin trong nhóm...</p>`, chan: `<button class="nut" data-dong>Hủy</button>` });
+  (async () => {
+    const het = Date.now() + 18e4;
+    while (dangTim && d.isConnected && Date.now() < het) {
+      const luc = Date.now();
+      try { const z = await api.goi('zalo_tim_nhom', { p_ma: ma6 }); if (z.co_nhom) { ZL = z; if (d.isConnected) d.close(); veZL(); return bao('Đã kết nối ' + z.nhom_ten + '. Bấm Gửi thử để kiểm tra.'); } if (z.rieng) $('#zl-tt', d).textContent = 'Bot nhận được mã ở tin nhắn riêng. Hãy nhắn mã trong nhóm và nhắc tên bot.'; }
+      catch (x) { const o = $('#zl-tt', d); if (o) { o.className = 'loi'; o.textContent = dichLoi(x); } return; }
+      await new Promise(ok => setTimeout(ok, Math.max(500, 2500 - (Date.now() - luc))));
+    }
+    const o = $('#zl-tt', d); if (o) o.textContent = 'Chưa thấy tin nào. Kiểm tra bot đã ở trong nhóm chưa, rồi đóng hộp này và bấm Tìm nhóm lại.';
+  })();
+};
 const emailThat = b => /\.invalid$/.test(b.email) ? '' : b.email;
 const dangNhapBang = b => [b.ten_dang_nhap, emailThat(b)].filter(Boolean).join(' hoặc ');
 const tinTK = (b, mk) => `Tài khoản web CLB của ${b.ho_ten}\nĐịa chỉ: ${goc()}\nĐăng nhập bằng: ${dangNhapBang(b)}\nMật khẩu tạm: ${mk}\nLần đầu đăng nhập, web sẽ yêu cầu đổi mật khẩu. Mật khẩu tạm dùng được trong 7 ngày.`;
@@ -931,6 +965,10 @@ const A = {
   // Hệ thống
   khoiPhuc: x => lam(async () => { thayDong(x.b, await api.sua(x.b, x.id, { deleted_at: null })); cc = null; }, 'Đã khôi phục'),
   xoaHan: async x => { const r = D[x.b].find(y => y.id === x.id); if (await hoi('Xóa hẳn', `Xóa hẳn "${r.ho_ten || r.ten}" cùng dữ liệu điểm danh liên quan? Không khôi phục được.`, 'Xóa hẳn', 1)) lam(async () => { await api.xoa(x.b, x.id); await taiLai(x.b, 'diem_danh', 'dong_quy', 'ban', 'cong_viec', 'nhat_ky'); }, 'Đã xóa hẳn'); },
+  zlBot: () => bieu({ ten: 'Kết nối bot Zalo', lop: 'hep', nut: 'Kết nối', dau: '<p class="tin" style="margin-bottom:14px">Mã bot được cất riêng trong máy chủ. Sau khi lưu, web không hiện lại mã này. Đừng gửi mã cho người khác.</p>', truong: [{ k: 'ma', n: 'Mã bot (Bot Token)', l: 'password', bb: 1, ca: 1, goi: '123456789:abc...', tt: 'autocomplete="off" maxlength="240"' }], luu: async v => { ZL = await api.goi('zalo_luu_bot', { p_token: v.ma }); bao(ZL.vao_nhom === false ? 'Đã kết nối bot. Zalo báo bot này chưa được phép vào nhóm, hãy bật quyền đó trong Zalo Bot Creator.' : 'Đã kết nối ' + ZL.ten_bot); } }),
+  zlNhom: timNhom, zlBat: () => lam(() => suaZL({ p_bat: !ZL.bat }), ZL.bat ? 'Đã tắt tự động gửi' : 'Đã bật tự động gửi'),
+  zlThu: async () => { if (await hoi('Gửi thử vào nhóm', `Gửi một tin có chữ [Tin thử] vào ${ZL.nhom_ten}? Cả nhóm sẽ thấy tin này.`, 'Gửi thử')) lam(() => api.goi('zalo_thu'), 'Đã gửi. Mở nhóm Zalo để xem.'); },
+  zlSua: () => bieu({ ten: 'Lời chúc và giờ gửi', lop: 'hep', gt: { gio: String(ZL.gio), mau: ZL.mau }, truong: [{ k: 'gio', n: 'Giờ gửi', l: 'chon', ca: 1, ds: [...Array(16)].map((_, i) => [String(i + 6), p2(i + 6) + ':00']) }, { k: 'mau', n: 'Lời chúc', l: 'dai', ca: 1, bb: 1, tt: 'maxlength="1000" rows="7"', gy: 'Giữ chữ {ten}, web thay bằng tên và lớp. Nhiều người cùng ngày thì gộp chung một tin.' }], luu: async v => { if (!v.mau.includes('{ten}')) throw new Error('Lời chúc phải có chữ {ten}.'); await suaZL({ p_gio: +v.gio, p_mau: v.mau }); bao('Đã lưu'); } }),
   suaCD: () => bieu({ ten: 'Thông tin CLB', gt: D.cai_dat[0], truong: [{ k: 'ten_clb', n: 'Tên CLB', bb: 1, ca: 1 }, { k: 'khau_hieu', n: 'Khẩu hiệu', ca: 1, rong: '' }, { k: 'loi_moi', n: 'Lời mời ở form đăng ký', l: 'dai', ca: 1, rong: '' }], luu: async v => { thayDong('cai_dat', await api.sua('cai_dat', 1, v)); bao('Đã lưu'); } }),
   themBCN: () => suaBCN(), suaBCN: x => suaBCN(D.bcn.find(b => b.id === x.id)),
   datLaiMK: async x => { const b = D.bcn.find(y => y.id === x.id); if (await hoi('Đặt lại mật khẩu', `Tạo mật khẩu tạm mới cho ${b.ho_ten}? Người này bị thoát khỏi mọi máy và phải đổi mật khẩu mới thì mới xem được dữ liệu.`, 'Đặt lại')) { let r; if (await lam(async () => { r = await api.tk('dat-lai', { id: b.id }); thayDong('bcn', r.dong); })) baoTK('Đã đặt lại mật khẩu', r.dong, r.mat_khau); } },
