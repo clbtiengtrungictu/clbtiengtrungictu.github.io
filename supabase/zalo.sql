@@ -86,7 +86,7 @@ create or replace function public.zalo_loi(r jsonb) returns text language sql im
     else 'Zalo báo: ' || left(coalesce(r ->> 'description', 'không rõ lỗi'), 150) end
 $$;
 create or replace function public.zalo_la_cn() returns void language plpgsql set search_path = '' as $$
-begin if public.vai_tro_toi() is distinct from 'chu_nhiem' then raise exception 'Chỉ Chủ nhiệm được chỉnh phần này'; end if; end $$;
+begin if not public.co_quyen('bot') then raise exception 'Bạn chưa được cấp quyền chỉnh bot Zalo'; end if; end $$;
 create or replace function public.zalo_ghi(p text) returns void language sql security definer set search_path = '' as $$
   insert into public.nhat_ky (email, hanh_dong, bang, doi_tuong) values (lower(auth.jwt() ->> 'email'), 'Sửa', 'cai_dat', p) $$;
 
