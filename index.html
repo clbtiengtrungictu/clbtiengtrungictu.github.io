@@ -368,6 +368,14 @@ body.cong::before{background:linear-gradient(180deg,rgba(104,12,20,.6),rgba(104,
 
 .mk-tam{font:700 19px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em;user-select:all}
 .gt .ten-ht h1{letter-spacing:0}
+/* Khung mã QR đăng ký */
+dialog.qr-moi{width:min(1000px,calc(100vw - 24px));overflow:auto}.qr-moi .td{position:absolute;top:16px;right:16px;padding:0;border:0;background:none}.qr-moi .td h2{display:none}
+.qr-moi .nd{padding:0;display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}.qr-moi section{padding:24px 30px 26px;text-align:center;min-width:0}.qr-moi h1{font-size:27px}.qr-moi section>.mo{margin:3px 0 14px}.qr-moi .tin{margin-bottom:12px}
+.qr-moi .qr svg{display:block;margin:auto;width:min(100%,430px,calc(100dvh - 270px));min-width:220px;border-radius:18px}.nut-qr{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
+/* Nhật ký: chia cột cố định để cột Thay đổi luôn nằm trong khung */
+.nk td.dai-chu p{margin:0}.nk td.dai-chu p+p{margin-top:3px}.nk s{color:var(--mo);text-decoration:none}.nk td{overflow-wrap:anywhere}
+@media(min-width:821px){.nk table{table-layout:fixed}.cuon.lan.nk thead th.k-stt{width:60px}.nk th:nth-child(2){width:150px}.nk th:nth-child(3){width:17%}.nk th:nth-child(4){width:33%}.nk td{white-space:normal}.nk td.dai-chu{min-width:0}}
+@media(max-width:820px){.qr-moi .nd{grid-template-columns:minmax(0,1fr)}.qr-moi .dk-canh{padding-right:90px}.qr-moi .dk-canh ul{display:none}.qr-moi section{padding:18px 18px 22px}.qr-moi .qr svg{width:min(100%,340px)}.nut-qr .nut{flex:1 1 40%}.nut-qr .chinh{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -376,6 +384,6 @@ body.cong::before{background:linear-gradient(180deg,rgba(104,12,20,.6),rgba(104,
 <script src="thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="thu-vien/qrcode-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
