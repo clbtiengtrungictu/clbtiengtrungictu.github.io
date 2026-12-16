@@ -88,7 +88,7 @@ create table if not exists public.diem_danh (
   id uuid primary key default gen_random_uuid(),
   su_kien_id uuid not null references public.su_kien(id) on delete cascade,
   thanh_vien_id uuid not null references public.thanh_vien(id) on delete cascade,
-  trang_thai text not null default 'co_mat' check (trang_thai in ('co_mat','vang_phep')),
+  trang_thai text not null default 'co_mat' check (trang_thai in ('co_mat','vang_phep','vang')),
   hinh_thuc text not null default 'BCN' check (hinh_thuc in ('BCN','QR')),
   luc timestamptz not null default now(),
   nguoi_ghi text default lower(auth.jwt() ->> 'email'),
@@ -653,5 +653,9 @@ do $$ declare f text; begin
   end if;
 end $$;
 notify pgrst, 'reload schema';
+
+-- Điểm danh thêm tình trạng vắng không phép
+alter table public.diem_danh drop constraint if exists diem_danh_trang_thai_check;
+alter table public.diem_danh add constraint diem_danh_trang_thai_check check (trang_thai in ('co_mat','vang_phep','vang'));
 
 select 'Cài đặt xong. Chủ nhiệm: ' || string_agg(email, ', ') as ket_qua from public.bcn where vai_tro = 'chu_nhiem';
