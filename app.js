@@ -55,11 +55,14 @@ const dichLoi = x => {
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Không kết nối được máy chủ. Kiểm tra mạng, hoặc dự án Supabase đang tạm dừng.';
   if (/Invalid login/i.test(m)) return 'Email hoặc mật khẩu chưa đúng.';
   if (/Email not confirmed/i.test(m)) return 'Email chưa được xác nhận trong Supabase.';
+  if (/Password should|weak_password/i.test(m)) return 'Mật khẩu chưa đủ mạnh. Dùng ít nhất 6 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.';
   if (/rate limit/i.test(m)) return 'Bạn thử quá nhiều lần. Chờ một lúc rồi thử lại.';
+  // Lỗi nội bộ của cơ sở dữ liệu thì không in chi tiết ra màn hình
+  if (/^[0-9A-Z]{5}$/.test(x?.code || '') && x.code !== 'P0001') return 'Không lưu được dữ liệu. Kiểm tra lại các ô đã nhập rồi thử lại.';
   return m;
 };
-const taiThuVien = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Không tải được thư viện Excel. Kiểm tra mạng rồi thử lại.')); document.head.append(s); });
-const canXlsx = async () => { if (!window.XLSX) await taiThuVien('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'); };
+const taiThuVien = (src, ma) => new Promise((ok, no) => { const s = document.createElement('script'); s.integrity = ma; s.src = src; s.onload = ok; s.onerror = () => no(new Error('Không tải được thư viện Excel. Kiểm tra mạng rồi thử lại.')); document.head.append(s); });
+const canXlsx = async () => { if (!window.XLSX) await taiThuVien('thu-vien/xlsx-0.20.3.js', 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT'); };
 const xuat = async (ten, trang) => {
   await canXlsx(); const wb = XLSX.utils.book_new();
   for (const [t, dong] of Object.entries(trang)) {
@@ -69,6 +72,8 @@ const xuat = async (ten, trang) => {
   }
   XLSX.writeFile(wb, `${ten}-${nay()}.xlsx`);
 };
+// Mỗi lần tải dữ liệu về máy đều ghi vào Nhật ký
+const ghiXuat = async (loai, so, ten, trang) => { if (!THU) await api.goi('ghi_xuat', { p_loai: loai, p_so: so }); return xuat(ten, trang); };
 const chep = async t => { try { await navigator.clipboard.writeText(t); bao('Đã sao chép'); } catch { hop({ ten: 'Sao chép nội dung này', than: `<textarea readonly style="width:100%;min-height:180px">${e(t)}</textarea>` }); } };
 const goc = () => location.href.split(/[?#]/)[0];
 
@@ -106,8 +111,8 @@ const mauApi = {
   ghiDe: async (b, d, k) => { const ks = k.split(','), r = []; for (const x of [].concat(d)) { const c = M[b].find(y => ks.every(q => y[q] === x[q])); r.push(c ? { ...Object.assign(c, x) } : (await mauApi.them(b, x))[0]); } return r; },
   xoa: async (b, i) => { if (b === 'dot_thu' && M.dong_quy.some(q => q.dot_thu_id === i)) throw new Error('dot_thu_id_fkey'); M[b] = M[b].filter(x => x.id !== i); },
   async tk(viec, b) {
-    if (viec === 'tao') { if (M.bcn.some(x => x.ten_dang_nhap && x.ten_dang_nhap === b.ten_dang_nhap)) throw new Error('Tên đăng nhập này đã có người dùng.'); return { dong: (await mauApi.them('bcn', { ...b, email: b.email || b.ten_dang_nhap + '@taikhoan.invalid', hoat_dong: true, doi_mk: true }))[0], mat_khau: '123456' }; }
-    if (viec === 'dat-lai') return { dong: await mauApi.sua('bcn', b.id, { doi_mk: true }), mat_khau: '123456' };
+    if (viec === 'tao') { if (M.bcn.some(x => x.ten_dang_nhap && x.ten_dang_nhap === b.ten_dang_nhap)) throw new Error('Tên đăng nhập này đã có người dùng.'); return { dong: (await mauApi.them('bcn', { ...b, email: b.email || b.ten_dang_nhap + '@taikhoan.invalid', hoat_dong: true, doi_mk: true }))[0], mat_khau: 'Mk7a-hQt4@3b' }; }
+    if (viec === 'dat-lai') return { dong: await mauApi.sua('bcn', b.id, { doi_mk: true }), mat_khau: 'Mk7a-hQt4@3b' };
     if (viec === 'xoa') return mauApi.xoa('bcn', b.id);
     throw new Error('Bản xem thử không có mật khẩu.');
   },
@@ -641,12 +646,12 @@ const pCaiDat = () => { const c = D.cai_dat[0] || {}; return `${dau('Cài đặt
   ${laCN() ? '<section class="o"><h2>Sao lưu</h2><button class="nut" data-a="saoLuu">Tải bản sao lưu Excel</button></section>' : ''}</div>`; };
 const emailThat = b => /\.invalid$/.test(b.email) ? '' : b.email;
 const dangNhapBang = b => [b.ten_dang_nhap, emailThat(b)].filter(Boolean).join(' hoặc ');
-const tinTK = b => `Tài khoản web CLB của ${b.ho_ten}\nĐịa chỉ: ${goc()}\nĐăng nhập bằng: ${dangNhapBang(b)}\nMật khẩu tạm: 123456\nLần đầu đăng nhập, web sẽ yêu cầu đổi mật khẩu. Mật khẩu tạm dùng được trong 7 ngày.`;
-const baoTK = (ten, b) => { const d = hop({ ten, lop: 'hep', than: `<dl><dt>Họ tên</dt><dd>${e(b.ho_ten)}</dd><dt>Đăng nhập bằng</dt><dd><b>${e(dangNhapBang(b))}</b></dd><dt>Mật khẩu tạm</dt><dd><b>123456</b></dd></dl><p class="tin v" style="margin-top:16px">Nhắn người này đăng nhập và đổi mật khẩu sớm. Trước khi đổi, tài khoản chưa xem được dữ liệu nào. Sau 7 ngày mật khẩu tạm hết hạn.</p>`, chan: '<button class="nut chinh" data-chep>Chép tin gửi người này</button>' }); $('[data-chep]', d).onclick = () => chep(tinTK(b)); };
+const tinTK = (b, mk) => `Tài khoản web CLB của ${b.ho_ten}\nĐịa chỉ: ${goc()}\nĐăng nhập bằng: ${dangNhapBang(b)}\nMật khẩu tạm: ${mk}\nLần đầu đăng nhập, web sẽ yêu cầu đổi mật khẩu. Mật khẩu tạm dùng được trong 7 ngày.`;
+const baoTK = (ten, b, mk) => { const d = hop({ ten, lop: 'hep', than: `<dl><dt>Họ tên</dt><dd>${e(b.ho_ten)}</dd><dt>Đăng nhập bằng</dt><dd><b>${e(dangNhapBang(b))}</b></dd><dt>Mật khẩu tạm</dt><dd><b class="mk-tam">${e(mk)}</b></dd></dl><p class="tin v" style="margin-top:16px">Nhắn người này đăng nhập và đổi mật khẩu sớm. Trước khi đổi, tài khoản chưa xem được dữ liệu nào. Sau 7 ngày mật khẩu tạm hết hạn.</p>`, chan: '<button class="nut chinh" data-chep>Chép tin gửi người này</button>' }); $('[data-chep]', d).onclick = () => chep(tinTK(b, mk)); };
 const TEN_DN = { k: 'ten_dang_nhap', n: 'Tên đăng nhập', ca: 1, goi: 'VD: duchieu', tt: 'pattern="[a-z0-9._]{3,30}" maxlength="30" autocapitalize="none" title="3 đến 30 ký tự: chữ thường không dấu, số, dấu chấm, gạch dưới"' };
 const QUYEN_TK = [{ k: 'vai_tro', n: 'Quyền', l: 'chon', ca: 1, md: 'uy_vien', ds: Object.entries(VAI) }, { k: 'quan_ly_quy', n: 'Được ghi sổ quỹ', l: 'tich', ca: 1 }];
 const suaBCN = b => b ? bieu({ ten: 'Sửa tài khoản', lop: 'hep', gt: b, dau: `<p class="mo" style="margin-bottom:14px">Email: ${e(emailThat(b) || 'Chưa có')}</p>`, truong: [{ k: 'ho_ten', n: 'Họ tên', bb: 1, ca: 1 }, { ...TEN_DN, bb: !emailThat(b) }, ...QUYEN_TK, { k: 'hoat_dong', n: 'Đang hoạt động', l: 'tich', ca: 1, gy: 'Bỏ chọn để khóa quyền truy cập ngay' }], luu: async v => { thayDong('bcn', await api.sua('bcn', b.id, v)); toi = D.bcn.find(x => x.id === toi.id) || toi; bao('Đã lưu'); } })
-  : bieu({ ten: 'Cấp tài khoản', lop: 'hep', nut: 'Cấp tài khoản', dau: '<p class="tin" style="margin-bottom:14px">Điền tên đăng nhập, email, hoặc cả hai. Mật khẩu tạm là <b>123456</b>.</p>', truong: [{ k: 'ho_ten', n: 'Họ tên', bb: 1, ca: 1 }, TEN_DN, { k: 'email', n: 'Email', l: 'email', ca: 1, gy: 'Có email thì người này tự lấy lại được mật khẩu' }, ...QUYEN_TK], luu: async v => { if (!v.ten_dang_nhap && !v.email) throw new Error('Nhập tên đăng nhập hoặc email.'); const x = await api.tk('tao', v); thayDong('bcn', x.dong); setTimeout(() => baoTK('Đã cấp tài khoản', x.dong), 60); } });
+  : bieu({ ten: 'Cấp tài khoản', lop: 'hep', nut: 'Cấp tài khoản', dau: '<p class="tin" style="margin-bottom:14px">Điền tên đăng nhập, email, hoặc cả hai. Web tự tạo mật khẩu tạm riêng cho từng người.</p>', truong: [{ k: 'ho_ten', n: 'Họ tên', bb: 1, ca: 1 }, TEN_DN, { k: 'email', n: 'Email', l: 'email', ca: 1, gy: 'Có email thì người này tự lấy lại được mật khẩu' }, ...QUYEN_TK], luu: async v => { if (!v.ten_dang_nhap && !v.email) throw new Error('Nhập tên đăng nhập hoặc email.'); const x = await api.tk('tao', v); thayDong('bcn', x.dong); setTimeout(() => baoTK('Đã cấp tài khoản', x.dong, x.mat_khau), 60); } });
 
 /* Thông tin tài khoản của người đang đăng nhập */
 const pTaiKhoan = () => `${dau('Tài khoản của bạn')}<div class="luoi l22"><section class="o"><div class="nguoi to">${mat(toi.ho_ten || toi.email)}<div><h2>${e(toi.ho_ten)}</h2><span class="mo">${VAI[toi.vai_tro]}</span></div></div><dl style="margin-top:18px"><dt>Tên đăng nhập</dt><dd>${trongO(toi.ten_dang_nhap)}</dd><dt>Email</dt><dd>${trongO(emailThat(toi))}</dd><dt>Quản lý quỹ</dt><dd>${quyenQuy() ? 'Có' : 'Không'}</dd></dl><p class="mo nho" style="margin-top:14px">${laCN() ? 'Đổi tên đăng nhập hoặc quyền ở Cài đặt.' : 'Cần đổi tên đăng nhập hoặc quyền, nhờ Chủ nhiệm.'}</p></section>
@@ -736,6 +741,14 @@ const timNhanh = () => {
   i.oninput = ve1; i.onkeydown = ev => { if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); if (!k.length) return; c = (c + (ev.key === 'ArrowDown' ? 1 : -1) + k.length) % k.length; to(1); } else if (ev.key === 'Enter') { ev.preventDefault(); chon(c); } };
   u.onclick = ev => { const o = ev.target.closest('[data-n]'); if (o) chon(+o.dataset.n); }; u.onpointermove = ev => { const o = ev.target.closest('[data-n]'); if (o && +o.dataset.n !== c) { c = +o.dataset.n; to(); } }; ve1(); i.focus();
 };
+/* Tự đăng xuất khi bỏ máy: máy tính 2 giờ, điện thoại 7 ngày */
+const HAN_BO = () => laUD() || matchMedia('(pointer: coarse)').matches ? 7 * 864e5 : 72e5;
+let lanGhi = 0;
+const ghiThaoTac = ep => { if (THU || (!ep && Date.now() - lanGhi < 30000)) return; lanGhi = Date.now(); try { localStorage.thaoTac = lanGhi; } catch {} };
+const boMay = () => { try { const t = +localStorage.thaoTac; return t > 0 && Date.now() - t > HAN_BO(); } catch { return false; } };
+const kiemBoMay = async () => { if (THU || !toi || !boMay()) return false; await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); return true; };
+for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { if (toi && !boMay()) ghiThaoTac(); }, true);
+setInterval(kiemBoMay, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) kiemBoMay(); });
 /* Phím tắt */
 const PHIM = [['Ctrl K', 'Tìm nhanh người, sự kiện, việc cần làm'], ['/', 'Vào ô tìm của trang đang mở'], ['N', 'Thêm mới ở trang đang mở'], ['1 đến 7', 'Chuyển trang theo thứ tự menu'], ['Enter', 'Lưu hoặc đồng ý'], ['Ctrl Enter', 'Lưu khi đang gõ ô nhiều dòng'], ['Esc', 'Đóng hộp, đóng menu hoặc quay lại danh sách'], ['↑ ↓', 'Di chuyển trong danh sách chọn'], ['?', 'Mở bảng phím tắt này']];
 const phimTat = () => { if (!$('dialog')) hop({ ten: 'Phím tắt', lop: 'hep', than: `<dl class="phim-t">${PHIM.map(([a, b]) => `<dt>${a.split(' ').map(x => x === 'đến' ? x : `<kbd>${e(x)}</kbd>`).join(' ')}</dt><dd>${e(b)}</dd>`).join('')}</dl><p class="mo nho" style="margin-top:14px">Bấm ra vùng mờ bên ngoài cũng đóng được hộp.</p>` }); };
@@ -761,7 +774,7 @@ const A = {
   dsThieu: () => { Object.assign(T, { db: 'thieu', tt: 'Hoạt động', q: '', khoa: '', khoahoc: '', ban: '', cv: '', tr: 1 }); di('thanh-vien'); },
   boDB: () => { T.db = ''; ve(); },
   chonCot: () => hop({ ten: 'Chọn cột hiển thị', lop: 'hep', than: `<div class="bieu">${COT_TV.map(k => `<label class="tich"><input type="checkbox" data-c="cotTV" data-id="${k[0]}" ${T.anCot.has(k[0]) ? '' : 'checked'}><span>${k[1]}</span></label>`).join('')}</div><p class="mo nho" style="margin-top:14px">Lựa chọn được nhớ trên máy này.</p>` }),
-  themUD, phimTat, timNhanh, themNua: () => document.body.classList.add('mo-menu'), moLoc: () => $('.loc-them').classList.toggle('mo-ra'),
+  taiLaiTrang: () => location.reload(), themUD, phimTat, timNhanh, themNua: () => document.body.classList.add('mo-menu'), moLoc: () => $('.loc-them').classList.toggle('mo-ra'),
   boLoc: x => { if (x.id) T[x.id] = x.id === 'tt' ? 'Hoạt động' : ''; else Object.assign(T, { q: '', khoa: '', khoahoc: '', ban: '', cv: '', tt: 'Hoạt động', db: '' }); T.tr = 1; ve(); },
   thang: x => { const [y, m] = T.thang.split('-').map(Number), d = x.id === '0' ? new Date() : new Date(y, m - 1 + +x.id, 1); T.thang = ymd(d).slice(0, 7); T.ngay = x.id === '0' ? nay() : ''; ve(); },
   ngay: x => { T.ngay = x.id; ve(); }, themSKNgay: x => suaSK(null, x.id), hienMK: (x, o) => { const i = $('[name=mk]'), h = i.type === 'password'; i.type = h ? 'text' : 'password'; o.textContent = h ? 'Ẩn' : 'Hiện'; },
@@ -775,7 +788,7 @@ const A = {
   chonBan: () => bieu({ ten: `Chuyển ${T.chon.size} người sang ban`, lop: 'hep', truong: [{ k: 'ban_id', n: 'Ban', l: 'chon', ds: dsBan(), trong: 'Không thuộc ban nào', ca: 1 }], nut: 'Chuyển', luu: async v => { for (const i of T.chon) thayDong('thanh_vien', await api.sua('thanh_vien', i, v)); bao('Đã chuyển'); T.chon.clear(); } }),
   chonTT: () => bieu({ ten: `Đổi trạng thái ${T.chon.size} người`, lop: 'hep', truong: [{ k: 'trang_thai', n: 'Trạng thái', l: 'chon', ds: TT, ca: 1 }], luu: async v => { for (const i of T.chon) thayDong('thanh_vien', await api.sua('thanh_vien', i, v)); cc = null; bao('Đã đổi'); T.chon.clear(); } }),
   chonXoa: async () => { if (await hoi('Xóa nhiều thành viên', `Chuyển ${T.chon.size} người vào thùng rác? Có thể khôi phục lại.`, `Xóa ${T.chon.size} người`, 1)) lam(async () => { for (const i of [...T.chon]) { await xoaMem('thanh_vien', i); T.chon.delete(i); } cc = null; }, 'Đã chuyển vào thùng rác'); },
-  xuatTV: () => lam(() => xuat('thanh-vien-clb', { 'Thành viên': [TD, ...locTV().map(dongTV)] }), 'Đã xuất theo bộ lọc hiện tại'),
+  xuatTV: () => lam(() => ghiXuat('thanh_vien', locTV().length, 'thanh-vien-clb', { 'Thành viên': [TD, ...locTV().map(dongTV)] }), 'Đã xuất theo bộ lọc hiện tại'),
   mauQuy: () => xuat('mau-nhap-quy', MAU_QUY).catch(x => bao(dichLoi(x), 1)),
   fileMau: () => canXlsx().then(() => xuat('mau-nhap-thanh-vien', { 'Mẫu': [TD, [1, 'DTC000000000', 'Nguyễn Văn Mẫu', '01/01/2007', 'Nam', 'Kinh', 'CNTT K24A', KHOA[0], 'Thành viên', '0900000000', '', '', 'HSK 1', 'Hoạt động', '']] })).catch(x => bao(dichLoi(x), 1)),
   // Ban, công việc
@@ -800,7 +813,7 @@ const A = {
   chepNo: () => { const d = D.dot_thu.find(x => x.id === T.dt), a = daDong(d).filter(x => !x.du); if (!a.length) return bao('Mọi người đã đóng đủ.'); chep(`${D.cai_dat[0].ten_clb} nhắc các bạn đóng ${d.ten}: ${tien(d.so_tien)}${d.han_nop ? `, hạn ${ngay(d.han_nop)}` : ''}.\n${d.ghi_chu ? d.ghi_chu + '\n' : ''}\nCác bạn chưa đóng đủ:\n${a.map((x, i) => `${i + 1}. ${x.t.ho_ten}${x.t.chi_hoi ? ` (${x.t.chi_hoi})` : ''}`).join('\n')}\n\nBạn nào đã đóng mà vẫn có tên, nhắn lại giúp BCN nhé.`); },
   themGD: () => suaGD(), suaGD: x => suaGD(D.giao_dich.find(g => g.id === x.id)),
   xoaGD: async x => { const g = D.giao_dich.find(y => y.id === x.id); if (await hoi('Xóa khoản thu chi', `Chuyển "${g.noi_dung}" (${tien(g.so_tien)}) vào thùng rác? Số dư sẽ thay đổi.`, 'Xóa', 1)) lam(() => xoaMem('giao_dich', g.id), 'Đã chuyển vào thùng rác'); },
-  xuatQuy: () => lam(() => xuat('so-quy', { 'Sổ quỹ': [['Ngày', 'Loại', 'Danh mục', 'Nội dung', 'Số tiền'], ...[...D.dong_quy.filter(q => q.so_tien > 0).map(q => [q.ngay, 'Thu', 'Đóng quỹ', `${D.dot_thu.find(d => d.id === q.dot_thu_id)?.ten}: ${tenTV(q.thanh_vien_id) || 'Thành viên đã xóa'}`, +q.so_tien]), ...gds().map(g => [g.ngay, g.loai, g.danh_muc, g.noi_dung, g.loai === 'Thu' ? +g.so_tien : -g.so_tien])].sort((a, b) => a[0] < b[0] ? -1 : 1).map(r => [ngay(r[0]), ...r.slice(1)]), ['', '', '', 'Số dư', soDu()]] }), 'Đã xuất'),
+  xuatQuy: () => lam(() => ghiXuat('giao_dich', D.dong_quy.length + gds().length, 'so-quy', { 'Sổ quỹ': [['Ngày', 'Loại', 'Danh mục', 'Nội dung', 'Số tiền'], ...[...D.dong_quy.filter(q => q.so_tien > 0).map(q => [q.ngay, 'Thu', 'Đóng quỹ', `${D.dot_thu.find(d => d.id === q.dot_thu_id)?.ten}: ${tenTV(q.thanh_vien_id) || 'Thành viên đã xóa'}`, +q.so_tien]), ...gds().map(g => [g.ngay, g.loai, g.danh_muc, g.noi_dung, g.loai === 'Thu' ? +g.so_tien : -g.so_tien])].sort((a, b) => a[0] < b[0] ? -1 : 1).map(r => [ngay(r[0]), ...r.slice(1)]), ['', '', '', 'Số dư', soDu()]] }), 'Đã xuất'),
   // Tuyển
   don: x => { T.don = x.id; ve(); }, chepLK: () => chep(goc() + '?tham-gia'), qrTuyen: () => hop({ ten: 'Quét để đăng ký tham gia', than: `<div class="qr">${maQR(goc() + '?tham-gia')}</div>` }),
   moTuyen: () => lam(async () => thayDong('cai_dat', await api.sua('cai_dat', 1, { mo_tuyen: !D.cai_dat[0].mo_tuyen }))),
@@ -813,9 +826,9 @@ const A = {
   xoaHan: async x => { const r = D[x.b].find(y => y.id === x.id); if (await hoi('Xóa hẳn', `Xóa hẳn "${r.ho_ten || r.ten}" cùng dữ liệu điểm danh liên quan? Không khôi phục được.`, 'Xóa hẳn', 1)) lam(async () => { await api.xoa(x.b, x.id); await taiLai(x.b, 'diem_danh', 'dong_quy', 'ban', 'cong_viec', 'nhat_ky'); }, 'Đã xóa hẳn'); },
   suaCD: () => bieu({ ten: 'Thông tin CLB', gt: D.cai_dat[0], truong: [{ k: 'ten_clb', n: 'Tên CLB', bb: 1, ca: 1 }, { k: 'khau_hieu', n: 'Khẩu hiệu', ca: 1, rong: '' }, { k: 'loi_moi', n: 'Lời mời ở form đăng ký', l: 'dai', ca: 1, rong: '' }], luu: async v => { thayDong('cai_dat', await api.sua('cai_dat', 1, v)); bao('Đã lưu'); } }),
   themBCN: () => suaBCN(), suaBCN: x => suaBCN(D.bcn.find(b => b.id === x.id)),
-  datLaiMK: async x => { const b = D.bcn.find(y => y.id === x.id); if (await hoi('Đặt lại mật khẩu', `Đưa mật khẩu của ${b.ho_ten} về 123456? Người này phải đổi mật khẩu mới thì mới xem được dữ liệu.`, 'Đặt lại')) { let r; if (await lam(async () => { r = await api.tk('dat-lai', { id: b.id }); thayDong('bcn', r.dong); })) baoTK('Đã đặt lại mật khẩu', r.dong); } },
+  datLaiMK: async x => { const b = D.bcn.find(y => y.id === x.id); if (await hoi('Đặt lại mật khẩu', `Tạo mật khẩu tạm mới cho ${b.ho_ten}? Người này bị thoát khỏi mọi máy và phải đổi mật khẩu mới thì mới xem được dữ liệu.`, 'Đặt lại')) { let r; if (await lam(async () => { r = await api.tk('dat-lai', { id: b.id }); thayDong('bcn', r.dong); })) baoTK('Đã đặt lại mật khẩu', r.dong, r.mat_khau); } },
   xoaBCN: async x => { const b = D.bcn.find(y => y.id === x.id); if (await hoi('Xóa tài khoản', `Xóa tài khoản của ${b.ho_ten}? Người này không đăng nhập được nữa. Dữ liệu họ đã nhập vẫn còn. Không khôi phục được.`, 'Xóa tài khoản', 1)) lam(async () => { await api.tk('xoa', { id: b.id }); D.bcn = D.bcn.filter(y => y.id !== b.id); }, 'Đã xóa tài khoản'); },
-  saoLuu: () => lam(() => xuat('sao-luu-clb', Object.fromEntries(BANG.map(b => { const k = Object.keys(D[b][0] || { trong: 1 }); return [b, [k, ...D[b].map(r => k.map(x => typeof r[x] === 'object' && r[x] ? JSON.stringify(r[x]).slice(0, 32000) : r[x]))]]; }))), 'Đã tải bản sao lưu')
+  saoLuu: () => lam(() => ghiXuat('sao_luu', 0, 'sao-luu-clb', Object.fromEntries(BANG.map(b => { const k = Object.keys(D[b][0] || { trong: 1 }); return [b, [k, ...D[b].map(r => k.map(x => typeof r[x] === 'object' && r[x] ? JSON.stringify(r[x]).slice(0, 32000) : r[x]))]]; }))), 'Đã tải bản sao lưu')
 };
 const C = {
   soDong: (x, o) => { T.sl = +o.value; T.tr = 1; luuCot(); $('#bang').innerHTML = bangTV(); },
@@ -870,12 +883,14 @@ const chiaDoi = than => { document.body.classList.remove('tq', 'con', 'cong');
 };
 const trangDangNhap = tb => {
   chiaDoi(`<p class="muc">Đăng nhập hệ thống</p><h2>Chào mừng trở lại <span aria-hidden="true">👋</span></h2><p class="mo">Nhập tài khoản đã được Chủ nhiệm cấp để vào hệ thống.</p>${tb ? `<p class="loi" style="margin:0 0 16px">${e(tb)}</p>` : ''}<form><label class="nhan" for="em">Tên đăng nhập hoặc email</label><div class="o-bt">${hinh('nguoi')}<input id="em" name="em" required autocomplete="username" autocapitalize="none" placeholder="Ví dụ: duchieu"></div><label class="nhan" for="mk">Mật khẩu</label><div class="o-bt mk">${hinh('o_khoa')}<input id="mk" name="mk" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"><button type="button" data-a="hienMK">Hiện</button></div><p class="quen"><button type="button" class="lk" id="quen">Quên mật khẩu?</button></p><p class="loi an" role="alert"></p><button class="nut chinh" type="submit">Đăng nhập ${hinh('di')}</button></form><div class="luu-y">${hinh('o_khoa')}<div><b>Bảo vệ tài khoản</b><p>Không chia sẻ mật khẩu cho người khác. Nếu không đăng nhập được, nhờ Chủ nhiệm đặt lại mật khẩu.</p></div></div>`);
-  const f = $('form'); guiNgoai(f, async () => { const t = f.elements.em.value.trim(), mk = f.elements.mk.value; if (t.includes('@')) kq(await sb.auth.signInWithPassword({ email: t, password: mk })); else kq(await sb.auth.setSession(await api.tk('dang-nhap', { ten: t, mk }))); await vao(); });
+  const f = $('form'); guiNgoai(f, async () => { const t = f.elements.em.value.trim(), mk = f.elements.mk.value; kq(await sb.auth.setSession(await api.tk('dang-nhap', { ten: t, mk }))); ghiThaoTac(true); await vao(); });
   $('#quen').onclick = async () => { const em = f.elements.em; if (!em.value.includes('@')) { em.focus(); return bao('Nhập email của tài khoản để nhận đường dẫn. Tài khoản không có email thì nhờ Chủ nhiệm đặt lại mật khẩu.', 1); } const { error } = await sb.auth.resetPasswordForEmail(em.value.trim(), { redirectTo: goc() }); error ? bao(dichLoi(error), 1) : bao('Nếu email có tài khoản, đường dẫn đặt lại mật khẩu đã được gửi.'); };
 };
 const vao = async () => {
   if (!THU) {
     const { data: { session: s } } = await sb.auth.getSession(); if (!s) return trangDangNhap();
+    if (boMay()) { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); try { localStorage.removeItem('thaoTac'); } catch {} return trangDangNhap('Bạn đã lâu không dùng nên web tự đăng xuất để bảo vệ dữ liệu. Đăng nhập lại để tiếp tục.'); }
+    ghiThaoTac(true);
     const { error: hetPhien } = await sb.auth.getUser();
     if (hetPhien && [401, 403].includes(hetPhien.status)) { await sb.auth.signOut({ scope: 'local' }); return trangDangNhap('Phiên đăng nhập trên máy này đã kết thúc. Đăng nhập lại để tiếp tục.'); }
     const r = kq(await sb.rpc('tai_khoan_toi'));
@@ -888,6 +903,8 @@ const vao = async () => {
 (async () => {
   try { document.documentElement.dataset.nen = localStorage.nen || ''; } catch {}
   const q = new URLSearchParams(location.search);
+  // Không cho trang khác nhúng web này vào khung để lừa bấm
+  if (window.top !== window.self) { ngoai('<h1>Không mở được trong khung</h1><p style="margin:8px 0 14px">Để bảo vệ tài khoản, hãy mở web trong cửa sổ riêng.</p><p><a href="https://clbtiengtrungictu.github.io/" target="_blank" rel="noopener">Mở clbtiengtrungictu.github.io</a></p>', 'dn'); return; }
   try {
     if (!THU) {
       if (/^sb_secret_/.test(CH.SUPABASE_KEY)) throw new Error('config.js đang chứa khóa bí mật. Hãy thay bằng khóa publishable và thu hồi khóa vừa dán trong Supabase.');
@@ -896,6 +913,6 @@ const vao = async () => {
       sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => doiMK(true), 600); if (ev === 'SIGNED_OUT' && toi) location.reload(); });
     }
     if (q.has('tham-gia')) await trangThamGia(); else if (q.has('dd')) trangDiemDanh(q); else await vao();
-  } catch (x) { ngoai(`<h1>Chưa mở được trang</h1><p class="loi">${e(dichLoi(x))}</p><button class="nut" style="margin-top:14px" onclick="location.reload()">Tải lại</button>`, 'dn'); }
+  } catch (x) { ngoai(`<h1>Chưa mở được trang</h1><p class="loi">${e(dichLoi(x))}</p><button class="nut" style="margin-top:14px" data-a="taiLaiTrang">Tải lại</button>`, 'dn'); }
 })();
 })();
