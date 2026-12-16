@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 48, PHIEN_BAN = 'v1.2', NGAY_PB = '2026-12-16';
+const BAN = 49, PHIEN_BAN = 'v1.2', NGAY_PB = '2026-12-16';
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -841,18 +841,35 @@ document.addEventListener('scroll', ev => { const c = ev.target; if (trang !== '
 const pNhatKy = () => `${dau('Nhật ký', '500 thao tác gần nhất. Không ai sửa hay xóa được từ web.')}<div class="loc"><input type="search" data-i="nk" value="${e(T.nk)}" placeholder="Tìm người, thao tác, tên" aria-label="Tìm nhật ký">${tuyen('nkl', 'Mọi thao tác', duyNhat(D.nhat_ky.map(n => n.hanh_dong)))}</div><div id="bang">${bangNK()}</div>`;
 const pThungRac = () => { const a = [['thanh_vien', 'ho_ten'], ['su_kien', 'ten'], ['giao_dich', 'noi_dung']].flatMap(([b, k]) => D[b].filter(x => x.deleted_at).map(x => ({ b, ten: x[k], x }))).sort((m, n) => m.x.deleted_at < n.x.deleted_at ? 1 : -1); return `${dau('Thùng rác', 'Mục đã xóa được giữ ở đây cho đến khi Chủ nhiệm xóa hẳn.')}<div class="cuon lan gon-m"><table><thead><tr><th>Tên</th><th>Loại</th><th>Xóa lúc</th><th></th></tr></thead><tbody>${a.map(({ b, ten, x }) => `<tr><td class="chinh-td">${e(ten)}${phu(TEN_BANG[b], 'xóa ' + ngayGio(x.deleted_at))}</td><td>${e(TEN_BANG[b])}</td><td>${ngayGio(x.deleted_at)}</td><td>${bc(ten, [(b === 'giao_dich' ? quyenQuy() : quyenXoa()) && ['Khôi phục', 'khoiPhuc', `data-b="${b}" ${ma(x.id)}`], laCN() && b !== 'giao_dich' && ['Xóa hẳn', 'xoaHan', `data-b="${b}" ${ma(x.id)}`, 1]])}</td></tr>`).join('') || '<tr><td colspan="4" class="mo">Thùng rác trống</td></tr>'}</tbody></table></div>`; };
 // Thêm ra màn hình chính: Android/Chrome có hộp cài sẵn, iPhone phải làm tay trong Safari
-let moiCai = null;
-addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); moiCai = ev; });
+// Cài thẳng: giữ sẵn lời mời của trình duyệt, bấm nút là hiện ngay bảng xác nhận của máy
+let moiCai = null, khiMoi = null;
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); moiCai = ev; khiMoi?.(); });
 addEventListener('appinstalled', () => { moiCai = null; $('dialog[open]')?.close(); bao('Đã thêm ICC ra màn hình chính'); });
 const laUD = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const caiNgay = async () => { const m = moiCai; if (!m) return false; moiCai = null; try { await m.prompt(); } catch { return false; } return true; };
+const caiNgay = async () => { const m = moiCai; if (!m) return false; moiCai = null; try { await m.prompt(); } catch { moiCai = m; return false; } return true; };
+const daCai = async () => { try { return (await navigator.getInstalledRelatedApps()).length > 0; } catch { return false; } };
+const qrUD = () => hop({ ten: 'Mở trên điện thoại', lop: 'hep', than: `<div class="qr nho-qr">${maQR(goc().replace(/index\.html$/, '') + '?cai')}<p class="mo">Quét bằng camera điện thoại, rồi bấm Thêm ra màn hình chính.</p></div>` });
 const themUD = async () => {
-  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), dt = ios || /Android/.test(ua), nhung = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\//i.test(ua), lk = goc().replace(/index\.html$/, '');
-  if (dt && !nhung && await caiNgay()) return;
-  const b = a => `<ol class="buoc">${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
-  const iP = b(['Mở trang này bằng <b>Safari</b>', 'Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên)', 'Chọn <b>Thêm vào MH chính</b>, rồi bấm <b>Thêm</b>']), an = b(['Mở trang này bằng <b>Chrome</b>', 'Bấm nút <b>⋮</b> ở góc trên bên phải', 'Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>']);
-  const d = hop({ ten: 'Thêm ra màn hình chính', lop: 'hep', than: `${nhung ? '<p class="tin v" style="margin-bottom:14px">Bạn đang mở trong ứng dụng khác nên chưa thêm được. Chép đường dẫn rồi mở bằng trình duyệt.</p>' : ''}${dt ? (ios ? iP : an) : `<div class="qr nho-qr">${maQR(lk)}<p class="mo">Quét bằng điện thoại để mở web, rồi làm theo hướng dẫn.</p></div><h3>iPhone</h3>${iP}<h3>Android</h3>${an}`}`, chan: `<button class="nut" data-chep>Chép đường dẫn</button>${!dt && moiCai ? '<button class="nut chinh" data-cai>Cài lên máy tính này</button>' : ''}` });
-  $('[data-chep]', d).onclick = () => chep(lk); const c = $('[data-cai]', d); if (c) c.onclick = async () => { d.close(); await caiNgay(); };
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), an = /Android/.test(ua), nhung = /Zalo|FBAN|FBAV|FB_IAB|Instagram|Line\//i.test(ua), lk = goc().replace(/index\.html$/, '') + '?cai', tron = lk.replace(/^https?:\/\//, '');
+  if (!nhung && await caiNgay()) return;
+  if (!nhung && await daCai()) return bao('Máy này đã có ICC. Mở từ biểu tượng ngoài màn hình chính.');
+  // Trong Zalo, Facebook, Firefox không có lệnh cài: chuyển thẳng sang Chrome hoặc Safari
+  if (an && (nhung || !('onbeforeinstallprompt' in window))) {
+    const mo = `intent://${tron}#Intent;scheme=https;package=com.android.chrome;end`; location.href = mo;
+    setTimeout(() => { if (!document.hidden) hop({ ten: 'Mở bằng Chrome để thêm', lop: 'hep', than: '<p>Trình duyệt đang dùng không cho thêm ứng dụng.</p>', chan: `<a class="nut chinh" href="${e(mo)}">Mở bằng Chrome</a>` }); }, 1500); return;
+  }
+  if (ios) {
+    const chiaSe = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+    return void hop({ ten: 'Thêm ra màn hình chính', lop: 'hep', than: `${nhung ? '<p class="tin v" style="margin-bottom:14px">Mở trang này bằng Safari trước đã.</p>' : ''}<p>iPhone không cho web tự thêm, cần hai lần bấm:</p><ol class="buoc buoc-ios"><li>Bấm <b>Chia sẻ</b> ${chiaSe} của trình duyệt. Không thấy thì bấm <b>•••</b> trước</li><li>Chọn <b>Thêm vào MH chính</b>, bấm <b>Thêm</b></li></ol>`, chan: nhung ? `<a class="nut chinh" href="x-safari-${e(lk)}">Mở bằng Safari</a>` : '' });
+  }
+  if (!('onbeforeinstallprompt' in window)) return void qrUD();
+  // Trình duyệt chỉ cấp quyền cài sau khi trang được dùng một lúc: chờ, có là cho bấm ngay
+  const d = hop({ ten: 'Thêm ra màn hình chính', lop: 'hep', than: `<div class="cho-cai"><img src="icon-192.png" alt="" width="192" height="192"><p data-tt role="status">Đang chuẩn bị, chờ trong giây lát…</p></div>`, chan: '<button class="nut chinh" data-cai disabled>Thêm ngay</button>' });
+  const n = $('[data-cai]', d), tt = $('[data-tt]', d), san = () => { n.disabled = false; tt.textContent = 'Đã sẵn sàng.'; n.focus(); };
+  n.onclick = async () => { if (await caiNgay()) d.close(); };
+  khiMoi = san; if (moiCai) san();
+  const h = setTimeout(() => { if (n.disabled) tt.innerHTML = an ? 'Trình duyệt chưa cho thêm tự động. Nếu máy đã có ICC, mở từ màn hình chính. Nếu chưa, bấm <b>⋮</b> ở góc trên, chọn <b>Thêm vào màn hình chính</b>.' : 'Trình duyệt chưa cho thêm tự động. Có thể máy này đã cài ICC, hãy tìm trong danh sách ứng dụng.'; }, 35e3);
+  d.addEventListener('close', () => { clearTimeout(h); khiMoi = null; });
 };
 const theQuyen = () => {
   const v = T.vtq, cn = v === 'chu_nhiem', n = khacMD(v), ai = k => D.bcn.filter(b => b.vai_tro === k).sort((a, b) => soTen(a.ho_ten, b.ho_ten));
@@ -866,7 +883,7 @@ const pPhanQuyen = () => `${dau('Phân quyền theo vai trò', 'Bật hoặc t�
 const veQuyen = () => { const o = $('#quyen'); if (o) o.innerHTML = theQuyen(); };
 const luuQuyen = async (v, q) => { thayDong('vai_tro_quyen', await api.sua('vai_tro_quyen', v, { quyen: q })); };
 const pCaiDat = () => { const c = D.cai_dat[0] || {}; const bot = quyen('bot') ? '<button class="nut" data-a="di" data-id="bot-zalo">Bot Zalo</button>' : ''; return `${dau('Cài đặt')}<div class="luoi"><div class="luoi hai-o"><section class="o"><div class="hang gian"><h2>Thông tin CLB</h2><div class="hang">${quyen('xem_tk') ? '' : bot}${laCN() ? '<button class="nut be" data-a="saoLuu">Sao lưu Excel</button>' : ''}${quyen('cai_dat') ? '<button class="nut be" data-a="suaCD">Sửa</button>' : ''}</div></div><dl><dt>Tên</dt><dd>${e(c.ten_clb)}</dd><dt>Khẩu hiệu</dt><dd>${e(c.khau_hieu)}</dd><dt>Lời mời ở form</dt><dd>${e(c.loi_moi)}</dd><dt>Phiên bản</dt><dd>${PHIEN_BAN}, cập nhật ${ngay(NGAY_PB)}</dd></dl></section>
-  <section class="o ung-dung"><img src="icon-192.png" alt="" width="192" height="192"><div><h2>Ứng dụng trên điện thoại</h2><p class="mo">${laUD() ? 'Bạn đang dùng bản ứng dụng.' : 'Thêm ICC ra màn hình chính để mở nhanh, toàn màn hình như app.'} Dữ liệu tự cập nhật 5 phút một lần, lần gần nhất lúc ${gio(new Date(lucTai))}.</p></div>${laUD() ? '' : `<button class="nut chinh" data-a="themUD">${hinh('dt')}Thêm ra màn hình chính</button>`}</section></div>
+  <section class="o ung-dung"><img src="icon-192.png" alt="" width="192" height="192"><div><h2>Ứng dụng trên điện thoại</h2><p class="mo">${laUD() ? 'Bạn đang dùng bản ứng dụng.' : 'Thêm ICC ra màn hình chính để mở nhanh, toàn màn hình như app.'} Dữ liệu tự cập nhật 5 phút một lần, lần gần nhất lúc ${gio(new Date(lucTai))}.</p></div>${laUD() ? '' : `<button class="nut chinh" data-a="themUD">${hinh('dt')}Thêm ra màn hình chính</button>${matchMedia('(pointer: fine)').matches ? '<button class="nut" data-a="qrUD">Mở trên điện thoại</button>' : ''}`}</section></div>
   ${quyen('xem_tk') ? `<section class="o"><div class="hang gian"><h2>Tài khoản Ban Chủ nhiệm</h2><div class="hang">${bot}${laCN() ? '<button class="nut" data-a="di" data-id="phan-quyen">Phân quyền</button><button class="nut chinh" data-a="themBCN">Cấp tài khoản</button>' : ''}</div></div><div class="cuon gon-m"><table><thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Email</th><th>Vai trò</th><th></th></tr></thead><tbody>${D.bcn.slice().sort((a, b) => soTen(a.ho_ten || a.email, b.ho_ten || b.email)).map(b => `<tr><td class="chinh-td">${e(b.ho_ten)}${b.id === toi.id ? ' ' + the('Bạn', 'x') : ''}${phu(b.ten_dang_nhap || emailThat(b), VAI[b.vai_tro], !b.hoat_dong && 'đã khóa', b.doi_mk && 'chưa đổi mật khẩu')}</td><td>${trongO(b.ten_dang_nhap)}</td><td>${trongO(emailThat(b))}</td><td>${VAI[b.vai_tro]}${b.hoat_dong ? '' : ' ' + the('Đã khóa', 's')}${b.doi_mk ? ' ' + the('Chưa đổi mật khẩu', 'v') : ''}</td><td>${laCN() ? bc(b.ho_ten, [['Sửa', 'suaBCN', ma(b.id)], b.id !== toi.id && ['Đặt lại mật khẩu', 'datLaiMK', ma(b.id)], b.id !== toi.id && ['Xóa', 'xoaBCN', ma(b.id), 1]]) : ''}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
 </div>`; };
 const pBot = () => { if (quyen('bot')) setTimeout(taiZL); return `${dau('Bot Zalo', 'Bot nhắn tự động vào nhóm Zalo của Ban Chủ nhiệm')}${quyen('bot') ? `<section class="o" id="zalo">${theZL()}</section>` : '<p class="trong">Vai trò của bạn chưa được bật mục Bot Zalo.</p>'}`; };
@@ -1222,7 +1239,7 @@ const A = {
   dsThieu: () => { Object.assign(T, { db: 'thieu', tt: 'Hoạt động', q: '', khoa: '', khoahoc: '', ban: '', cv: '', tr: 1 }); di('thanh-vien'); },
   boDB: () => { T.db = ''; ve(); },
   chonCot: () => hop({ ten: 'Chọn cột hiển thị', lop: 'hep', than: `<div class="bieu">${COT_TV.map(k => `<label class="tich"><input type="checkbox" data-c="cotTV" data-id="${k[0]}" ${T.anCot.has(k[0]) ? '' : 'checked'}><span>${k[1]}</span></label>`).join('')}</div><p class="mo nho" style="margin-top:14px">Lựa chọn được nhớ trên máy này.</p>` }),
-  taiLaiTrang: () => location.reload(), themUD, phimTat, timNhanh, themNua: () => document.body.classList.toggle('mo-menu'), moLoc: () => { $('.loc-them').classList.toggle('mo-ra'); henKhung(); },
+  taiLaiTrang: () => location.reload(), themUD, qrUD, phimTat, timNhanh, themNua: () => document.body.classList.toggle('mo-menu'), moLoc: () => { $('.loc-them').classList.toggle('mo-ra'); henKhung(); },
   boLoc: x => { if (x.id) T[x.id] = x.id === 'tt' ? 'Hoạt động' : ''; else Object.assign(T, { q: '', khoa: '', khoahoc: '', ban: '', cv: '', tt: 'Hoạt động', db: '' }); T.tr = 1; ve(); },
   thang: x => { const [y, m] = T.thang.split('-').map(Number), d = x.id === '0' ? new Date() : new Date(y, m - 1 + +x.id, 1); T.thang = ymd(d).slice(0, 7); T.ngay = x.id === '0' ? nay() : ''; ve(); },
   ngay: x => { T.ngay = x.id; ve(); }, themSKNgay: x => suaSK(null, x.id), hienMK: (x, o) => { const i = $('[name=mk]'), h = i.type === 'password'; i.type = h ? 'text' : 'password'; o.textContent = h ? 'Ẩn' : 'Hiện'; },
@@ -1391,7 +1408,7 @@ const vao = async () => {
       sb = window.supabase.createClient(CH.SUPABASE_URL, CH.SUPABASE_KEY);
       sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => doiMK(true), 600); if (ev === 'SIGNED_OUT' && toi) location.reload(); });
     }
-    if (q.has('tham-gia')) await trangThamGia(); else if (q.has('dd')) trangDiemDanh(q); else await vao();
+    if (q.has('tham-gia')) await trangThamGia(); else if (q.has('dd')) trangDiemDanh(q); else { await vao(); if (q.has('cai')) { history.replaceState(null, '', location.pathname + location.hash); if (!laUD()) themUD(); } }
   } catch (x) { ngoai(`<h1>Chưa mở được trang</h1><p class="loi">${e(dichLoi(x))}</p><button class="nut" style="margin-top:14px" data-a="taiLaiTrang">Tải lại</button>`, 'dn'); }
 })();
 })();
