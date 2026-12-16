@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 31;
+const BAN = 32;
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -841,8 +841,9 @@ const tinLai = x => lam(async () => {
 }, 'Đã gửi vào nhóm BCN');
 const tinHuy = async x => {
   const g = ZL.gan_day.find(y => y.id === +x.id); if (!g) return;
-  if (!await hoi('Hủy tin này', g.tv ? `Đưa ${g.ten} về trang Sinh nhật để chờ gửi?${g.xong ? ' Tin đã nằm trong nhóm Zalo thì web không rút lại được, cần thì anh chị xóa trong Zalo.' : ''}` : 'Bot sẽ không gửi tin này nữa.', 'Hủy tin', 1)) return;
-  await lam(async () => { const r = await api.goi('zalo_tin_huy', { p_id: g.id }); if (r.tv) await taiLai('thiep_sn'); }, g.tv ? 'Đã đưa về danh sách chờ gửi ở trang Sinh nhật' : 'Đã hủy');
+  const con = g.tv && dsSN(0, 30).some(y => y.t.id === g.tv);
+  if (!await hoi('Hủy tin này', g.tv ? `${con ? `Đưa ${g.ten} về trang Sinh nhật để chờ gửi?` : `Bỏ tin của ${g.ten} khỏi danh sách? Sinh nhật đã qua nên không vào mục chờ gửi nữa.`}${g.xong ? ' Tin đã nằm trong nhóm Zalo thì web không rút lại được, cần thì anh chị xóa trong Zalo.' : ''}` : 'Bot sẽ không gửi tin này nữa.', 'Hủy tin', 1)) return;
+  await lam(async () => { const r = await api.goi('zalo_tin_huy', { p_id: g.id }); if (r.tv) await taiLai('thiep_sn'); }, con ? 'Đã đưa về danh sách chờ gửi ở trang Sinh nhật' : 'Đã hủy');
 };
 let dangVeThiep = false;
 const veThiepTruoc = async () => {
@@ -868,10 +869,9 @@ const snLoi = x => { const v = timSN(x); if (v) chep(loiChuc(v.t)); };
 const snXong = x => { const v = timSN(x); if (v) lam(async () => { const r = await ghiChuc(v); if (!r.moi) throw new Error(`${r.gui_boi} đã gửi trước rồi`); }, `Đã ghi nhận bạn chúc ${v.t.ho_ten}`); };
 const snCho = x => { const v = timSN(x); if (v) lam(async () => { await api.goi('thiep_cho', { p_tv: v.t.id, p_nam: v.nam }); await taiLai('thiep_sn'); }, `Đã đưa ${v.t.ho_ten} về chờ gửi`); };
 const pSinhNhat = () => {
-  const nayD = dsSN(0, 0), qua = dsSN(-60, -1).filter(x => !x.th?.gui_boi && (x.i >= -7 || x.th?.cho_gui)), toiD = dsSN(1, 30); if (!ZL) setTimeout(() => api.goi('zalo_tt').then(z => { ZL = z; }).catch(() => {}));
+  const nayD = dsSN(0, 0), toiD = dsSN(1, 30); if (!ZL) setTimeout(() => api.goi('zalo_tt').then(z => { ZL = z; }).catch(() => {}));
   return `${dau('Sinh nhật', 'Bấm vào một ô để xem thiệp, gửi vào nhóm BCN hoặc đánh dấu đã chúc.')}
   <section class="o"><h2>Hôm nay, ${ngay(nay())}</h2>${nayD.length ? luoiSN(nayD) : `<p class="mo">Hôm nay không có ai sinh nhật.${toiD[0] ? ` Gần nhất là ${e(toiD[0].t.ho_ten)}, ngày ${ngay(ymd(toiD[0].n)).slice(0, 5)}.` : ''}</p>`}</section>
-  ${qua.length ? `<section class="o" style="margin-top:16px"><h2>Đang chờ gửi</h2>${luoiSN(qua)}</section>` : ''}
   <section class="o" style="margin-top:16px"><h2>30 ngày tới</h2>${toiD.length ? luoiSN(toiD) : '<p class="mo">Không có ai.</p>'}</section>`;
 };
 const moThiep = x => {
