@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 36;
+const BAN = 37;
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -134,8 +134,9 @@ const mauApi = {
     if (h === 'zalo_tin_huy') { const g = M.zalo.gan_day.find(y => y.id === a.p_id), c = M.thiep_sn.find(y => y.thanh_vien_id === g.tv); M.zalo.gan_day = M.zalo.gan_day.filter(y => y !== g); if (g.tv) { if (c) Object.assign(c, { gui_boi: null, gui_luc: null, cho_gui: true }); else M.thiep_sn.push({ id: id(), thanh_vien_id: g.tv, nam: g.nam, cho_gui: true }); } return { tv: g.tv, nam: g.nam }; }
     if (h === 'thiep_gui') { let x = M.thiep_sn.find(y => y.thanh_vien_id === a.p_tv && y.nam === a.p_nam), moi = !x?.gui_boi; if (!x) M.thiep_sn.push(x = { id: id(), thanh_vien_id: a.p_tv, nam: a.p_nam }); if (moi) Object.assign(x, { gui_boi: toi.ho_ten, gui_luc: new Date().toISOString() }); return { ...x, moi }; }
     if (h === 'quy_chuyen') { M.chuyen_quy.push({ id: id(), tu_dot: a.p_tu, den_dot: a.p_den, so_tien: a.p_tien, ngay: a.p_ngay, ghi_chu: a.p_ghi_chu, deleted_at: null, created_at: new Date().toISOString() }); if (a.p_khep) M.dot_thu.find(d => d.id === a.p_tu).ket_thuc = true; return []; }
+    if (h === 'quy_gop') { const dong = M.dong_quy.filter(x => x.dot_thu_id === a.p_tu), gd = M.giao_dich.filter(x => x.dot_thu_id === a.p_tu); M.chuyen_quy.push({ id: id(), tu_dot: a.p_tu, den_dot: a.p_den, so_tien: tong(dong, x => x.so_tien), ngay: a.p_ngay, deleted_at: null, created_at: new Date().toISOString(), chi_tiet: { dong: dong.map(x => x.id), gd: gd.map(x => x.id) } }); [...dong, ...gd].forEach(x => { x.dot_thu_id = a.p_den; }); return ''; }
     if (h === 'quy_doi_dong') { const q = M.dong_quy.find(x => x.id === a.p_id), c = M.dong_quy.find(x => x.dot_thu_id === a.p_den && x.thanh_vien_id === q.thanh_vien_id); if (c) c.so_tien += a.p_tien; else M.dong_quy.push({ ...q, id: id(), dot_thu_id: a.p_den, so_tien: a.p_tien }); q.so_tien -= a.p_tien; M.dong_quy = M.dong_quy.filter(x => x !== q || q.so_tien > 0); return null; }
-    if (h === 'quy_huy_chuyen') { M.chuyen_quy.find(x => x.id === a.p_id).deleted_at = 'x'; return null; }
+    if (h === 'quy_huy_chuyen') { const c = M.chuyen_quy.find(x => x.id === a.p_id); c.deleted_at = 'x'; if (c.chi_tiet) [...M.dong_quy, ...M.giao_dich].forEach(x => { if ([...c.chi_tiet.dong, ...c.chi_tiet.gd].includes(x.id)) x.dot_thu_id = c.tu_dot; }); return null; }
     if (h === 'quy_xep') { M.giao_dich.forEach(g => { g.dot_thu_id ||= a.p_den; }); return 0; } if (h === 'sk_gui_kq') return null;
     if (h === 'thiep_cho') { const c = M.thiep_sn.find(y => y.thanh_vien_id === a.p_tv); if (c) Object.assign(c, { gui_boi: null, gui_luc: null, cho_gui: true }); return null; }
     if (h.startsWith('zalo_hoi')) {
@@ -678,17 +679,26 @@ const chieuQR = async () => {
 
 /* ---------- Quỹ ---------- */
 // Sổ từng quý: đóng quỹ, thu chi đã xếp vào quý, chuyển đến, chuyển đi. id null là khoản chưa xếp quý
-const soQuy = id => { const n = x => +x.so_tien, g = gds().filter(x => (x.dot_thu_id || null) === id), c = D.chuyen_quy.filter(x => !x.deleted_at), r = { thu: tong(D.dong_quy.filter(x => x.dot_thu_id === id), n) + tong(g.filter(x => x.loai === 'Thu'), n), chi: tong(g.filter(x => x.loai === 'Chi'), n), den: tong(c.filter(x => id && x.den_dot === id), n), di: tong(c.filter(x => id && x.tu_dot === id), n), n: g.length }; r.con = r.thu - r.chi + r.den - r.di; return r; };
+const soQuy = id => { const n = x => +x.so_tien, g = gds().filter(x => (x.dot_thu_id || null) === id), c = D.chuyen_quy.filter(x => !x.deleted_at && !x.chi_tiet), r = { thu: tong(D.dong_quy.filter(x => x.dot_thu_id === id), n) + tong(g.filter(x => x.loai === 'Thu'), n), chi: tong(g.filter(x => x.loai === 'Chi'), n), den: tong(c.filter(x => id && x.den_dot === id), n), di: tong(c.filter(x => id && x.tu_dot === id), n), n: g.length }; r.con = r.thu - r.chi + r.den - r.di; return r; };
 const xepDot = () => D.dot_thu.slice().sort((x, y) => (x.han_nop || '9').localeCompare(y.han_nop || '9') || vn.compare(x.ten, y.ten));
 const tenDot = id => D.dot_thu.find(d => d.id === id)?.ten || '';
 const dotNay = () => (xepDot().find(d => d.han_nop && d.han_nop >= nay()) || xepDot().at(-1))?.id || '';
-const dongSo = o => [['Thu', o.thu], ['chi', o.chi], ['nhận chuyển', o.den], ['chuyển đi', o.di]].filter((x, i) => i < 2 || x[1]).map(([n, v]) => `${n} ${tien(v)}`).join(', ');
+const dongSo = o => `Thu ${tien(o.thu + o.den - o.di)}, chi ${tien(o.chi)}`; // tiền chuyển đi tính cho quý nhận
 const chuyenQuy = tu => {
   const ds = xepDot(); if (ds.length < 2) return bao('Cần ít nhất hai quý. Bấm Tạo đợt thu để thêm quý mới.', 1);
   tu = tu || ds.find(d => soQuy(d.id).con > 0)?.id || ds[0].id; const i = ds.findIndex(d => d.id === tu), den = (ds[i + 1] || ds[i - 1]).id, ten = d => [d.id, `${d.ten}, còn ${tien(soQuy(d.id).con)}`];
-  const d = bieu({ ten: 'Chuyển quỹ sang quý khác', lop: 'hep', nut: 'Chuyển', gt: { tu, den, so_tien: Math.max(0, soQuy(tu).con) || '', ngay: nay() }, truong: [{ k: 'tu', n: 'Từ quý', l: 'chon', ca: 1, ds: ds.map(ten) }, { k: 'den', n: 'Sang quý', l: 'chon', ca: 1, ds: ds.map(ten) }, { k: 'so_tien', n: 'Số tiền', l: 'number', bb: 1, tt: 'min="1" step="1"', gy: 'Điền sẵn toàn bộ số còn lại' }, { k: 'ngay', n: 'Ngày', l: 'date', bb: 1 }, { k: 'ghi_chu', n: 'Ghi chú', ca: 1, goi: 'VD: Kết chuyển cuối quý', tt: 'maxlength="300"' }, { k: 'khep', n: 'Kết thúc quý chuyển đi', l: 'tich', ca: 1, gy: 'Không nhắc đóng quỹ của quý đó nữa' }],
-    luu: async v => { if (v.tu === v.den) throw new Error('Chọn hai quý khác nhau.'); const x = await api.goi('quy_chuyen', { p_tu: v.tu, p_den: v.den, p_tien: +v.so_tien, p_ngay: v.ngay, p_ghi_chu: v.ghi_chu || '', p_khep: !!v.khep }); await taiLai('chuyen_quy', 'dot_thu'); bao(`Đã chuyển ${tien(+v.so_tien)} sang ${tenDot(v.den)}`); } });
-  $('[name=tu]', d).addEventListener('change', ev => { $('[name=so_tien]', d).value = Math.max(0, soQuy(ev.target.value).con) || ''; });
+  const d = bieu({ ten: 'Chuyển quỹ sang quý khác', lop: 'hep', nut: 'Chuyển', gt: { tu, den, kieu: 'ca', ngay: nay() }, truong: [{ k: 'tu', n: 'Từ quý', l: 'chon', ca: 1, ds: ds.map(ten) }, { k: 'den', n: 'Sang quý', l: 'chon', ca: 1, ds: ds.map(ten) }, { k: 'kieu', n: 'Chuyển', l: 'chon', ca: 1, ds: [['ca', 'Toàn bộ quý'], ['phan', 'Một số tiền']], gy: ' ' }, { k: 'so_tien', n: 'Số tiền', l: 'number', ca: 1, tt: 'min="1" step="1"' }, { k: 'ngay', n: 'Ngày', l: 'date', bb: 1, ca: 1 }, { k: 'ghi_chu', n: 'Ghi chú', ca: 1, goi: 'VD: Kết chuyển cuối quý', tt: 'maxlength="300"' }, { k: 'khep', n: 'Kết thúc quý chuyển đi', l: 'tich', ca: 1, gy: 'Không nhắc đóng quỹ của quý đó nữa' }],
+    luu: async v => {
+      if (v.tu === v.den) throw new Error('Chọn hai quý khác nhau.');
+      if (v.kieu === 'ca') await api.goi('quy_gop', { p_tu: v.tu, p_den: v.den, p_ngay: v.ngay, p_ghi_chu: v.ghi_chu || '', p_khep: !!v.khep }); else await api.goi('quy_chuyen', { p_tu: v.tu, p_den: v.den, p_tien: +v.so_tien, p_ngay: v.ngay, p_ghi_chu: v.ghi_chu || '', p_khep: !!v.khep });
+      await taiLai('chuyen_quy', 'dot_thu', 'dong_quy', 'giao_dich'); bao(v.kieu === 'ca' ? `Đã chuyển toàn bộ ${tenDot(v.tu)} sang ${tenDot(v.den)}` : `Đã chuyển ${tien(+v.so_tien)} sang ${tenDot(v.den)}`);
+    } });
+  const o = k => $(`[name=${k}]`, d), veLai = () => {
+    const ca = o('kieu').value === 'ca', t = o('tu').value, n = D.dong_quy.filter(x => x.dot_thu_id === t).length, g = gds().filter(x => x.dot_thu_id === t).length;
+    o('so_tien').closest('label').hidden = ca; o('so_tien').required = !ca; if (!ca) o('so_tien').value = Math.max(0, soQuy(t).con) || '';
+    $('small', o('kieu').closest('label')).textContent = ca ? `${n} người đóng và ${g} khoản thu chi về quý nhận. ${tenDot(t)} sẽ trống.` : 'Chỉ chuyển tiền, danh sách người đóng giữ nguyên';
+  };
+  o('tu').addEventListener('change', veLai); o('kieu').addEventListener('change', veLai); veLai();
 };
 // Một người đóng nhầm hoặc đóng dư: chuyển khoản của họ sang quý khác
 const doiDong = i => {
@@ -702,7 +712,7 @@ const doiDong = i => {
 const theQuy = q => {
   const ds = xepDot(), o = soQuy(null), c = D.chuyen_quy.filter(x => !x.deleted_at).sort((x, y) => x.created_at < y.created_at ? 1 : -1);
   return `<section class="o" style="margin-bottom:16px"><div class="hang gian"><h2>Quỹ theo quý</h2>${q && ds.length > 1 ? '<button class="nut be" data-a="chuyenQuy">Chuyển quỹ</button>' : ''}</div><ul class="ds">${ds.map(d => { const a = daDong(d), n = a.filter(x => x.du).length, k = soQuy(d.id); return `<li><div style="flex:1"><button class="lk" data-a="moDT" data-id="${d.id}">${e(d.ten)}</button>${d.ket_thuc ? ' ' + the('Đã kết thúc', 'x') : ''}<div class="mo nho">${dongSo(k)}. ${n}/${a.length} người đã đóng ${tien(d.so_tien)}${d.han_nop ? ', hạn ' + ngay(d.han_nop) : ''}</div><div class="tien" style="margin-top:7px"><i style="width:${pt(n, a.length)}%"></i></div></div><div class="hang cuoi"><span class="con-quy ${k.con < 0 ? 'am' : ''}"><small>Còn</small><b>${tien(k.con)}</b></span>${bc(d.ten, [['Xem người đóng', 'moDT', ma(d.id)], q && ds.length > 1 && ['Chuyển quỹ sang quý khác', 'chuyenQuy', ma(d.id)], q && ['Sửa', 'suaDT', ma(d.id)], q && ['Xóa', 'xoaDT', ma(d.id), 1]])}</div></li>`; }).join('') || '<li class="mo">Chưa có đợt thu nào.</li>'}${o.n ? `<li><div style="flex:1"><b>Chưa xếp quý</b><div class="mo nho">${dongSo(o)}. ${o.n} khoản ghi trước đây, chưa tính vào quý nào</div></div><div class="hang cuoi"><span class="con-quy ${o.con < 0 ? 'am' : ''}"><small>Còn</small><b>${tien(o.con)}</b></span>${q ? bc('khoản chưa xếp quý', [['Xếp tất cả vào một quý', 'xepQuy']]) : ''}</div></li>` : ''}</ul>
-  ${c.length ? `<h3 style="margin-top:18px">Các lần chuyển quỹ</h3><ul class="ds">${c.map(x => `<li><div><b>${e(tenDot(x.tu_dot))}</b> sang <b>${e(tenDot(x.den_dot))}</b><div class="mo nho">${ngay(x.ngay)}${x.ghi_chu ? ', ' + e(x.ghi_chu) : ''}</div></div><div class="hang cuoi"><span class="so">${tien(x.so_tien)}</span>${q ? bc('lần chuyển này', [['Hủy lần chuyển', 'huyChuyen', ma(x.id), 1]]) : ''}</div></li>`).join('')}</ul>` : ''}</section>`;
+  ${c.length ? `<details class="ls-quy"><summary>Lịch sử chuyển quỹ (${c.length})</summary><ul class="ds">${c.map(x => `<li><div><b>${e(tenDot(x.tu_dot))}</b> sang <b>${e(tenDot(x.den_dot))}</b><div class="mo nho">${ngay(x.ngay)}, ${x.chi_tiet ? `toàn bộ quý: ${x.chi_tiet.dong.length} người đóng, ${x.chi_tiet.gd.length} khoản thu chi` : 'một số tiền'}${x.ghi_chu ? ', ' + e(x.ghi_chu) : ''}</div></div><div class="hang cuoi"><span class="so">${tien(x.so_tien)}</span>${q ? bc('lần chuyển này', [['Hủy lần chuyển', 'huyChuyen', ma(x.id), 1]]) : ''}</div></li>`).join('')}</ul></details>` : ''}</section>`;
 };
 const bangGD = () => {
   const q = khongDau(T.gdq), so = T.gdq.replace(/\D/g, ''), a = gds().filter(x => (!T.gdl || x.loai === T.gdl) && (!q || khongDau(`${x.noi_dung} ${x.danh_muc} ${ngay(x.ngay)}`).includes(q) || (so && String(x.so_tien).includes(so)))).sort((x, y) => x.ngay < y.ngay ? 1 : x.ngay > y.ngay ? -1 : x.created_at < y.created_at ? 1 : -1), sua = quyenQuy(), t = tong(a, x => x.loai === 'Thu' ? x.so_tien : 0), c = tong(a, x => x.loai === 'Chi' ? x.so_tien : 0);
@@ -1032,9 +1042,20 @@ const ganNhan = () => document.querySelectorAll('main table:not([data-n])').forE
 new MutationObserver(ganNhan).observe(document.documentElement, { childList: true, subtree: true });
 // Địa chỉ riêng cho từng trang, sự kiện, đợt thu: nút Quay lại dùng được
 const docDuong = () => { const [h, i] = location.hash.slice(1).split('/'); if (MUC.some(x => x?.[0] === h)) trang = h; else trang = 'tong-quan'; T.sk = trang === 'su-kien' ? i || null : null; T.dt = trang === 'quy' ? i || null : null; };
+// Vết các trang đã xem trong tab này (giữ cả khi tải lại), để nút Quay lại về đúng trang vừa rời, đúng chỗ đang cuộn
+let vet = []; try { vet = JSON.parse(sessionStorage.vet || '[]'); } catch {}
+const duongNay = () => '#' + trang + (T.sk || T.dt ? '/' + (T.sk || T.dt) : '');
+const ghiVet = (h, y) => { if (h && h !== duongNay()) { if (vet.at(-1)?.h !== h) vet.push({ h, y }); vet = vet.slice(-40); } try { sessionStorage.vet = JSON.stringify(vet); sessionStorage.dangO = duongNay(); } catch {} };
+const quayLai = () => {
+  if (history.state?.lui) return history.back();
+  const c = duongNay(); while (vet.length && vet.at(-1).h === c) vet.pop(); const v = vet.pop();
+  if (!v) return T.sk || T.dt ? di(trang) : di('tong-quan');
+  history.replaceState(null, '', v.h); docDuong(); T.skq = T.skl = ''; document.body.classList.remove('mo-menu'); ghiVet('', 0); ve(); taiNK(); scrollTo(0, v.y || 0);
+};
 const di = (t, i) => {
+  const cu = duongNay(), y = scrollY;
   trang = t; T.sk = t === 'su-kien' ? i || null : null; T.dt = t === 'quy' ? i || null : null; T.skq = T.skl = ''; document.body.classList.remove('mo-menu'); document.body.classList.add('thu');
-  const h = '#' + t + (i ? '/' + i : ''); if (location.hash !== h) history.pushState({ lui: 1 }, '', h); ve(); scrollTo(0, 0);
+  const h = '#' + t + (i ? '/' + i : ''); if (location.hash !== h) history.pushState({ lui: 1 }, '', h); ghiVet(cu, y); ve(); scrollTo(0, 0);
   tuCapNhat(); taiNK();
 };
 // Nhật ký luôn tải mới khi mở trang, để thấy ngay thao tác vừa làm
@@ -1052,7 +1073,7 @@ const tuCapNhat = async () => {
 };
 setInterval(tuCapNhat, 20000); document.addEventListener('visibilitychange', tuCapNhat); addEventListener('focusout', () => setTimeout(() => { if (choVe) tuCapNhat(); }, 400));
 // Nút quay lại của điện thoại: đang mở hộp thì đóng hộp, không nhảy trang
-addEventListener('popstate', () => { const h = [...document.querySelectorAll('dialog[open]')].at(-1); if (toi && h) { const i = T.sk || T.dt; history.pushState({ lui: 1 }, '', '#' + trang + (i ? '/' + i : '')); h.dispatchEvent(new Event('cancel', { cancelable: true })); } else if (toi) { docDuong(); ve(); taiNK(); } });
+addEventListener('popstate', () => { const h = [...document.querySelectorAll('dialog[open]')].at(-1); if (toi && h) { const i = T.sk || T.dt; history.pushState({ lui: 1 }, '', '#' + trang + (i ? '/' + i : '')); h.dispatchEvent(new Event('cancel', { cancelable: true })); } else if (toi) { const cu = duongNay(), y = scrollY; docDuong(); const v = vet.at(-1); if (v?.h === duongNay()) { vet.pop(); ghiVet('', 0); } else ghiVet(cu, y); ve(); taiNK(); if (v?.h === duongNay()) scrollTo(0, v.y || 0); } });
 
 // Chọn mục xong thì menu bên trái thu lại ngay, rê chuột ra rồi vào lại mới mở
 document.addEventListener('pointermove', ev => { if (document.body.classList.contains('thu') && ev.clientX > ($('.thanh')?.getBoundingClientRect().right || 0) + 2) document.body.classList.remove('thu'); });
@@ -1100,7 +1121,7 @@ addEventListener('keydown', ev => { if (toi && (ev.ctrlKey || ev.metaKey) && ev.
 const xoaMem = async (b, i) => { thayDong(b, await api.sua(b, i, { deleted_at: new Date().toISOString() })); daXoa.push([b, i]); };
 
 const A = {
-  di: x => di(x.id), lui: () => history.state?.lui ? history.back() : T.sk || T.dt ? di(trang) : di('tong-quan'), menu: () => document.body.classList.toggle('mo-menu'),
+  di: x => di(x.id), lui: () => quayLai(), menu: () => document.body.classList.toggle('mo-menu'),
   nen: () => { const t = document.documentElement.dataset.nen !== 'toi'; document.documentElement.dataset.nen = t ? 'toi' : ''; try { localStorage.nen = t ? 'toi' : ''; } catch {} },
   thoat: async () => { if (THU) return bao('Bản xem thử không cần đăng nhập.'); await sb.auth.signOut({ scope: 'local' }); location.reload(); },
   cc: x => { T.cc = x.id; ve(); },
@@ -1150,7 +1171,7 @@ const A = {
   huyDong: async x => { const q = D.dong_quy.find(y => y.id === x.id); if (await hoi('Hủy khoản đóng', `Hủy khoản ${tien(q.so_tien)} của ${tenTV(q.thanh_vien_id)}? Nhật ký vẫn ghi lại.`, 'Hủy khoản này', 1)) lam(async () => { await api.xoa('dong_quy', q.id); D.dong_quy = D.dong_quy.filter(y => y.id !== q.id); }, 'Đã hủy'); },
   chepNo: () => { const d = D.dot_thu.find(x => x.id === T.dt), a = daDong(d).filter(x => !x.du); if (!a.length) return bao('Mọi người đã đóng đủ.'); chep(`${D.cai_dat[0].ten_clb} nhắc các bạn đóng ${d.ten}: ${tien(d.so_tien)}${d.han_nop ? `, hạn ${ngay(d.han_nop)}` : ''}.\n${d.ghi_chu ? d.ghi_chu + '\n' : ''}\nCác bạn chưa đóng đủ:\n${a.map((x, i) => `${i + 1}. ${x.t.ho_ten}${x.t.chi_hoi ? ` (${x.t.chi_hoi})` : ''}`).join('\n')}\n\nBạn nào đã đóng mà vẫn có tên, nhắn lại giúp BCN nhé.`); },
   chuyenQuy: x => chuyenQuy(x.id), moTB: () => moTB(), guiKQ: async () => { const s = skNay(); if (await hoi('Gửi kết quả vào nhóm', 'Gửi tổng số, có mặt, vắng có phép và không phép của buổi này vào nhóm BCN?', 'Gửi')) lam(() => api.goi('sk_gui_kq', { p_id: s.id }), 'Bot sẽ gửi trong khoảng một phút'); },
-  huyChuyen: async x => { const c = D.chuyen_quy.find(y => y.id === x.id); if (await hoi('Hủy lần chuyển quỹ', `Trả ${tien(c.so_tien)} từ ${tenDot(c.den_dot)} về ${tenDot(c.tu_dot)}? Tổng quỹ không đổi.`, 'Hủy lần chuyển', 1)) lam(async () => { await api.goi('quy_huy_chuyen', { p_id: c.id }); await taiLai('chuyen_quy'); }, 'Đã hủy lần chuyển'); },
+  huyChuyen: async x => { const c = D.chuyen_quy.find(y => y.id === x.id); if (await hoi('Hủy lần chuyển quỹ', `Trả ${c.chi_tiet ? 'người đóng và các khoản thu chi' : tien(c.so_tien)} từ ${tenDot(c.den_dot)} về ${tenDot(c.tu_dot)}? Tổng quỹ không đổi.`, 'Hủy lần chuyển', 1)) lam(async () => { await api.goi('quy_huy_chuyen', { p_id: c.id }); await taiLai('chuyen_quy', 'dong_quy', 'giao_dich'); }, 'Đã hủy lần chuyển'); },
   xepQuy: () => bieu({ ten: 'Xếp vào một quý', lop: 'hep', nut: 'Xếp', dau: `<p style="margin-bottom:14px">Đưa ${soQuy(null).n} khoản chưa xếp vào một quý. Tổng quỹ không đổi. Muốn xếp từng khoản thì bấm Sửa ở khoản đó.</p>`, gt: { den: dotNay() }, truong: [{ k: 'den', n: 'Quý', l: 'chon', ca: 1, ds: xepDot().map(d => [d.id, d.ten]) }], luu: async v => { await api.goi('quy_xep', { p_den: v.den }); await taiLai('giao_dich'); bao('Đã xếp vào ' + tenDot(v.den)); } }),
   themGD: () => suaGD(), suaGD: x => suaGD(D.giao_dich.find(g => g.id === x.id)),
   xoaGD: async x => { const g = D.giao_dich.find(y => y.id === x.id); if (await hoi('Xóa khoản thu chi', `Chuyển "${g.noi_dung}" (${tien(g.so_tien)}) vào thùng rác? Số dư sẽ thay đổi.`, 'Xóa', 1)) lam(() => xoaMem('giao_dich', g.id), 'Đã chuyển vào thùng rác'); },
@@ -1250,7 +1271,7 @@ const vao = async () => {
     toi = r; if (r.doi_mk) return trangDoiMK();
   }
   await taiHet(); if (THU) toi = D.bcn[0];
-  docDuong(); ve();
+  docDuong(); try { ghiVet(sessionStorage.dangO || '', 0); } catch {} ve();
 };
 (async () => {
   try { document.documentElement.dataset.nen = localStorage.nen || ''; } catch {}
