@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 25;
+const BAN = 26;
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -35,6 +35,10 @@ const ngay = s => { if (!s) return ''; if (/^\d{4}-\d\d-\d\d$/.test(s)) return s
 const gio = s => { const d = new Date(s); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const ngayGio = s => s ? `${gio(s)} ${ngay(s)}` : '';
 const choInput = s => { if (!s) return ''; const d = new Date(s); return `${ymd(d)}T${gio(s)}`; };
+// Ô ngày giờ tự vẽ để luôn là 24h: hiện "16/12/2026 19:00", bên trong là 2026-12-16T19:00
+const coChuot = matchMedia('(pointer:fine)'), SAI_GIO = 'nhập theo dạng 16/12/2026 19:00, giờ từ 00 đến 23';
+const hienGio = v => v ? `${v.slice(0, 10).split('-').reverse().join('/')} ${v.slice(11, 16)}` : '';
+const docGio = v => { const m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/.exec(v.trim()); if (!m) return ''; const [, d, t, n, g, p] = m, x = new Date(n, t - 1, d); return +g < 24 && +p < 60 && +n > 1900 && x.getMonth() === t - 1 && x.getDate() === +d ? `${n}-${t}-${d}T${g}:${p}` : ''; };
 const tien = n => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 const pt = (a, b) => b ? Math.round(a / b * 100) : 0;
 const khongDau = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -225,13 +229,14 @@ const oNhap = (f, v = {}) => {
     const ds = f.ds.map(x => Array.isArray(x) ? x : [x, x]); if (g && !ds.some(x => x[0] === g)) ds.push([g, g]);
     o = `<select ${a}>${f.trong !== undefined ? `<option value="">${e(f.trong)}</option>` : ''}${ds.map(([x, y]) => `<option value="${e(x)}" ${x === g ? 'selected' : ''}>${e(y)}</option>`).join('')}</select>`;
   } else if (f.l === 'dai') o = `<textarea ${a}>${e(g)}</textarea>`;
-  else o = `<input type="${f.l || 'text'}" ${a} value="${e(f.l === 'datetime-local' ? choInput(g) : g)}" placeholder="${e(f.goi || '')}">`;
+  else if (f.l === 'datetime-local') o = `<input type="text" data-gio ${a} value="${e(hienGio(choInput(g)))}" placeholder="ngày/tháng/năm giờ:phút" autocomplete="off" maxlength="16" inputmode="${coChuot.matches ? 'numeric' : 'none'}">`;
+  else o = `<input type="${f.l || 'text'}" ${a} value="${e(g)}" placeholder="${e(f.goi || '')}">`;
   return `<label class="${c}">${e(f.n)}${f.bb ? ' *' : ''}${o}${f.gy ? `<small>${e(f.gy)}</small>` : ''}</label>`;
 };
 const docForm = (form, truong) => Object.fromEntries(truong.map(f => {
   const i = form.elements[f.k]; let v = f.l === 'tich' ? i.checked : i.value.trim();
   if (f.l === 'number') v = v === '' ? null : Number(v);
-  if (f.l === 'datetime-local' && v) v = new Date(v).toISOString();
+  if (f.l === 'datetime-local' && v) { v = docGio(v); if (!v) throw new Error(`${f.n}: ${SAI_GIO}`); v = new Date(v).toISOString(); }
   return [f.k, v === '' ? (f.rong ?? null) : v];
 }));
 const bieu = ({ ten, truong, gt, luu, nut = 'Lưu', lop, dau = '' }) => {
@@ -299,16 +304,15 @@ document.addEventListener('mousedown', ev => { const o = ev.target.closest?.('se
 document.addEventListener('keydown', ev => { const o = ev.target; if (o?.tagName !== 'SELECT' || ev.ctrlKey || ev.metaKey) return; if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(ev.key)) { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat) moChon(o); } else if (ev.key.length === 1 && !ev.altKey) { ev.preventDefault(); ev.stopPropagation(); moChon(o, o.options.length > 10 ? ev.key : ''); } }, true);
 addEventListener('scroll', ev => { const h = $('#o-chon'); if (h && !h.contains(ev.target) && Math.abs((h.sel.closest('.thanh-loc label') || h.sel).getBoundingClientRect().top - h.y0) > 8) dongChon(); }, true); addEventListener('resize', () => { if (!$('#o-chon input')) dongChon(); });
 /* Lịch chọn ngày giờ: thay lịch cũ của trình duyệt trên máy tính, điện thoại giữ bộ chọn của máy */
-const coChuot = matchMedia('(pointer:fine)');
-const laNgay = o => o?.tagName === 'INPUT' && (o.type === 'date' || o.type === 'datetime-local') && !o.disabled && !o.readOnly;
+const laNgay = o => o?.tagName === 'INPUT' && (o.type === 'date' || 'gio' in o.dataset) && !o.disabled && !o.readOnly;
 const dongLich = tra => { const h = $('#o-lich'); if (!h) return; const o = h.o; h.remove(); o.classList.remove('dang-mo'); if (tra && o.isConnected) o.focus(); };
 const moLich = (o, vaoLich) => {
   if ($('#o-lich')?.o === o) return vaoLich && $('#o-lich [tabindex="0"]')?.focus(); dongLich(); dongChon();
-  const coGio = o.type === 'datetime-local', h = document.createElement('div'); h.id = 'o-lich'; h.o = o; h.popover = 'manual'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Chọn ngày' + (coGio ? ' giờ' : ''));
-  const doc = () => { const [n, t] = o.value.split('T'); return { n: n || '', t: t?.slice(0, 5) || '' }; };
+  const coGio = 'gio' in o.dataset, lay = () => coGio ? docGio(o.value) : o.value, h = document.createElement('div'); h.id = 'o-lich'; h.o = o; h.popover = 'manual'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Chọn ngày' + (coGio ? ' giờ' : ''));
+  const doc = () => { const [n, t] = lay().split('T'); return { n: n || '', t: t?.slice(0, 5) || '' }; };
   const ra = (a, b) => (a = a.slice(0, 10), (o.min && a < o.min.slice(0, b)) || (o.max && a > o.max.slice(0, b)));
-  const sinh = o.name === 'ngay_sinh' && !doc().n; let kieu = sinh ? 'nam' : 'ngay', tro = doc().n || (sinh ? `${new Date().getFullYear() - 20}-01-01` : nay()), xem = tro.slice(0, 7);
-  const ghi = (n, t) => { o.value = coGio ? `${n}T${t || doc().t || '19:00'}` : n; for (const k of ['input', 'change']) o.dispatchEvent(new Event(k, { bubbles: true })); };
+  const sinh = o.name === 'ngay_sinh' && !doc().n; let kieu = sinh ? 'nam' : 'ngay', tro = doc().n || (sinh ? `${new Date().getFullYear() - 20}-01-01` : o.name === 'ket_thuc' && docGio(o.form?.elements.bat_dau?.value || '').slice(0, 10) || nay()), xem = tro.slice(0, 7);
+  const ghi = (n, t) => { o.value = coGio ? hienGio(`${n}T${t || doc().t || '19:00'}`) : n; o.setCustomValidity(''); for (const k of ['input', 'change']) o.dispatchEvent(new Event(k, { bubbles: true })); };
   const cong = (n, d) => { const [y, m, x] = n.split('-').map(Number); return ymd(new Date(y, m - 1, x + d)); };
   const congT = k => { const [y, m] = xem.split('-').map(Number), d = new Date(y, m - 1 + k, 1); xem = ymd(d).slice(0, 7); tro = `${xem}-${p2(Math.min(+tro.slice(8), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))}`; };
   const ve1 = tieu => {
@@ -324,7 +328,7 @@ const moLich = (o, vaoLich) => {
     const b = ev.target.closest('button'); if (!b) return; const x = b.dataset, f = h.contains(document.activeElement), { n, t } = doc(); ev.preventDefault(); ev.stopPropagation();
     if (x.d) { tro = x.d; xem = tro.slice(0, 7); ghi(x.d); if (!coGio) return dongLich(1); } else if (x.th) { xem = `${xem.slice(0, 4)}-${p2(x.th)}`; congT(0); kieu = 'ngay'; } else if (x.nam) { xem = `${x.nam}-${xem.slice(5)}`; kieu = 'thang'; }
     else if (x.g) ghi(n || tro, `${x.g}:${t.slice(3) || '00'}`); else if (x.p) ghi(n || tro, `${t.slice(0, 2) || '19'}:${x.p}`);
-    else if (x.l === 'ten') kieu = kieu === 'ngay' ? 'thang' : 'nam'; else if (x.l === 'xong') { if (!n) ghi(tro); return dongLich(1); } else if (x.l === 'xoa') { o.value = ''; for (const k of ['input', 'change']) o.dispatchEvent(new Event(k, { bubbles: true })); return dongLich(1); }
+    else if (x.l === 'ten') kieu = kieu === 'ngay' ? 'thang' : 'nam'; else if (x.l === 'xong') { if (!n) ghi(tro); return dongLich(1); } else if (x.l === 'xoa') { o.value = ''; o.setCustomValidity(''); for (const k of ['input', 'change']) o.dispatchEvent(new Event(k, { bubbles: true })); return dongLich(1); }
     else if (x.l === 'nay') { const d = new Date(); if (ra(nay(), 10)) return; tro = nay(); xem = tro.slice(0, 7); kieu = 'ngay'; ghi(tro, `${p2(d.getHours())}:${p2(d.getMinutes())}`); if (!coGio) return dongLich(1); }
     else if (x.l) congT(x.l * (kieu === 'ngay' ? 1 : kieu === 'thang' ? 12 : 144));
     ve1(f && x.d);
@@ -340,9 +344,11 @@ const moLich = (o, vaoLich) => {
   h.style.left = Math.max(8, Math.min(innerWidth - h.offsetWidth - 8, r.left)) + 'px'; h.style.top = Math.max(8, duoi >= H1 ? r.bottom + 6 : r.top - H1 - 6 >= 8 ? r.top - H1 - 6 : innerHeight - H1 - 8) + 'px';
 };
 document.addEventListener('pointerdown', ev => { const h = $('#o-lich'); if (h && !h.contains(ev.target) && ev.target !== h.o) dongLich(); }, true);
-document.addEventListener('click', ev => { if (coChuot.matches && laNgay(ev.target)) { ev.preventDefault(); moLich(ev.target); } }, true);
-document.addEventListener('keydown', ev => { const o = ev.target, h = $('#o-lich'); if (h?.o === o && (ev.key === 'Escape' || ev.key === 'Enter')) { ev.preventDefault(); ev.stopPropagation(); return dongLich(); } if (h?.o === o && ev.key === 'Tab') return dongLich(); if (coChuot.matches && laNgay(o) && (ev.key === ' ' || ev.key === 'F4' || (ev.altKey && ev.key === 'ArrowDown'))) { ev.preventDefault(); ev.stopPropagation(); moLich(o, 1); } }, true);
-document.addEventListener('input', ev => { const h = $('#o-lich'); if (h?.o === ev.target && ev.isTrusted) h.dongBo(); });
+document.addEventListener('click', ev => { if (laNgay(ev.target) && (coChuot.matches || 'gio' in ev.target.dataset)) { ev.preventDefault(); moLich(ev.target); } }, true);
+document.addEventListener('keydown', ev => { const o = ev.target, h = $('#o-lich'); if (h?.o === o && (ev.key === 'Escape' || ev.key === 'Enter')) { ev.preventDefault(); ev.stopPropagation(); return dongLich(); } if (h?.o === o && ev.key === 'Tab') return dongLich(); if (coChuot.matches && laNgay(o) && ((ev.key === ' ' && !('gio' in o.dataset)) || ev.key === 'F4' || (ev.altKey && ev.key === 'ArrowDown'))) { ev.preventDefault(); ev.stopPropagation(); moLich(o, 1); } }, true);
+document.addEventListener('input', ev => { const h = $('#o-lich'), o = ev.target;
+  // Gõ liền số, web tự thêm dấu: 161220261900 thành 16/12/2026 19:00
+  if (ev.isTrusted && o.dataset && 'gio' in o.dataset) { if (o.selectionStart === o.value.length && !ev.inputType?.startsWith('delete')) { const c = o.value.replace(/\D/g, '').slice(0, 12); o.value = [c.slice(0, 2), c.slice(2, 4), c.slice(4, 8)].filter(Boolean).join('/') + (c.length > 8 ? ' ' + c.slice(8, 10) + (c.length > 10 ? ':' + c.slice(10) : '') : ''); } o.setCustomValidity(o.value && !docGio(o.value) ? 'Hãy ' + SAI_GIO : ''); } if (h?.o === ev.target && ev.isTrusted) h.dongBo(); });
 addEventListener('scroll', ev => { const h = $('#o-lich'); if (h && !h.contains(ev.target) && Math.abs(h.o.getBoundingClientRect().top - h.y0) > 8) dongLich(); }, true); addEventListener('resize', () => dongLich());
 const nhom = (a, f) => { const m = new Map(); a.forEach(x => { const k = f(x) || 'Chưa cập nhật'; m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((x, y) => y[1] - x[1]); };
 const CC = { lien_chi_hoi: ['Khoa', t => t.lien_chi_hoi], khoahoc: ['Khóa', khoaHoc], gioi_tinh: ['Giới tính', t => t.gioi_tinh], dan_toc: ['Dân tộc', t => t.dan_toc], ban: ['Ban', t => tenBan(t.ban_id) || 'Chưa vào ban'], trinh_do: ['Trình độ', t => t.trinh_do] };
