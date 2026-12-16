@@ -2,14 +2,15 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>CLB Tiếng Trung ICTU</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#4a0d11">
+<meta name="theme-color" content="#7a1219">
+<meta name="apple-mobile-web-app-title" content="ICC">
 <meta name="description" content="ICC - CLB Tiếng Trung ICTU. Đăng ký tham gia, điểm danh và quản lý câu lạc bộ.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ICC - CLB Tiếng Trung ICTU">
@@ -245,12 +246,13 @@ body.tq::before{background:linear-gradient(102deg,rgba(16,20,62,.58),rgba(16,20,
   .canh-dau{min-height:calc(100vh - 64px);display:grid;grid-template-rows:auto 1fr auto;gap:26px;margin-bottom:22px}.loi-chao{padding:2.5vh 0 0 18px}
   /* Menu thu thành thanh biểu tượng, đưa chuột vào thì mở nhãn */
   .tq .thanh{position:fixed;left:20px;top:50%;transform:translateY(-50%);height:auto;max-height:calc(100vh - 32px);width:66px;border:1px solid var(--vien-k);border-radius:34px;padding:9px;gap:1px;overflow:hidden auto;scrollbar-width:none;box-shadow:var(--bong-k);transition:width .2s ease;z-index:8}
-  .tq .thanh:hover,.tq .thanh:focus-within{width:246px;background:color-mix(in srgb,var(--giay) 90%,transparent);border-radius:30px}.tq .thanh:hover button,.tq .thanh:focus-within button{gap:19px}
+  .tq:not(.thu) .thanh:hover,.tq:not(.thu) .thanh:focus-within{width:246px;background:color-mix(in srgb,var(--giay) 90%,transparent);border-radius:30px}.tq:not(.thu) .thanh:hover button,.tq:not(.thu) .thanh:focus-within button{gap:19px}
   .tq .thanh button{white-space:nowrap;padding:0 13.5px;gap:32px;transition:gap .2s;min-height:42px;border-radius:24px;flex:none}.tq .thanh .hinh{width:19px}
   .tq .thanh button[aria-current]{background:rgba(255,255,255,.96);color:#b5121b;box-shadow:0 3px 12px rgba(18,14,48,.14)}.tq .thanh hr{margin:5px 0;flex:none}
   .tq .thanh .tim{border-color:transparent;background:none;margin:0;color:inherit}.tq .thanh .hieu{padding:0 0 5px;display:flex;align-items:center;gap:13px;text-align:left;white-space:nowrap}.tq .thanh .hieu img{display:none}.tq .thanh .hieu .tron-l{display:block!important;width:46px;height:46px;margin:0;border-radius:50%;flex:none}
-  .tq .thanh .day{margin:0;padding:0}.tq .thanh .toi{padding:4px 6px!important;margin:0}.tq .thanh:hover .toi,.tq .thanh:focus-within .toi{gap:13px}.tq .thanh button i{margin-left:auto}
+  .tq .thanh .day{margin:0;padding:0}.tq .thanh .toi{padding:4px 6px!important;margin:0}.tq:not(.thu) .thanh:hover .toi,.tq:not(.thu) .thanh:focus-within .toi{gap:13px}.tq .thanh button i{margin-left:auto}
   .tq .thanh:not(:hover):not(:focus-within) button{position:relative}.tq .thanh:not(:hover):not(:focus-within) button i{position:absolute;left:25px;top:2px;font-size:11px;padding:0 6px}
+  .tq.thu .thanh button{position:relative}.tq.thu .thanh button i{position:absolute;left:25px;top:2px;font-size:11px;padding:0 6px}
 }
 @media(min-width:821px) and (max-height:790px){.tq .thanh button{min-height:38px}}
 @media(min-width:821px) and (max-height:700px){.tq .thanh button{min-height:35px}.tq .thanh .hieu .tron-l{height:40px;width:46px;object-fit:contain}.tq .thanh .mat{width:32px;height:32px}.tq .thanh{padding:6px 9px}.tq .thanh hr{margin:3px 0}.canh-dau{gap:16px}.the-k{padding:18px 22px}.tim-tv{margin:10px 0 12px}.ba-so{margin:10px 0 12px;padding-top:10px}.loi-chao{padding-top:0}.loi-chao h1{font-size:34px}.loi-chao .tu-nay{display:none}}
@@ -297,6 +299,26 @@ dialog{border-radius:26px;background:color-mix(in srgb,var(--giay) 92%,transpare
   body.tq.con::before{background-image:linear-gradient(180deg,rgba(122,14,22,.8),rgba(122,14,22,.36) 60%),url(canh-ngay-doc.webp)}[data-nen=toi] body.tq.con::before{background-image:linear-gradient(180deg,rgba(44,5,10,.82),rgba(44,5,10,.6)),url(canh-dem-doc.webp)}
   .con main>.tab{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.con main>.tab button{padding:7px 12px;font-size:14px;white-space:nowrap}.con .dau h1{font-size:25px}.tq main .cuon,.tq main .cuon.ds-tv{background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}.tq main tbody tr{background:var(--kinh);border-radius:18px}.tq main .o tbody tr{background:var(--o)}
 }
+
+/* Menu ba chấm */
+.bc{display:inline-flex}.ba-cham{width:36px;height:36px;border:0;border-radius:50%;background:none;display:grid;place-items:center;color:var(--mo)}.ba-cham .hinh{stroke-width:3.4;width:20px;height:20px}.ba-cham:hover,.ba-cham[aria-expanded=true]{background:color-mix(in srgb,var(--son) 13%,transparent);color:var(--son)}
+.ba-cham.to{width:44px;height:44px;background:#fff6ea;color:#321113}.ba-cham.to:hover,.ba-cham.to[aria-expanded=true]{background:#fffaf3;color:#b5121b}
+#menu-bc{position:fixed;z-index:120;min-width:186px;max-width:calc(100vw - 16px);padding:7px;border-radius:20px;background:var(--giay);border:1px solid var(--vien);box-shadow:0 18px 48px rgba(40,6,10,.34)}
+#menu-bc button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:13px;padding:8px 14px;min-height:42px;font-weight:500;color:var(--chu)}#menu-bc button:hover,#menu-bc button:focus-visible{background:var(--lam2);outline:0}#menu-bc .nguy{color:var(--son)}#menu-bc .nguy:not(:first-child){border-top:1px solid var(--vien);border-radius:0 0 13px 13px;margin-top:5px;padding-top:11px}
+.cuoi{flex-wrap:nowrap;flex:none}.dau-v{flex-wrap:nowrap;align-items:flex-start}.dau-v .ba-cham{margin:-6px -6px -6px 0}.con .dau-b h2{color:#ffe9d0;margin:22px 0 10px}
+td:has(>.bc){width:1%;text-align:right;padding-top:6px;padding-bottom:6px}
+/* Bảng dài cuộn trong khung */
+.cuon,dialog,#menu-bc{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--son) 46%,transparent) transparent}
+.lan thead th.k-stt,.lan td.k-stt{text-align:center;width:1%}
+@media(min-width:821px){.tq .cuon.lan{max-height:min(640px,calc(100vh - 130px));overflow:auto;background:var(--giay)}.tq .lan thead th,[data-nen=toi] .tq .lan thead th{position:sticky;top:0;z-index:2;background:var(--giay2)}.tq .lan tbody tr:hover{background:var(--giay2)}}
+/* Cài ứng dụng */
+.ung-dung{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.ung-dung>img{width:64px;height:64px;border-radius:16px;box-shadow:0 4px 14px rgba(60,8,14,.16)}.ung-dung>div{flex:1 1 240px}.ung-dung h2{margin-bottom:4px}
+.buoc{margin:6px 0 16px;padding-left:22px}.buoc li{padding:4px 0}.buoc li::marker{color:var(--son);font-weight:700}.nho-qr svg{width:180px}.nho-qr{margin-bottom:16px}
+@media(max-width:820px){
+  .tq main .cuon.lan.gom{max-height:66vh;overflow:hidden auto;overscroll-behavior:contain;padding-right:4px;margin-right:-4px}.lan td.k-stt{display:none!important}
+  main tbody tr:has(>td>.bc):not(:has(.k-tich)) td.chinh-td{grid-area:1/1/2/3;margin:0}main tbody tr>td:has(>.bc){grid-area:1/3/2/4!important;width:auto;margin:-4px -6px -4px 0!important;padding:0}
+  .con .dau .hang>.bc{flex:none}.ung-dung .nut{width:100%}
+}
 </style>
 </head>
 <body>
@@ -305,6 +327,6 @@ dialog{border-radius:26px;background:color-mix(in srgb,var(--giay) 92%,transpare
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

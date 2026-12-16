@@ -3,8 +3,8 @@
  "short_name": "ICC",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#ffffff",
- "theme_color": "#4a0d11",
+ "background_color": "#fff0dc",
+ "theme_color": "#7a1219",
  "icons": [
   {
    "src": "icon-192.png",
@@ -16,6 +16,42 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any maskable"
+  }
+ ],
+ "id": "./",
+ "scope": "./",
+ "lang": "vi",
+ "description": "Quản lý thành viên, điểm danh và quỹ của CLB Tiếng Trung ICTU",
+ "shortcuts": [
+  {
+   "name": "Điểm danh",
+   "url": "./#su-kien",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Quỹ CLB",
+   "url": "./#quy",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Thành viên",
+   "url": "./#thanh-vien",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
   }
  ]
 }
