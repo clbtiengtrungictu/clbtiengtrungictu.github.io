@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     if (b.viec === 'doi-mat-khau') {
       const moi = String(b.moi ?? '');
       can(moi.length >= 6 && moi.length <= 72 && /\p{Lu}/u.test(moi) && /\p{Ll}/u.test(moi) && /[^\p{L}\p{N}\s]/u.test(moi), 'Mật khẩu mới cần ít nhất 6 ký tự, có chữ in hoa, chữ thường và ký tự đặc biệt.');
-      can(!moi.includes(MAC_DINH) && moi.toLowerCase() !== toi.ten_dang_nhap && moi.toLowerCase() !== toiEmail, 'Mật khẩu này dễ đoán. Chọn mật khẩu khác, không chứa 123456.');
+      can(moi.toLowerCase() !== toi.ten_dang_nhap && moi.toLowerCase() !== toiEmail, 'Mật khẩu không được trùng tên đăng nhập hoặc email.');
       if (toi.doi_mk) can(new Date(toi.mk_tam_den) > new Date(), 'Mật khẩu tạm đã hết hạn. Nhờ Chủ nhiệm đặt lại.', 403);
       else { await kiemThu('mk:' + toi.id); if (!(await dungMK(toiEmail, String(b.cu ?? '')))) { await ghiSai('mk:' + toi.id); throw new Loi('Mật khẩu hiện tại chưa đúng.'); } }
       const { error } = await qt.auth.admin.updateUserById(user!.id, { password: moi }); if (error) throw error;
