@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 28;
+const BAN = 29;
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -130,6 +130,7 @@ const mauApi = {
     if (h === 'thong_tin_cong_khai') return { ...M.cai_dat[0], ban: M.ban };
     if (h === 'duyet_don') { const d = M.don_dang_ky.find(x => x.id === a.p_don); const { id: _, trang_thai, ly_do, created_at, ...o } = d; await mauApi.them('thanh_vien', { ...o, ban_id: a.p_ban, ngay_tham_gia: nay() }); d.trang_thai = 'Đã nhận'; return; }
     if (h === 'nop_don') { await mauApi.them('don_dang_ky', { ...a.p, trang_thai: 'Chờ duyệt' }); return; }
+    if (h === 'thiep_ve_nhom') return 'ok';
     if (h === 'thiep_gui') { let x = M.thiep_sn.find(y => y.thanh_vien_id === a.p_tv && y.nam === a.p_nam), moi = !x?.gui_boi; if (!x) M.thiep_sn.push(x = { id: id(), thanh_vien_id: a.p_tv, nam: a.p_nam }); if (moi) Object.assign(x, { gui_boi: toi.ho_ten, gui_luc: new Date().toISOString() }); return { ...x, moi }; }
     if (h.startsWith('zalo_')) {
       const z = M.zalo ||= { co_bot: false, co_nhom: false, bat: true, bat_don: true, bat_sk: true, bat_tuan: true, bat_hoi: false, thang_nay: 12, gio: 7, mau: 'Chúc mừng sinh nhật {ten}!\n' + SLOGAN, gan_day: [] };
@@ -815,15 +816,18 @@ const thiep = async t => {
 };
 const raTep = (k, loai = 'image/jpeg') => new Promise((ok, hong) => k.toBlob(b => b ? ok(b) : hong(new Error('Chưa tạo được thiệp. Thử lại.')), loai, .9));
 // Vẽ sẵn thiệp 14 ngày tới và cất lên kho, để bot có ảnh gửi lúc sáng sớm khi không ai mở web
+const catThiep = async (x, tep) => {
+  const ten = crypto.randomUUID() + '.jpg', { error } = await sb.storage.from('thiep').upload(ten, tep, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
+  const anh = `${CH.SUPABASE_URL}/storage/v1/object/public/thiep/${ten}`; await api.goi('thiep_luu', { p_tv: x.t.id, p_nam: x.nam, p_anh: anh });
+  const c = D.thiep_sn.find(y => y.thanh_vien_id === x.t.id && y.nam === x.nam); c ? Object.assign(c, { anh, ten: x.t.ho_ten }) : D.thiep_sn.push({ id: ten, thanh_vien_id: x.t.id, nam: x.nam, anh, ten: x.t.ho_ten });
+};
 let dangVeThiep = false;
 const veThiepTruoc = async () => {
   if (THU || !toi || toi.doi_mk || dangVeThiep) return; dangVeThiep = true;
   try {
     for (const x of dsSN(0, 14).filter(x => !(x.th?.anh && x.th.ten === x.t.ho_ten))) {
       const k = await thiep(x.t); if (!k.du) break;
-      const ten = crypto.randomUUID() + '.jpg', { error } = await sb.storage.from('thiep').upload(ten, await raTep(k), { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
-      const anh = `${CH.SUPABASE_URL}/storage/v1/object/public/thiep/${ten}`; await api.goi('thiep_luu', { p_tv: x.t.id, p_nam: x.nam, p_anh: anh });
-      const c = D.thiep_sn.find(y => y.thanh_vien_id === x.t.id && y.nam === x.nam); c ? Object.assign(c, { anh, ten: x.t.ho_ten }) : D.thiep_sn.push({ id: ten, thanh_vien_id: x.t.id, nam: x.nam, anh, ten: x.t.ho_ten });
+      await catThiep(x, await raTep(k));
     }
   } catch (x) { console.warn('Chưa vẽ sẵn được thiệp:', x?.message); } finally { dangVeThiep = false; }
 };
@@ -841,13 +845,18 @@ const moThiep = x => {
   const v = dsSN(+x.n, +x.n).find(y => y.t.id === x.id); if (!v) return; const { t } = v, ten = `thiep-sinh-nhat-${khongDau(t.ho_ten).replace(/\s+/g, '-')}.jpg`; let tep = null, khung = null;
   const chiaDc = coChuot.matches ? false : navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] });
   const d = hop({ ten: 'Thiệp sinh nhật', lop: 'thiep', than: `<div class="khung-thiep"><p class="mo">Đang vẽ thiệp...</p></div><div class="nut-thiep"><h2>${e(t.ho_ten)}</h2><p class="mo">${[t.chi_hoi, ngay(ymd(v.n)).slice(0, 5)].filter(Boolean).map(e).join(', ')}</p><div id="da-chuc">${daChuc(v)}</div>
-    <button class="nut chinh" data-t="gui" disabled>${hinh('di')}${chiaDc ? 'Gửi sang cộng đồng' : 'Chép thiệp để dán vào Zalo'}</button><button class="nut" data-t="loi">Chép lời chúc</button><button class="nut" data-t="tai" disabled>Tải thiệp về</button>
-    <button class="nut" data-t="xong" ${v.th?.gui_boi ? 'hidden' : ''}>${hinh('xong')}Đã gửi</button><p class="mo nho">${chiaDc ? 'Chọn Zalo, chọn cộng đồng CLB rồi gửi. Lời chúc đã được chép sẵn, nhấn giữ ô nhập để dán thêm.' : 'Mở cộng đồng CLB trong Zalo, bấm Ctrl V rồi gửi. Cần chữ thì chép lời chúc rồi dán tiếp.'} Gửi xong bấm Đã gửi để người khác không gửi trùng.</p></div>` });
+    <button class="nut chinh" data-t="nhom" disabled>${hinh('di')}Gửi vào nhóm BCN</button><button class="nut" data-t="gui" disabled>${chiaDc ? 'Gửi sang cộng đồng' : 'Chép thiệp để dán vào Zalo'}</button><button class="nut" data-t="loi">Chép lời chúc</button><button class="nut" data-t="tai" disabled>Tải thiệp về</button>
+    <button class="nut" data-t="xong" ${v.th?.gui_boi ? 'hidden' : ''}>${hinh('xong')}Đã gửi sang cộng đồng</button><p class="mo nho">Bot gửi thiệp kèm lời chúc vào nhóm BCN. Trong Zalo, nhấn giữ thiệp rồi chọn Chuyển tiếp sang cộng đồng CLB. Chuyển xong bấm Đã gửi để người khác không gửi trùng.</p></div>` });
   thiep(t).then(async k => { khung = k; tep = new File([await raTep(k)], ten, { type: 'image/jpeg' }); const o = $('.khung-thiep', d); if (!o) return; o.replaceChildren(k); k.setAttribute('role', 'img'); k.setAttribute('aria-label', 'Thiệp chúc mừng sinh nhật ' + t.ho_ten); d.querySelectorAll('[data-t]:disabled').forEach(b => { b.disabled = false; }); }).catch(y => { const o = $('.khung-thiep', d); if (o) o.innerHTML = `<p class="loi">${e(dichLoi(y))}</p>`; });
   const xong = async () => { const r = await api.goi('thiep_gui', { p_tv: t.id, p_nam: v.nam }); const c = D.thiep_sn.find(y => y.thanh_vien_id === t.id && y.nam === v.nam); c ? Object.assign(c, r) : D.thiep_sn.push(r); bao(r.moi ? 'Đã ghi nhận, cảm ơn bạn' : `${r.gui_boi} đã gửi trước rồi`); if (d.isConnected) d.close(); ve(); };
   d.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-t]'), k = b?.dataset.t; if (!b) return;
     try {
+      if (k === 'nhom') {
+        b.disabled = true; const tv = v.th || D.thiep_sn.find(y => y.thanh_vien_id === t.id && y.nam === v.nam);
+        if (!THU && !(tv?.anh && tv.ten === t.ho_ten)) await catThiep(v, tep);
+        const kq1 = await api.goi('thiep_ve_nhom', { p_tv: t.id, p_nam: v.nam }); b.disabled = false; if (kq1 !== 'ok') throw new Error(kq1); return void bao('Đã gửi thiệp và lời chúc vào nhóm BCN');
+      }
       if (k === 'loi') return void chep(loiChuc(t)); if (k === 'tai') { luuTep(tep, ten); return void bao('Đã tải thiệp về máy'); } if (k === 'xong') { b.disabled = true; return void await xong(); }
       if (chiaDc) { navigator.clipboard?.writeText(loiChuc(t)).catch(() => {}); await navigator.share({ files: [tep], text: loiChuc(t) }); if (!v.th?.gui_boi && await hoi('Đã gửi sang cộng đồng chưa?', `Ghi nhận bạn đã chúc ${t.ho_ten}? Bot sẽ báo trong nhóm Ban Chủ nhiệm.`, 'Đã gửi')) await xong(); }
       else { if (!window.ClipboardItem) throw new Error('Trình duyệt này chưa chép được ảnh. Bấm Tải thiệp về rồi gửi.'); await navigator.clipboard.write([new ClipboardItem({ 'image/png': raTep(khung, 'image/png') })]); bao('Đã chép thiệp. Mở Zalo, bấm Ctrl V rồi gửi.'); }
