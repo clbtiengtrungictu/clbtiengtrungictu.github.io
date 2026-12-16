@@ -1,4 +1,5 @@
--- Chúc mừng sinh nhật tự động vào nhóm Zalo qua Zalo Bot chính thức (bot.zaloplatforms.com)
+-- Bot Zalo của Ban Chủ nhiệm (bot.zaloplatforms.com)
+-- Sinh nhật, đơn đăng ký mới, buổi sinh hoạt, tổng kết thứ Hai, hỏi nhanh trong nhóm.
 -- Mã bot nằm trong bảng riêng, web không đọc ngược ra được. Chạy lại nhiều lần được.
 create extension if not exists http with schema extensions;
 create extension if not exists pg_cron;
@@ -11,137 +12,333 @@ create table if not exists public.zalo (
   mau text not null default E'🎂 生日快乐! Chúc mừng sinh nhật {ten}!\nCLB Tiếng Trung ICTU chúc bạn tuổi mới thật nhiều sức khỏe, học tốt và luôn vui vẻ 🎉\nICC - 共同发展，共创辉煌。'
 );
 insert into public.zalo (id) values (1) on conflict (id) do nothing;
-create table if not exists public.zalo_gui (
-  ngay date primary key, ten text not null, luc timestamptz not null default now(),
-  xong boolean not null default false, lan int not null default 0, loi text
-);
-alter table public.zalo enable row level security;
-alter table public.zalo_gui enable row level security;
-revoke all on public.zalo, public.zalo_gui from public, anon, authenticated;
+alter table public.zalo add column if not exists bat_don boolean not null default true;
+alter table public.zalo add column if not exists bat_sk boolean not null default true;
+alter table public.zalo add column if not exists bat_tuan boolean not null default true;
+alter table public.zalo add column if not exists bat_hoi boolean not null default false;
+alter table public.zalo add column if not exists khoa_hoi text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+alter table public.zalo add column if not exists ma_cho text;
+alter table public.zalo add column if not exists ma_han timestamptz;
+alter table public.zalo add column if not exists web text not null default 'https://clbtiengtrungictu.github.io/';
 
--- Gọi Zalo. Lỗi mạng trả về dạng {ok:false}, không lộ địa chỉ có chứa mã bot
-create or replace function public.zalo_goi(p_token text, p_ham text, p jsonb default '{}') returns jsonb
+-- Hàng đợi tin: mỗi việc một khóa nên không bao giờ gửi trùng; hỏng thì 15 phút sau thử lại, tối đa 4 lần
+create table if not exists public.zalo_tin (
+  id bigint generated always as identity primary key,
+  khoa text not null unique, loai text not null, ten text not null default '',
+  ham text not null default 'sendMessage', noi_dung jsonb not null,
+  tao timestamptz not null default now(), het_han timestamptz not null default now() + interval '12 hours',
+  luc timestamptz, xong boolean not null default false, lan int not null default 0, loi text
+);
+-- Thiệp sinh nhật: web của Ban Chủ nhiệm vẽ trước, và ai đã gửi sang cộng đồng
+create table if not exists public.thiep_sn (
+  thanh_vien_id uuid not null references public.thanh_vien(id) on delete cascade, nam int not null,
+  anh text, ten text, gui_boi text, gui_luc timestamptz, id uuid not null unique default gen_random_uuid(), primary key (thanh_vien_id, nam)
+);
+alter table public.thanh_vien add column if not exists khong_chuc boolean not null default false;
+drop table if exists public.zalo_gui;
+alter table public.zalo enable row level security;
+alter table public.zalo_tin enable row level security;
+alter table public.thiep_sn enable row level security;
+revoke all on public.zalo, public.zalo_tin, public.thiep_sn from public, anon, authenticated;
+grant select on public.thiep_sn to authenticated;
+drop policy if exists xem on public.thiep_sn;
+create policy xem on public.thiep_sn for select to authenticated using ((select public.vai_tro_toi()) is not null);
+
+-- Kho ảnh thiệp: tên tệp ngẫu nhiên, không liệt kê được từ ngoài
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('thiep', 'thiep', true, 1900000, array['image/jpeg'])
+  on conflict (id) do update set public = true, file_size_limit = 1900000, allowed_mime_types = array['image/jpeg'];
+drop policy if exists thiep_them on storage.objects;
+create policy thiep_them on storage.objects for insert to authenticated
+  with check (bucket_id = 'thiep' and name ~ '^[0-9a-f-]{36}\.jpg$' and (select public.vai_tro_toi()) is not null);
+
+-- ---------- Gọi Zalo ----------
+drop function if exists public.zalo_goi(text, text, jsonb);
+create or replace function public.zalo_goi(p_token text, p_ham text, p jsonb default '{}', p_cho int default 6500) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare v text;
 begin
   if p_token !~ '^[0-9]{5,30}:[A-Za-z0-9_-]{10,200}$' then return '{"ok":false,"description":"Mã bot chưa đúng dạng"}'; end if;
-  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '6500');
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', p_cho::text);
   select r.content into v from extensions.http_post('https://bot-api.zaloplatforms.com/bot' || p_token || '/' || p_ham, p::text, 'application/json') r;
   return v::jsonb;
 exception when others then return '{"ok":false,"error_code":0,"description":"Zalo chưa phản hồi"}';
 end $$;
-
 create or replace function public.zalo_loi(r jsonb) returns text language sql immutable set search_path = '' as $$
   select case r ->> 'error_code' when '401' then 'Mã bot sai hoặc đã bị đổi. Kết nối lại bot.'
+    when '410' then 'Không tìm thấy nhóm. Kết nối lại nhóm.'
     when '422' then 'Bot không còn trong nhóm. Thêm bot vào nhóm rồi kết nối lại nhóm.'
+    when '423' then 'Zalo chặn vì nội dung có từ nhạy cảm. Sửa lại lời chúc.'
+    when '424' then 'Zalo không nhận ảnh thiệp.'
     when '429' then 'Bot đã hết lượt gửi của tháng này.'
+    when '503' then 'Zalo đang bảo trì.'
     else 'Zalo báo: ' || left(coalesce(r ->> 'description', 'không rõ lỗi'), 150) end
 $$;
-
 create or replace function public.zalo_la_cn() returns void language plpgsql set search_path = '' as $$
 begin if public.vai_tro_toi() is distinct from 'chu_nhiem' then raise exception 'Chỉ Chủ nhiệm được chỉnh phần này'; end if; end $$;
 create or replace function public.zalo_ghi(p text) returns void language sql security definer set search_path = '' as $$
   insert into public.nhat_ky (email, hanh_dong, bang, doi_tuong) values (lower(auth.jwt() ->> 'email'), 'Sửa', 'cai_dat', p) $$;
 
-create or replace function public.zalo_tt() returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+-- ---------- Soạn chữ ----------
+-- Chữ do người dùng nhập: bỏ ký tự định dạng, xuống dòng và đường dẫn lạ trước khi đưa vào tin
+create or replace function public.zl_sach(t text, n int default 120) returns text language sql immutable set search_path = '' as $$
+  select left(btrim(regexp_replace(regexp_replace(regexp_replace(coalesce(t, ''), '(https?://|www\.)\S*', '', 'gi'), '[*_~`#{}<>\\\[\]]', '', 'g'), '\s+', ' ', 'g')), n) $$;
+create or replace function public.zl_tien(n numeric) returns text language sql immutable set search_path = '' as $$
+  select case when n < 0 then '-' else '' end || replace(to_char(abs(n), 'FM999,999,999,990'), ',', '.') || 'đ' $$;
+create or replace function public.zl_vn(t timestamptz) returns timestamp language sql immutable set search_path = '' as $$ select t at time zone 'Asia/Ho_Chi_Minh' $$;
+create or replace function public.zl_thu(d timestamp) returns text language sql immutable set search_path = '' as $$
+  select (array['Chủ nhật','thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy'])[extract(dow from d)::int + 1] $$;
+create or replace function public.zl_khi(t timestamptz) returns text language sql immutable set search_path = '' as $$
+  select to_char(public.zl_vn(t), 'HH24:MI') || ' ' || public.zl_thu(public.zl_vn(t)) || ', ' || to_char(public.zl_vn(t), 'DD/MM') $$;
+create or replace function public.zl_kd(t text) returns text language sql immutable set search_path = '' as $$
+  select replace(regexp_replace(normalize(lower(coalesce(t, '')), NFD), '[̀-ͯ]', '', 'g'), 'đ', 'd') $$;
+
+-- Người có sinh nhật vào một ngày. Sinh 29/2 thì năm thường tính 28/2
+create or replace function public.zl_ds_sn(d date) returns table (id uuid, ho_ten text, nhan text)
+language sql stable security definer set search_path = '' as $$
+  select m.id, m.ho_ten, public.zl_sach(m.ho_ten, 80) || case when coalesce(m.chi_hoi, '') <> '' then ' (' || public.zl_sach(m.chi_hoi, 40) || ')' else '' end
+  from public.thanh_vien m where m.trang_thai = 'Hoạt động' and m.deleted_at is null and not m.khong_chuc and m.ngay_sinh is not null
+    and (to_char(m.ngay_sinh, 'MMDD') = to_char(d, 'MMDD') or (to_char(m.ngay_sinh, 'MMDD') = '0229' and to_char(d, 'MMDD') = '0228' and to_char(d + 1, 'MMDD') = '0301'))
+  order by m.ho_ten $$;
+
+create or replace function public.zl_quy() returns text language plpgsql stable security definer set search_path = '' as $$
+declare t text; n int; r record;
+begin
+  select public.zl_tien(coalesce((select sum(so_tien) from public.dong_quy), 0) + coalesce((select sum(case loai when 'Thu' then so_tien else -so_tien end) from public.giao_dich where deleted_at is null), 0)) into t;
+  t := '💰 **Quỹ CLB:** còn ' || t; select count(*) into n from public.thanh_vien where trang_thai = 'Hoạt động' and deleted_at is null;
+  for r in select d.ten, d.han_nop, (select count(*) from public.dong_quy q join public.thanh_vien m on m.id = q.thanh_vien_id and m.trang_thai = 'Hoạt động' and m.deleted_at is null where q.dot_thu_id = d.id and (q.hinh_thuc = 'Miễn' or q.so_tien >= d.so_tien)) du
+    from public.dot_thu d where not d.ket_thuc order by d.han_nop nulls last, d.ten limit 4 loop
+    if r.du < n then t := t || E'\n- ' || public.zl_sach(r.ten, 60) || ': ' || r.du || '/' || n || ' người đã đóng, còn ' || (n - r.du) || case when r.han_nop < public.zl_vn(now())::date then ', đã quá hạn ' || to_char(r.han_nop, 'DD/MM') when r.han_nop is not null then ', hạn ' || to_char(r.han_nop, 'DD/MM') else '' end; end if;
+  end loop;
+  return t;
+end $$;
+create or replace function public.zl_lich(p_ngay int default 14) returns text language sql stable security definer set search_path = '' as $$
+  select '📅 **Lịch ' || p_ngay || ' ngày tới:**' || coalesce(E'\n' || string_agg('- ' || public.zl_khi(s.bat_dau) || ': ' || public.zl_sach(s.ten, 80) || case when coalesce(s.dia_diem, '') <> '' then ', ' || public.zl_sach(s.dia_diem, 60) else '' end, E'\n' order by s.bat_dau), ' chưa có buổi nào.')
+  from (select * from public.su_kien where deleted_at is null and coalesce(ket_thuc, bat_dau + interval '2 hours') > now() and bat_dau < now() + make_interval(days => p_ngay) order by bat_dau limit 8) s $$;
+create or replace function public.zl_don() returns text language sql stable security definer set search_path = '' as $$
+  select case when count(*) = 0 then '📥 **Đơn đăng ký:** không có đơn nào chờ duyệt.' else '📥 **Đơn đăng ký:** ' || count(*) || E' đơn chờ duyệt\n' || string_agg(x.d, E'\n' order by x.created_at) filter (where x.n <= 8) || case when count(*) > 8 then E'\n- và ' || (count(*) - 8) || ' đơn nữa' else '' end || E'\nDuyệt: ' || (select web from public.zalo) || '#tuyen' end
+  from (select '- ' || public.zl_sach(ho_ten, 80) || case when coalesce(chi_hoi, '') <> '' then ', ' || public.zl_sach(chi_hoi, 40) else '' end as d, created_at, row_number() over (order by created_at) n from public.don_dang_ky where trang_thai = 'Chờ duyệt') x $$;
+create or replace function public.zl_sn(p_ngay int default 7) returns text language sql stable security definer set search_path = '' as $$
+  select '🎂 **Sinh nhật ' || p_ngay || ' ngày tới:**' || coalesce(E'\n' || string_agg('- ' || to_char(d, 'DD/MM') || ': ' || s.nhan, E'\n' order by d, s.nhan), ' không có ai.')
+  from generate_series(0, p_ngay - 1) g cross join lateral (select public.zl_vn(now())::date + g as d) k cross join lateral public.zl_ds_sn(k.d) s $$;
+create or replace function public.zl_viec() returns text language sql stable security definer set search_path = '' as $$
+  select '📌 **Công việc:**' || coalesce(E'\n' || string_agg(x.d, E'\n' order by x.han), ' không có việc quá hạn hay đến hạn trong 7 ngày tới.')
+  from (select v.han, '- ' || case when v.han < public.zl_vn(now())::date then '{red}Quá hạn{/red} ' else '' end || to_char(v.han, 'DD/MM') || ': ' || public.zl_sach(v.tieu_de, 90) || ', ' || coalesce(public.zl_sach(m.ho_ten, 60), 'chưa giao ai') d
+    from public.cong_viec v left join public.thanh_vien m on m.id = v.phu_trach_id where v.trang_thai <> 'Xong' and v.han < public.zl_vn(now())::date + 7 order by v.han limit 10) x $$;
+-- Vắng liên tiếp: cùng cách tính với trang Chuyên cần
+create or replace function public.zl_vang() returns text language sql stable security definer set search_path = '' as $$
+  with b as (select s.id, s.bat_dau from public.su_kien s where s.deleted_at is null and s.tinh_chuyen_can and s.bat_dau <= now() and exists (select 1 from public.diem_danh d where d.su_kien_id = s.id)),
+  x as (select m.id, m.ho_ten, m.chi_hoi, b.bat_dau, d.trang_thai = 'co_mat' as co from public.thanh_vien m cross join b left join public.diem_danh d on d.su_kien_id = b.id and d.thanh_vien_id = m.id
+    where m.trang_thai = 'Hoạt động' and m.deleted_at is null and d.trang_thai is distinct from 'vang_phep' and (d.id is not null or m.ngay_tham_gia is null or public.zl_vn(b.bat_dau)::date >= m.ngay_tham_gia)),
+  v as (select x.id, x.ho_ten, x.chi_hoi, count(*) n from x where x.bat_dau > coalesce((select max(y.bat_dau) from x y where y.id = x.id and y.co), '-infinity') group by 1, 2, 3 having count(*) >= 3)
+  select '🚶 **Vắng từ 3 buổi liên tiếp:**' || case when count(*) = 0 then ' không có ai.' else ' ' || count(*) || E' người\n' || string_agg('- ' || public.zl_sach(k.ho_ten, 60) || case when coalesce(k.chi_hoi, '') <> '' then ' (' || public.zl_sach(k.chi_hoi, 40) || ')' else '' end || ', ' || k.n || ' buổi', E'\n' order by k.n desc, k.ho_ten) filter (where k.r <= 8) || case when count(*) > 8 then E'\n- và ' || (count(*) - 8) || ' người nữa' else '' end end
+  from (select v.*, row_number() over (order by n desc, ho_ten) r from v) k $$;
+
+-- ---------- Xếp tin vào hàng đợi ----------
+create or replace function public.zl_xep(p_khoa text, p_loai text, p_ten text, p_chu text, p_han interval default '12 hours', p_md boolean default true) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.zalo_tin (khoa, loai, ten, noi_dung, het_han) values (p_khoa, p_loai, left(p_ten, 200), jsonb_strip_nulls(jsonb_build_object('text', left(p_chu, 2000), 'parse_mode', case when p_md then 'markdown' end)), now() + p_han) on conflict (khoa) do nothing $$;
+
+create or replace function public.zl_soan(p_luc timestamptz default now()) returns void
+language plpgsql security definer set search_path = '' as $$
+declare z public.zalo; v timestamp := public.zl_vn(p_luc); d date := v::date; h int := extract(hour from v); s record; n int; t text; ds text; k int; m int; p int; co boolean;
+begin
+  select * into z from public.zalo where id = 1;
+  if z.token is null or z.nhom_id is null or h < 6 or h > 21 then return; end if;
+  -- 1. Sinh nhật: một tin nhắc, rồi mỗi người một thiệp để chuyển tiếp
+  if z.bat and h >= z.gio and not exists (select 1 from public.zalo_tin where khoa = 'sn:' || d) then
+    select count(*), string_agg(nhan, ', ') into n, ds from public.zl_ds_sn(d);
+    if n > 0 then
+      perform public.zl_xep('sn:' || d, 'Sinh nhật', ds, E'{red}{big}**🎂 Hôm nay sinh nhật ' || ds || E'**{/big}{/red}\nNhờ một bạn gửi lời chúc sang cộng đồng CLB:\n- Nhấn giữ tin bên dưới, chọn Chuyển tiếp\n- Hoặc mở ' || z.web || E'#sinh-nhat rồi bấm Gửi sang cộng đồng\nGửi xong bấm Đã gửi trên web để mọi người biết.', '10 hours');
+      for s in select x.*, c.anh from public.zl_ds_sn(d) x left join public.thiep_sn c on c.thanh_vien_id = x.id and c.nam = extract(year from d) and c.ten = x.ho_ten loop
+        t := left(replace(z.mau, '{ten}', s.nhan), 2000);
+        insert into public.zalo_tin (khoa, loai, ten, ham, noi_dung, het_han) values ('sn:' || d || ':' || s.id, 'Thiệp sinh nhật', s.nhan,
+          case when s.anh is null then 'sendMessage' else 'sendPhoto' end, case when s.anh is null then jsonb_build_object('text', t) else jsonb_build_object('photo', s.anh, 'caption', t) end, now() + interval '10 hours') on conflict (khoa) do nothing;
+      end loop;
+    end if;
+  end if;
+  -- 2. Đơn mới: gộp các đơn chưa báo thành một tin
+  if z.bat_don and h >= 7 then
+    select count(*), string_agg(case when x.r <= 8 then x.d end, E'\n' order by x.r), max(x.r) into n, ds, k from (
+      select '- **' || public.zl_sach(o.ho_ten, 80) || '**' || case when coalesce(o.chi_hoi, '') <> '' then ', ' || public.zl_sach(o.chi_hoi, 40) else '' end || case when coalesce(o.trinh_do, '') <> '' then ', ' || public.zl_sach(o.trinh_do, 30) else '' end || case when b.ten is not null then ', muốn vào ' || public.zl_sach(b.ten, 40) else '' end d,
+        row_number() over (order by o.created_at) r from public.don_dang_ky o left join public.ban b on b.id = o.ban_id where o.trang_thai = 'Chờ duyệt' and not o.da_bao) x;
+    if n > 0 then
+      perform public.zl_xep('don:' || extract(epoch from clock_timestamp()), 'Đơn mới', n || ' đơn', '📥 **Có ' || n || E' đơn đăng ký mới**\n' || ds || case when n > 8 then E'\n- và ' || (n - 8) || ' đơn nữa' else '' end || E'\nDuyệt tại ' || z.web || '#tuyen');
+      update public.don_dang_ky set da_bao = true where trang_thai = 'Chờ duyệt' and not da_bao;
+    end if;
+  end if;
+  -- 3. Buổi sinh hoạt: nhắc trước một ngày kèm tin soạn sẵn, sau buổi báo điểm danh
+  if z.bat_sk and h >= 8 then
+    for s in select * from public.su_kien where deleted_at is null and bat_dau > p_luc + interval '1 hour' and (public.zl_vn(bat_dau)::date = d + 1 or (public.zl_vn(bat_dau)::date = d and created_at > p_luc - interval '20 hours')) loop
+      t := 'sk:' || s.id || ':' || extract(epoch from s.bat_dau);
+      perform public.zl_xep(t, 'Nhắc buổi', s.ten, '📅 **Nhắc lịch:** ' || public.zl_sach(s.ten, 100) || ', ' || public.zl_khi(s.bat_dau) || E'.\nNhấn giữ tin bên dưới, chọn Chuyển tiếp để báo cộng đồng CLB.', s.bat_dau - p_luc);
+      perform public.zl_xep(t || ':gui', 'Tin báo cộng đồng', s.ten, E'{red}{big}**📣 THÔNG BÁO CLB TIẾNG TRUNG**{/big}{/red}\n**' || public.zl_sach(s.ten, 120) || E'**\n🕖 ' || public.zl_khi(s.bat_dau) || case when coalesce(s.dia_diem, '') <> '' then E'\n📍 ' || public.zl_sach(s.dia_diem, 120) else '' end || case when coalesce(s.mo_ta, '') <> '' then E'\n📝 ' || public.zl_sach(s.mo_ta, 600) else '' end || E'\nMọi người nhớ tham gia đúng giờ nhé!\nICC - 共同发展，共创辉煌。', s.bat_dau - p_luc);
+    end loop;
+    for s in select *, coalesce(ket_thuc, bat_dau + interval '2 hours') het from public.su_kien where deleted_at is null and coalesce(ket_thuc, bat_dau + interval '2 hours') between p_luc - interval '16 hours' and p_luc - interval '30 minutes' loop
+      select count(*) filter (where trang_thai = 'co_mat'), count(*) filter (where trang_thai = 'vang_phep'), count(*) filter (where trang_thai = 'vang') into k, m, p from public.diem_danh where su_kien_id = s.id;
+      select count(*) into n from public.thanh_vien t1 where t1.trang_thai = 'Hoạt động' and t1.deleted_at is null and not exists (select 1 from public.diem_danh x where x.su_kien_id = s.id and x.thanh_vien_id = t1.id);
+      perform public.zl_xep('skx:' || s.id, 'Kết quả buổi', s.ten, '✅ **' || public.zl_sach(s.ten, 100) || E'**\n' || case when k + m + p = 0 then 'Buổi này chưa điểm danh ai.' else '- Có mặt: **' || k || E'**\n- Vắng có phép: ' || m || E'\n- Vắng không phép: ' || p || case when n > 0 then E'\n- Chưa điểm danh: ' || n else '' end end || E'\nXem tại ' || z.web || '#su-kien/' || s.id);
+    end loop;
+  end if;
+  -- 4. Tổng kết sáng thứ Hai
+  if z.bat_tuan and extract(dow from d) = 1 and h >= 8 and h < 12 and not exists (select 1 from public.zalo_tin where khoa = 'tuan:' || d) then
+    perform public.zl_xep('tuan:' || d, 'Tổng kết tuần', to_char(d, 'DD/MM'), E'{big}**🗓 Tổng kết đầu tuần ' || to_char(d, 'DD/MM') || E'**{/big}\n' || public.zl_quy() || E'\n\n' || public.zl_lich(7) || E'\n\n' || public.zl_viec() || E'\n\n' || public.zl_don() || E'\n\n' || public.zl_sn(7) || E'\n\n' || public.zl_vang());
+  end if;
+end $$;
+
+alter table public.don_dang_ky add column if not exists da_bao boolean not null default false;
+
+-- Gửi các tin đang chờ, đúng thứ tự
+create or replace function public.zl_gui() returns int language plpgsql security definer set search_path = '' as $$
+declare z public.zalo; x public.zalo_tin; r jsonb; tot boolean; n int := 0;
+begin
+  select * into z from public.zalo where id = 1;
+  if z.token is null or z.nhom_id is null then return 0; end if;
+  for x in select * from public.zalo_tin where not xong and lan < 4 and het_han > now() and (luc is null or luc < now() - interval '15 minutes') order by id limit 6 for update skip locked loop
+    r := public.zalo_goi(z.token, x.ham, x.noi_dung || jsonb_build_object('chat_id', z.nhom_id), 12000);
+    -- Ảnh thiệp hỏng thì gửi chữ để lời chúc vẫn tới
+    if x.ham = 'sendPhoto' and r ->> 'error_code' in ('400', '424') then
+      r := public.zalo_goi(z.token, 'sendMessage', jsonb_build_object('chat_id', z.nhom_id, 'text', x.noi_dung ->> 'caption'), 12000);
+    end if;
+    tot := coalesce((r ->> 'ok')::boolean, false); if tot then n := n + 1; end if;
+    update public.zalo_tin set xong = tot, lan = lan + 1, luc = clock_timestamp(), loi = case when tot then null else public.zalo_loi(r) end where id = x.id;
+    if r ->> 'error_code' in ('401', '429') then exit; end if;
+  end loop;
+  return n;
+end $$;
+create or replace function public.zl_nhip() returns int language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.zl_soan(now());
+  if extract(hour from now()) = 18 and extract(minute from now()) = 0 then
+    delete from public.zalo_tin where tao < now() - interval '90 days'; delete from cron.job_run_details where end_time < now() - interval '2 days';
+  end if;
+  return public.zl_gui();
+end $$;
+
+-- ---------- Hỏi nhanh: Zalo gọi vào đây khi có người nhắc tên bot ----------
+create or replace function public.zl_dap(p text) returns text language plpgsql stable security definer set search_path = '' as $$
+declare q text := public.zl_kd(p);
+begin
+  return case when q ~ '\m(quy|dong quy|thu quy|tien)\M' then public.zl_quy() when q ~ '\m(sinh nhat|sn)\M' then public.zl_sn(14)
+    when q ~ '\m(lich|su kien|buoi|sinh hoat)\M' then public.zl_lich(14) when q ~ '\m(don|dang ky)\M' then public.zl_don()
+    when q ~ '\m(viec|cong viec|han)\M' then public.zl_viec() when q ~ '\m(vang|chuyen can)\M' then public.zl_vang()
+    else E'Em là bot tự động của CLB. Nhắc tên em kèm một trong các từ sau:\n- **quỹ**: số dư và số người chưa đóng\n- **lịch**: các buổi 14 ngày tới\n- **đơn**: đơn đăng ký chờ duyệt\n- **việc**: việc quá hạn và sắp đến hạn\n- **sinh nhật**: 14 ngày tới\n- **vắng**: người vắng từ 3 buổi liên tiếp' end;
+end $$;
+create or replace function public.zalo_nhan(json) returns json language plpgsql security definer set search_path = '' as $$
+declare z public.zalo; m jsonb := $1::jsonb -> 'message'; t text; r jsonb;
+begin
+  select * into z from public.zalo where id = 1;
+  if coalesce(current_setting('request.headers', true), '') = '' or (current_setting('request.headers', true)::jsonb ->> 'x-bot-api-secret-token') is distinct from z.khoa_hoi then
+    perform set_config('response.status', '403', true); return '{"ok":false}';
+  end if;
+  if m is null or coalesce((m #>> '{from,is_bot}')::boolean, false) then return '{"ok":true}'; end if;
+  t := left(coalesce(m ->> 'text', m ->> 'caption', ''), 500);
+  -- Đang chờ chọn nhóm: tin có đúng mã 6 số trong vòng 5 phút
+  if z.ma_cho is not null and z.ma_han > now() and position(z.ma_cho in t) > 0 and m #>> '{chat,chat_type}' = 'GROUP' then
+    update public.zalo set nhom_id = m #>> '{chat,id}', nhom_ten = left('Nhóm do ' || coalesce(m #>> '{from,display_name}', 'một bạn') || ' kết nối', 100), ma_cho = null where id = 1;
+    perform public.zalo_goi(z.token, 'sendMessage', jsonb_build_object('chat_id', m #>> '{chat,id}', 'text', 'Đã kết nối nhóm này với web CLB.'), 2200);
+    return '{"ok":true}';
+  end if;
+  -- Chỉ trả lời trong nhóm Ban Chủ nhiệm, tối đa 30 câu mỗi giờ, mỗi tin một lần
+  if not z.bat_hoi or z.nhom_id is null or m #>> '{chat,id}' is distinct from z.nhom_id or (select count(*) from public.zalo_tin where loai = 'Hỏi đáp' and tao > now() - interval '1 hour') >= 30 then return '{"ok":true}'; end if;
+  t := replace(t, coalesce(z.ten_bot, ''), ' ');
+  insert into public.zalo_tin (khoa, loai, ten, noi_dung, lan, luc, het_han) values ('hoi:' || left(m ->> 'message_id', 80), 'Hỏi đáp', public.zl_sach(t, 60), '{}', 4, now(), now()) on conflict (khoa) do nothing;
+  if not found then return '{"ok":true}'; end if;
+  r := public.zalo_goi(z.token, 'sendMessage', jsonb_build_object('chat_id', z.nhom_id, 'text', left(public.zl_dap(t), 2000), 'parse_mode', 'markdown'), 2200);
+  update public.zalo_tin set xong = coalesce((r ->> 'ok')::boolean, false), loi = case when coalesce((r ->> 'ok')::boolean, false) then null else public.zalo_loi(r) end where khoa = 'hoi:' || left(m ->> 'message_id', 80);
+  return '{"ok":true}';
+end $$;
+
+-- ---------- Hàm cho web ----------
+create or replace function public.zalo_tt() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if public.vai_tro_toi() is null then raise exception 'Không có quyền'; end if;
   return (select jsonb_build_object('co_bot', z.token is not null, 'ten_bot', z.ten_bot, 'co_nhom', z.nhom_id is not null, 'nhom_ten', z.nhom_ten,
-    'bat', z.bat, 'gio', z.gio, 'mau', z.mau,
-    'gan_day', coalesce((select jsonb_agg(to_jsonb(g) order by g.ngay desc) from (select * from public.zalo_gui order by ngay desc limit 5) g), '[]'))
+    'bat', z.bat, 'bat_don', z.bat_don, 'bat_sk', z.bat_sk, 'bat_tuan', z.bat_tuan, 'bat_hoi', z.bat_hoi, 'gio', z.gio, 'mau', z.mau, 'dang_cho', z.ma_cho is not null and z.ma_han > now(),
+    'thang_nay', (select count(*) from public.zalo_tin where xong and luc >= (date_trunc('month', public.zl_vn(now())) at time zone 'Asia/Ho_Chi_Minh')),
+    'gan_day', coalesce((select jsonb_agg(jsonb_build_object('loai', g.loai, 'ten', g.ten, 'luc', coalesce(g.luc, g.tao), 'xong', g.xong, 'loi', g.loi) order by g.id desc) from (select * from public.zalo_tin where loai <> 'Hỏi đáp' order by id desc limit 6) g), '[]'))
     from public.zalo z where z.id = 1);
 end $$;
-
-create or replace function public.zalo_luu_bot(p_token text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
+create or replace function public.zalo_luu_bot(p_token text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare r jsonb; t text := btrim(coalesce(p_token, ''));
 begin
   perform public.zalo_la_cn();
   r := public.zalo_goi(t, 'getMe');
   if not coalesce((r ->> 'ok')::boolean, false) then raise exception '%', public.zalo_loi(r); end if;
-  update public.zalo set token = t, ten_bot = left(coalesce(r #>> '{result,display_name}', r #>> '{result,account_name}', r #>> '{result,name}', 'Bot Zalo'), 80), nhom_id = null, nhom_ten = null, bat = false where id = 1;
+  update public.zalo set token = t, ten_bot = left(coalesce(r #>> '{result,display_name}', r #>> '{result,account_name}', 'Bot Zalo'), 80), nhom_id = null, nhom_ten = null, bat_hoi = false where id = 1;
   perform public.zalo_ghi('Kết nối bot Zalo');
-  return public.zalo_tt() || jsonb_build_object('vao_nhom', r #> '{result,can_join_groups}');
+  return public.zalo_tt();
 end $$;
-
--- Tìm nhóm: người trong nhóm nhắc tên bot kèm mã xác nhận đang hiện trên web
-create or replace function public.zalo_tim_nhom(p_ma text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare r jsonb; m jsonb; t text;
+-- Bật nhận tin: đăng ký địa chỉ để Zalo gọi vào zalo_nhan, có khóa riêng ở tiêu đề
+create or replace function public.zalo_nghe(p_goc text, p_khoa text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare z public.zalo; r jsonb;
+begin
+  perform public.zalo_la_cn();
+  if p_goc !~ '^https://[a-z0-9]{20}\.supabase\.co$' or p_khoa !~ '^sb_publishable_[A-Za-z0-9_-]{10,100}$' then raise exception 'Địa chỉ chưa hợp lệ'; end if;
+  select * into z from public.zalo where id = 1; if z.token is null then raise exception 'Chưa kết nối bot'; end if;
+  r := public.zalo_goi(z.token, 'setWebhook', jsonb_build_object('url', p_goc || '/rest/v1/rpc/zalo_nhan?apikey=' || p_khoa, 'secret_token', z.khoa_hoi));
+  if not coalesce((r ->> 'ok')::boolean, false) then raise exception '%', public.zalo_loi(r); end if;
+  update public.zalo set bat_hoi = true where id = 1;
+  return public.zalo_tt() || jsonb_build_object('kiem', r #> '{result,verification}');
+end $$;
+create or replace function public.zalo_tim_nhom(p_ma text) returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   perform public.zalo_la_cn();
   if coalesce(p_ma, '') !~ '^[0-9]{6}$' then raise exception 'Mã xác nhận chưa đúng'; end if;
-  select token into t from public.zalo where id = 1;
-  if t is null then raise exception 'Chưa kết nối bot'; end if;
-  r := public.zalo_goi(t, 'getUpdates', '{"timeout":"4"}');
-  for m in select x.v -> 'message' from jsonb_array_elements(case jsonb_typeof(r -> 'result') when 'array' then r -> 'result' when 'object' then jsonb_build_array(r -> 'result') else '[]' end) x(v) loop
-    if position(p_ma in coalesce(m ->> 'text', '')) > 0 then
-      if m #>> '{chat,chat_type}' = 'PRIVATE' then return '{"rieng":true}'; end if;
-      update public.zalo set nhom_id = m #>> '{chat,id}', nhom_ten = left(coalesce(m #>> '{chat,name}', m #>> '{chat,title}', 'Nhóm do ' || coalesce(m #>> '{from,display_name}', m #>> '{from,name}') || ' kết nối', 'Nhóm Zalo'), 100) where id = 1;
-      perform public.zalo_ghi('Kết nối nhóm Zalo');
-      return public.zalo_tt();
-    end if;
-  end loop;
-  -- Hết giờ chờ mà chưa có tin là bình thường; mã bot sai thì báo ngay
-  if r ->> 'error_code' = '401' then raise exception '%', public.zalo_loi(r); end if;
-  return '{}';
-end $$;
-
-create or replace function public.zalo_luu(p_bat boolean, p_gio int, p_mau text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-begin
-  perform public.zalo_la_cn();
-  if p_gio not between 6 and 21 then raise exception 'Giờ gửi từ 6 đến 21'; end if;
-  if length(btrim(coalesce(p_mau, ''))) not between 10 and 1000 or position('{ten}' in p_mau) = 0 then raise exception 'Lời chúc dài 10 đến 1000 ký tự và phải có {ten}'; end if;
-  if p_bat and exists (select 1 from public.zalo where id = 1 and nhom_id is null) then raise exception 'Kết nối bot và nhóm trước khi bật'; end if;
-  update public.zalo set bat = p_bat, gio = p_gio, mau = btrim(p_mau) where id = 1;
-  perform public.zalo_ghi(case when p_bat then 'Bật chúc sinh nhật Zalo' else 'Tắt chúc sinh nhật Zalo' end);
+  update public.zalo set ma_cho = p_ma, ma_han = now() + interval '5 minutes' where id = 1;
   return public.zalo_tt();
 end $$;
-
-create or replace function public.zalo_thu() returns text
-language plpgsql security definer set search_path = '' as $$
+drop function if exists public.zalo_luu(boolean, int, text);
+create or replace function public.zalo_luu(p jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.zalo_la_cn();
+  if p ? 'gio' and (p ->> 'gio')::int not between 6 and 21 then raise exception 'Giờ gửi từ 6 đến 21'; end if;
+  if p ? 'mau' and (length(btrim(p ->> 'mau')) not between 10 and 1000 or position('{ten}' in p ->> 'mau') = 0) then raise exception 'Lời chúc dài 10 đến 1000 ký tự và phải có {ten}'; end if;
+  update public.zalo set bat = coalesce((p ->> 'bat')::boolean, bat), bat_don = coalesce((p ->> 'bat_don')::boolean, bat_don), bat_sk = coalesce((p ->> 'bat_sk')::boolean, bat_sk),
+    bat_tuan = coalesce((p ->> 'bat_tuan')::boolean, bat_tuan), bat_hoi = coalesce((p ->> 'bat_hoi')::boolean, bat_hoi), gio = coalesce((p ->> 'gio')::int, gio), mau = coalesce(btrim(p ->> 'mau'), mau) where id = 1;
+  perform public.zalo_ghi('Cài đặt bot Zalo');
+  return public.zalo_tt();
+end $$;
+create or replace function public.zalo_thu() returns text language plpgsql security definer set search_path = '' as $$
 declare z public.zalo; r jsonb;
 begin
   perform public.zalo_la_cn();
   select * into z from public.zalo where id = 1;
   if z.token is null or z.nhom_id is null then raise exception 'Chưa kết nối bot và nhóm'; end if;
-  r := public.zalo_goi(z.token, 'sendMessage', jsonb_build_object('chat_id', z.nhom_id, 'text', E'[Tin thử]\n' || replace(z.mau, '{ten}', 'Nguyễn Văn A (lớp mẫu)')));
+  r := public.zalo_goi(z.token, 'sendMessage', jsonb_build_object('chat_id', z.nhom_id, 'text', E'**[Tin thử]** Bot đang hoạt động.\n\n' || public.zl_lich(14) || E'\n\n' || public.zl_sn(7), 'parse_mode', 'markdown'));
   if not coalesce((r ->> 'ok')::boolean, false) then raise exception '%', public.zalo_loi(r); end if;
   return 'ok';
 end $$;
-
--- Bộ hẹn giờ gọi mỗi giờ; mỗi ngày gửi đúng một tin, hỏng thì giờ sau thử lại, tối đa 3 lần
-create or replace function public.gui_sinh_nhat(p_luc timestamptz default now()) returns text
-language plpgsql security definer set search_path = '' as $$
-declare z public.zalo; r jsonb; v timestamp := p_luc at time zone 'Asia/Ho_Chi_Minh'; d date := v::date; ds text[]; t text; g public.zalo_gui; tot boolean;
+create or replace function public.thiep_luu(p_tv uuid, p_nam int, p_anh text) returns void language plpgsql security definer set search_path = '' as $$
 begin
-  select * into z from public.zalo where id = 1 for update;
-  if not z.bat or z.token is null or z.nhom_id is null then return 'tắt'; end if;
-  if extract(hour from v) < z.gio or extract(hour from v) > 22 then return 'chưa đến giờ'; end if;
-  select * into g from public.zalo_gui where ngay = d;
-  if g.xong or g.lan >= 3 then return 'đã xử lý'; end if;
-  -- Sinh 29/2 thì năm thường chúc vào 28/2
-  select array_agg(m.ho_ten || case when coalesce(m.chi_hoi, '') <> '' then ' (' || m.chi_hoi || ')' else '' end order by m.ho_ten) into ds
-    from public.thanh_vien m where m.trang_thai = 'Hoạt động' and m.deleted_at is null and m.ngay_sinh is not null
-      and (to_char(m.ngay_sinh, 'MMDD') = to_char(d, 'MMDD') or (to_char(m.ngay_sinh, 'MMDD') = '0229' and to_char(d, 'MMDD') = '0228' and to_char(d + 1, 'MMDD') = '0301'));
-  if ds is null then return 'không có ai'; end if;
-  t := case when cardinality(ds) = 1 then ds[1] else array_to_string(ds[1:cardinality(ds) - 1], ', ') || ' và ' || ds[cardinality(ds)] end;
-  r := public.zalo_goi(z.token, 'sendMessage', jsonb_build_object('chat_id', z.nhom_id, 'text', left(replace(z.mau, '{ten}', t), 2000)));
-  tot := coalesce((r ->> 'ok')::boolean, false);
-  insert into public.zalo_gui (ngay, ten, xong, lan, loi) values (d, t, tot, 1, case when tot then null else public.zalo_loi(r) end)
-    on conflict (ngay) do update set ten = excluded.ten, luc = now(), xong = excluded.xong, lan = public.zalo_gui.lan + 1, loi = excluded.loi;
-  return case when tot then 'đã gửi' else 'lỗi' end;
+  if public.vai_tro_toi() is null then raise exception 'Không có quyền'; end if;
+  if p_anh !~ '^https://[a-z0-9]{20}\.supabase\.co/storage/v1/object/public/thiep/[0-9a-f-]{36}\.jpg$' or p_nam not between 2026 and 2100 then raise exception 'Ảnh chưa hợp lệ'; end if;
+  insert into public.thiep_sn (thanh_vien_id, nam, anh, ten) select m.id, p_nam, p_anh, m.ho_ten from public.thanh_vien m where m.id = p_tv
+    on conflict (thanh_vien_id, nam) do update set anh = excluded.anh, ten = excluded.ten;
+end $$;
+-- Ai bấm trước thì ghi tên người đó; bot báo lại trong nhóm
+create or replace function public.thiep_gui(p_tv uuid, p_nam int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r public.thiep_sn; ai text; t text; moi boolean;
+begin
+  if public.vai_tro_toi() is null then raise exception 'Không có quyền'; end if;
+  if p_nam not between 2026 and 2100 then raise exception 'Năm chưa đúng'; end if;
+  select ho_ten into ai from public.bcn where uid = auth.uid(); select ho_ten into t from public.thanh_vien where id = p_tv; if t is null then raise exception 'Không tìm thấy thành viên'; end if;
+  insert into public.thiep_sn (thanh_vien_id, nam) values (p_tv, p_nam) on conflict do nothing;
+  update public.thiep_sn set gui_boi = ai, gui_luc = now() where thanh_vien_id = p_tv and nam = p_nam and gui_boi is null; moi := found;
+  select * into r from public.thiep_sn where thanh_vien_id = p_tv and nam = p_nam;
+  if moi and (select bat and nhom_id is not null from public.zalo where id = 1) then perform public.zl_xep('dg:' || p_tv || ':' || p_nam, 'Đã chúc', t, '✅ ' || public.zl_sach(ai, 60) || ' đã gửi lời chúc sinh nhật ' || public.zl_sach(t, 80) || ' sang cộng đồng CLB.', '2 hours'); end if;
+  return to_jsonb(r) || jsonb_build_object('moi', moi);
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['zalo_goi(text,text,jsonb)','zalo_loi(jsonb)','zalo_la_cn()','zalo_ghi(text)','zalo_tt()','zalo_luu_bot(text)','zalo_tim_nhom(text)','zalo_luu(boolean,int,text)','zalo_thu()','gui_sinh_nhat(timestamptz)'] loop
-    execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
+  for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'zl\_%' or p.proname like 'zalo\_%' or p.proname like 'thiep\_%' or p.proname = 'gui_sinh_nhat') loop
+    execute 'revoke all on function ' || f || ' from public, anon, authenticated';
   end loop;
-  foreach f in array array['zalo_tt()','zalo_luu_bot(text)','zalo_tim_nhom(text)','zalo_luu(boolean,int,text)','zalo_thu()'] loop
+  foreach f in array array['zalo_tt()','zalo_luu_bot(text)','zalo_nghe(text,text)','zalo_tim_nhom(text)','zalo_luu(jsonb)','zalo_thu()','thiep_luu(uuid,int,text)','thiep_gui(uuid,int)'] loop
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
+  grant execute on function public.zalo_nhan(json) to anon;
 end $$;
-select cron.schedule('sinh-nhat-zalo', '2 * * * *', 'select public.gui_sinh_nhat()');
+drop function if exists public.gui_sinh_nhat(timestamptz);
+do $$ begin perform cron.unschedule(jobid) from cron.job where jobname in ('sinh-nhat-zalo', 'zalo-nhip'); end $$;
+select cron.schedule('zalo-nhip', '* * * * *', 'select public.zl_nhip()');
 notify pgrst, 'reload schema';
