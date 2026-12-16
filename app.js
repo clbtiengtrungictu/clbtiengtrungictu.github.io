@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 29;
+const BAN = 30;
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -130,10 +130,11 @@ const mauApi = {
     if (h === 'thong_tin_cong_khai') return { ...M.cai_dat[0], ban: M.ban };
     if (h === 'duyet_don') { const d = M.don_dang_ky.find(x => x.id === a.p_don); const { id: _, trang_thai, ly_do, created_at, ...o } = d; await mauApi.them('thanh_vien', { ...o, ban_id: a.p_ban, ngay_tham_gia: nay() }); d.trang_thai = 'Đã nhận'; return; }
     if (h === 'nop_don') { await mauApi.them('don_dang_ky', { ...a.p, trang_thai: 'Chờ duyệt' }); return; }
-    if (h === 'thiep_ve_nhom') return 'ok';
+    if (h === 'thiep_ve_nhom' || h === 'zalo_tin_lai') return 'ok';
+    if (h === 'zalo_tin_huy') { const g = M.zalo.gan_day.find(y => y.id === a.p_id), c = M.thiep_sn.find(y => y.thanh_vien_id === g.tv); M.zalo.gan_day = M.zalo.gan_day.filter(y => y !== g); if (g.tv) { if (c) Object.assign(c, { gui_boi: null, gui_luc: null, cho_gui: true }); else M.thiep_sn.push({ id: id(), thanh_vien_id: g.tv, nam: g.nam, cho_gui: true }); } return { tv: g.tv, nam: g.nam }; }
     if (h === 'thiep_gui') { let x = M.thiep_sn.find(y => y.thanh_vien_id === a.p_tv && y.nam === a.p_nam), moi = !x?.gui_boi; if (!x) M.thiep_sn.push(x = { id: id(), thanh_vien_id: a.p_tv, nam: a.p_nam }); if (moi) Object.assign(x, { gui_boi: toi.ho_ten, gui_luc: new Date().toISOString() }); return { ...x, moi }; }
     if (h.startsWith('zalo_')) {
-      const z = M.zalo ||= { co_bot: false, co_nhom: false, bat: true, bat_don: true, bat_sk: true, bat_tuan: true, bat_hoi: false, thang_nay: 12, gio: 7, mau: 'Chúc mừng sinh nhật {ten}!\n' + SLOGAN, gan_day: [] };
+      const z = M.zalo ||= { co_bot: false, co_nhom: false, bat: true, bat_don: true, bat_sk: true, bat_tuan: true, bat_hoi: false, thang_nay: 12, gio: 7,  mau: 'Chúc mừng sinh nhật {ten}!\n' + SLOGAN, gan_day: [] };
       if (h === 'zalo_luu_bot') Object.assign(z, { co_bot: true, ten_bot: 'Bot xem thử', co_nhom: false }); if (h === 'zalo_nghe') z.bat_hoi = true; if (h === 'zalo_tim_nhom') Object.assign(z, { co_nhom: true, nhom_ten: 'Nhóm xem thử' });
       if (h === 'zalo_luu') Object.assign(z, a.p); return { ...z };
     }
@@ -776,7 +777,7 @@ const theZL = () => {
   return `<div class="hang gian"><h2>Bot Zalo</h2>${tt}</div><div class="zl-c"><div><p class="mo">${e(z.ten_bot)}, ${e(z.nhom_ten)}. Tháng này đã gửi ${z.thang_nay} tin, gói miễn phí được 3.000.</p>
   <div class="cong-tac">${VIEC_BOT.map(([k, n, m]) => `<label><span><b>${n}</b><small>${m}</small></span><input type="checkbox" role="switch" data-c="zlBat" data-k="${k}" ${z[k] ? 'checked' : ''} ${cn ? '' : 'disabled'}></label>`).join('')}</div>
   ${cn ? `<div class="hang"><button class="nut chinh" data-a="di" data-id="sinh-nhat">Thiệp sinh nhật</button><button class="nut" data-a="zlSua">Sửa lời chúc, giờ gửi</button><button class="nut" data-a="zlThu">Gửi thử</button>${bc('Zalo', [['Đổi nhóm', 'zlNhom'], ['Đổi bot', 'zlBot']])}</div>` : '<div class="hang"><button class="nut chinh" data-a="di" data-id="sinh-nhat">Thiệp sinh nhật</button></div>'}</div>
-  <div><h3>Lời chúc, gửi lúc ${p2(z.gio)}:00</h3><p class="mau-chuc">${e(z.mau.replaceAll('{ten}', 'Nguyễn Văn A (lớp)'))}</p><h3>Tin gần đây</h3><ul class="ds">${z.gan_day.map(g => `<li><span>${e(g.loai)}${g.ten ? `: ${e(g.ten)}` : ''}${g.loi ? `<br><span class="loi nho">${e(g.loi)}</span>` : ''}</span><span class="mo nho">${g.xong ? ngayGio(g.luc) : 'Đang chờ'}</span></li>`).join('') || '<li class="mo">Chưa có tin tự động nào.</li>'}</ul></div></div>`;
+  <div><h3>Lời chúc, gửi lúc ${p2(z.gio)}:00</h3><p class="mau-chuc">${e(z.mau.replaceAll('{ten}', 'Nguyễn Văn A (lớp)'))}</p><h3>Tin gần đây</h3><ul class="ds">${z.gan_day.map(g => { const ck = g.tv || cn; return `<li class="tin-b"><div><span>${e(g.loai)}${g.ten ? `: ${e(g.ten)}` : ''}</span><small class="${g.loi ? 'loi' : 'mo'}">${g.xong ? ngayGio(g.luc) : g.cho ? 'Đang chờ gửi' : 'Không gửi được'}${g.loi ? `. ${e(g.loi)}` : ''}</small></div><div class="hang">${ck ? `<button class="nut be" data-a="tinLai" data-id="${g.id}">${g.xong || !g.cho ? 'Gửi lại' : 'Gửi ngay'}</button>` : ''}${g.tv || (cn && g.cho) ? `<button class="nut be nguy" data-a="tinHuy" data-id="${g.id}">Hủy</button>` : ''}</div></li>`; }).join('') || '<li class="mo">Chưa có tin tự động nào.</li>'}</ul></div></div>`;
 };
 const veZL = () => { const o = $('#zalo'); if (o) o.innerHTML = theZL(); };
 const suaZL = v => api.goi('zalo_luu', { p: v }).then(z => { ZL = z; });
@@ -821,6 +822,22 @@ const catThiep = async (x, tep) => {
   const anh = `${CH.SUPABASE_URL}/storage/v1/object/public/thiep/${ten}`; await api.goi('thiep_luu', { p_tv: x.t.id, p_nam: x.nam, p_anh: anh });
   const c = D.thiep_sn.find(y => y.thanh_vien_id === x.t.id && y.nam === x.nam); c ? Object.assign(c, { anh, ten: x.t.ho_ten }) : D.thiep_sn.push({ id: ten, thanh_vien_id: x.t.id, nam: x.nam, anh, ten: x.t.ho_ten });
 };
+// Gửi thiệp kèm lời chúc vào nhóm BCN; chưa có ảnh trên kho thì vẽ và cất trước
+const guiNhom = async (v, tep) => {
+  const c = D.thiep_sn.find(y => y.thanh_vien_id === v.t.id && y.nam === v.nam);
+  if (!THU && !(c?.anh && c.ten === v.t.ho_ten)) await catThiep(v, tep || await raTep(await thiep(v.t)));
+  const r = await api.goi('thiep_ve_nhom', { p_tv: v.t.id, p_nam: v.nam }); if (r !== 'ok') throw new Error(r);
+};
+const tinLai = x => lam(async () => {
+  const g = ZL.gan_day.find(y => y.id === +x.id); if (!g) return;
+  if (g.tv) { const t = D.thanh_vien.find(y => y.id === g.tv && !y.deleted_at); if (!t) throw new Error('Thành viên này không còn trong danh sách'); await guiNhom({ t, nam: g.nam }); }
+  else { const r = await api.goi('zalo_tin_lai', { p_id: g.id }); if (r !== 'ok') throw new Error(r); }
+}, 'Đã gửi vào nhóm BCN');
+const tinHuy = async x => {
+  const g = ZL.gan_day.find(y => y.id === +x.id); if (!g) return;
+  if (!await hoi('Hủy tin này', g.tv ? `Đưa ${g.ten} về trang Sinh nhật để chờ gửi?${g.xong ? ' Tin đã nằm trong nhóm Zalo thì web không rút lại được, cần thì anh chị xóa trong Zalo.' : ''}` : 'Bot sẽ không gửi tin này nữa.', 'Hủy tin', 1)) return;
+  if (await lam(async () => { const r = await api.goi('zalo_tin_huy', { p_id: g.id }); if (r.tv) await taiLai('thiep_sn'); }, g.tv ? 'Đã đưa về danh sách chờ gửi' : 'Đã hủy') && g.tv) di('sinh-nhat');
+};
 let dangVeThiep = false;
 const veThiepTruoc = async () => {
   if (THU || !toi || toi.doi_mk || dangVeThiep) return; dangVeThiep = true;
@@ -833,12 +850,12 @@ const veThiepTruoc = async () => {
 };
 const loiChuc = t => (ZL?.mau || `🎂 生日快乐! Chúc mừng sinh nhật {ten}!\nCLB Tiếng Trung ICTU chúc bạn tuổi mới thật nhiều sức khỏe, học tốt và luôn vui vẻ 🎉\n${SLOGAN}`).replaceAll('{ten}', tenSN(t));
 const daChuc = x => x.th?.gui_boi ? `<p class="da-chuc">${hinh('xong')}${e(x.th.gui_boi)} đã gửi lúc ${ngayGio(x.th.gui_luc)}</p>` : '';
-const dongSN = x => `<li><div class="hang" style="flex-wrap:nowrap"><div class="lich"><small>Th ${x.n.getMonth() + 1}</small><b>${x.n.getDate()}</b></div><div><b>${e(x.t.ho_ten)}</b><div class="mo nho">${e(x.t.chi_hoi || '')}${x.th?.gui_boi ? `${x.t.chi_hoi ? ', ' : ''}${e(x.th.gui_boi)} đã chúc` : ''}</div></div></div><button class="nut be" data-a="moThiep" data-id="${x.t.id}" data-n="${x.i}">Xem thiệp</button></li>`;
+const dongSN = x => `<li><div class="hang" style="flex-wrap:nowrap"><div class="lich"><small>Th ${x.n.getMonth() + 1}</small><b>${x.n.getDate()}</b></div><div><b>${e(x.t.ho_ten)}</b><div class="mo nho">${e(x.t.chi_hoi || '')}${x.th?.gui_boi ? `${x.t.chi_hoi ? ', ' : ''}${e(x.th.gui_boi)} đã chúc` : x.th?.cho_gui ? ' Chờ gửi' : ''}</div></div></div><button class="nut be" data-a="moThiep" data-id="${x.t.id}" data-n="${x.i}">Xem thiệp</button></li>`;
 const pSinhNhat = () => {
-  const nayD = dsSN(0, 0), qua = dsSN(-3, -1).filter(x => !x.th?.gui_boi), toiD = dsSN(1, 30); if (!ZL) setTimeout(() => api.goi('zalo_tt').then(z => { ZL = z; }).catch(() => {}));
+  const nayD = dsSN(0, 0), qua = dsSN(-60, -1).filter(x => !x.th?.gui_boi && (x.i >= -7 || x.th?.cho_gui)), toiD = dsSN(1, 30); if (!ZL) setTimeout(() => api.goi('zalo_tt').then(z => { ZL = z; }).catch(() => {}));
   return `${dau('Sinh nhật', 'Thiệp có tên từng người. Bấm gửi rồi chọn cộng đồng CLB trong Zalo.')}
   <section class="o"><h2>Hôm nay, ${ngay(nay())}</h2><ul class="ds">${nayD.map(dongSN).join('') || `<li class="mo">Hôm nay không có ai sinh nhật.${toiD[0] ? ` Gần nhất là ${e(toiD[0].t.ho_ten)}, ngày ${ngay(ymd(toiD[0].n)).slice(0, 5)}.` : ''}</li>`}</ul></section>
-  ${qua.length ? `<section class="o" style="margin-top:16px"><h2>Vừa qua, chưa ai chúc</h2><ul class="ds">${qua.map(dongSN).join('')}</ul></section>` : ''}
+  ${qua.length ? `<section class="o" style="margin-top:16px"><h2>Đang chờ gửi</h2><ul class="ds">${qua.map(dongSN).join('')}</ul></section>` : ''}
   <section class="o" style="margin-top:16px"><h2>30 ngày tới</h2><ul class="ds">${toiD.map(dongSN).join('') || '<li class="mo">Không có ai.</li>'}</ul></section>`;
 };
 const moThiep = x => {
@@ -853,9 +870,7 @@ const moThiep = x => {
     const b = ev.target.closest('[data-t]'), k = b?.dataset.t; if (!b) return;
     try {
       if (k === 'nhom') {
-        b.disabled = true; const tv = v.th || D.thiep_sn.find(y => y.thanh_vien_id === t.id && y.nam === v.nam);
-        if (!THU && !(tv?.anh && tv.ten === t.ho_ten)) await catThiep(v, tep);
-        const kq1 = await api.goi('thiep_ve_nhom', { p_tv: t.id, p_nam: v.nam }); b.disabled = false; if (kq1 !== 'ok') throw new Error(kq1); return void bao('Đã gửi thiệp và lời chúc vào nhóm BCN');
+        b.disabled = true; try { await guiNhom(v, tep); } finally { b.disabled = false; } return void bao('Đã gửi thiệp và lời chúc vào nhóm BCN');
       }
       if (k === 'loi') return void chep(loiChuc(t)); if (k === 'tai') { luuTep(tep, ten); return void bao('Đã tải thiệp về máy'); } if (k === 'xong') { b.disabled = true; return void await xong(); }
       if (chiaDc) { navigator.clipboard?.writeText(loiChuc(t)).catch(() => {}); await navigator.share({ files: [tep], text: loiChuc(t) }); if (!v.th?.gui_boi && await hoi('Đã gửi sang cộng đồng chưa?', `Ghi nhận bạn đã chúc ${t.ho_ten}? Bot sẽ báo trong nhóm Ban Chủ nhiệm.`, 'Đã gửi')) await xong(); }
@@ -1047,7 +1062,7 @@ const A = {
   khoiPhuc: x => lam(async () => { thayDong(x.b, await api.sua(x.b, x.id, { deleted_at: null })); cc = null; }, 'Đã khôi phục'),
   xoaHan: async x => { const r = D[x.b].find(y => y.id === x.id); if (await hoi('Xóa hẳn', `Xóa hẳn "${r.ho_ten || r.ten}" cùng dữ liệu điểm danh liên quan? Không khôi phục được.`, 'Xóa hẳn', 1)) lam(async () => { await api.xoa(x.b, x.id); await taiLai(x.b, 'diem_danh', 'dong_quy', 'ban', 'cong_viec', 'nhat_ky'); }, 'Đã xóa hẳn'); },
   zlBot: () => bieu({ ten: 'Kết nối bot Zalo', lop: 'hep', nut: 'Kết nối', dau: '<p class="tin" style="margin-bottom:14px">Mã bot được cất riêng trong máy chủ. Sau khi lưu, web không hiện lại mã này. Đừng gửi mã cho người khác.</p>', truong: [{ k: 'ma', n: 'Mã bot (Bot Token)', l: 'password', bb: 1, ca: 1, goi: '123456789:abc...', tt: 'autocomplete="off" maxlength="240"' }], luu: async v => { ZL = await api.goi('zalo_luu_bot', { p_token: v.ma }); bao(ZL.vao_nhom === false ? 'Đã kết nối bot. Zalo báo bot này chưa được phép vào nhóm, hãy bật quyền đó trong Zalo Bot Creator.' : 'Đã kết nối ' + ZL.ten_bot); } }),
-  zlNhom: timNhom, moThiep,
+  zlNhom: timNhom, moThiep, tinLai, tinHuy,
   zlThu: async () => { if (await hoi('Gửi thử vào nhóm', `Gửi một tin có chữ [Tin thử], kèm lịch và sinh nhật sắp tới? Cả nhóm sẽ thấy tin này.`, 'Gửi thử')) lam(() => api.goi('zalo_thu'), 'Đã gửi. Mở nhóm Zalo để xem.'); },
   zlSua: () => bieu({ ten: 'Lời chúc và giờ gửi', lop: 'hep', gt: { gio: String(ZL.gio), mau: ZL.mau }, truong: [{ k: 'gio', n: 'Giờ gửi', l: 'chon', ca: 1, ds: [...Array(16)].map((_, i) => [String(i + 6), p2(i + 6) + ':00']) }, { k: 'mau', n: 'Lời chúc', l: 'dai', ca: 1, bb: 1, tt: 'maxlength="1000" rows="7"', gy: 'Giữ chữ {ten}, web thay bằng tên và lớp. Nhiều người cùng ngày thì gộp chung một tin.' }], luu: async v => { if (!v.mau.includes('{ten}')) throw new Error('Lời chúc phải có chữ {ten}.'); await suaZL({ gio: +v.gio, mau: v.mau }); bao('Đã lưu'); } }),
   suaCD: () => bieu({ ten: 'Thông tin CLB', gt: D.cai_dat[0], truong: [{ k: 'ten_clb', n: 'Tên CLB', bb: 1, ca: 1 }, { k: 'khau_hieu', n: 'Khẩu hiệu', ca: 1, rong: '' }, { k: 'loi_moi', n: 'Lời mời ở form đăng ký', l: 'dai', ca: 1, rong: '' }], luu: async v => { thayDong('cai_dat', await api.sua('cai_dat', 1, v)); bao('Đã lưu'); } }),
