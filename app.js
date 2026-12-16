@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 43, PHIEN_BAN = 'v1.0', NGAY_PB = '2026-12-16';
+const BAN = 44, PHIEN_BAN = 'v1.0', NGAY_PB = '2026-12-16';
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -604,12 +604,12 @@ const baoViec = () => { if (daBaoTB || !toi || toi.doi_mk) return; daBaoTB = tru
 
 /* ---------- Sự kiện, điểm danh ---------- */
 const pSuKien = () => {
-  if (T.sk) { const s = sks().find(x => x.id === T.sk); if (s) return pMotSK(s); T.sk = null; }
+  if (T.sk && T.sk !== 'da-qua') { const s = sks().find(x => x.id === T.sk); if (s) return pMotSK(s); T.sk = null; }
   const a = sks().sort((x, y) => x.bat_dau < y.bat_dau ? -1 : 1), gioN = new Date(), sau = a.filter(s => new Date(s.ket_thuc || +new Date(s.bat_dau) + 72e5) >= gioN), truoc = a.filter(s => !sau.includes(s)).reverse();
+  if (T.sk) return `${dau('Các buổi đã diễn ra', '', '<button class="nut" data-a="xuatCC">Xuất chuyên cần</button>')}<div class="cuon lan"><table><thead><tr><th>Sự kiện</th><th>Loại</th><th>Thời gian</th><th class="p">Có mặt</th><th class="p">Có phép</th><th class="p">Không phép</th><th></th></tr></thead><tbody>${truoc.map(s => { const d = D.diem_danh.filter(x => x.su_kien_id === s.id); return `<tr><td class="chinh-td"><button class="lk" data-a="moSK" data-id="${s.id}">${e(s.ten)}</button></td><td>${e(s.loai)}</td><td>${ngayGio(s.bat_dau)}</td><td class="p">${d.filter(x => x.trang_thai === 'co_mat').length}</td><td class="p">${d.filter(x => x.trang_thai === 'vang_phep').length}</td><td class="p">${d.filter(x => x.trang_thai === 'vang').length}</td><td>${bc(s.ten, [['Mở điểm danh', 'moSK', ma(s.id)], ['Sửa', 'suaSK', ma(s.id)], quyenXoa() && ['Xóa', 'xoaSK', ma(s.id), 1]])}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mo">Chưa có</td></tr>'}</tbody></table></div>`;
   return `${dau('Sự kiện và điểm danh', '', `<button class="nut" data-a="xuatCC">Xuất chuyên cần</button><button class="nut chinh" data-a="themSK">Tạo sự kiện</button>`)}
-  <section class="o" style="margin-bottom:16px">${lich(1)}</section>
-  <section class="o" style="margin-bottom:16px"><h2>Sắp tới</h2><ul class="ds">${sau.map(dongSK).join('') || '<li class="mo">Chưa có sự kiện sắp tới.</li>'}</ul></section>
-  <h2 style="margin-bottom:10px">Đã diễn ra</h2><div class="cuon lan"><table><thead><tr><th>Sự kiện</th><th>Loại</th><th>Thời gian</th><th class="p">Có mặt</th><th class="p">Có phép</th><th class="p">Không phép</th><th></th></tr></thead><tbody>${truoc.map(s => { const d = D.diem_danh.filter(x => x.su_kien_id === s.id); return `<tr><td class="chinh-td"><button class="lk" data-a="moSK" data-id="${s.id}">${e(s.ten)}</button></td><td>${e(s.loai)}</td><td>${ngayGio(s.bat_dau)}</td><td class="p">${d.filter(x => x.trang_thai === 'co_mat').length}</td><td class="p">${d.filter(x => x.trang_thai === 'vang_phep').length}</td><td class="p">${d.filter(x => x.trang_thai === 'vang').length}</td><td>${bc(s.ten, [['Mở điểm danh', 'moSK', ma(s.id)], ['Sửa', 'suaSK', ma(s.id)], quyenXoa() && ['Xóa', 'xoaSK', ma(s.id), 1]])}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mo">Chưa có</td></tr>'}</tbody></table></div>`;
+  <div class="luoi sk-2"><section class="o vung">${lich(1)}</section><div class="luoi"><section class="o"><h2>Sắp tới</h2><ul class="ds">${sau.map(dongSK).join('') || '<li class="mo">Chưa có sự kiện sắp tới.</li>'}</ul></section>
+  <button class="o mo-trang" data-a="di" data-id="su-kien" data-phu="da-qua"><span class="o-h">${hinh('nhat-ky')}</span><span><b>Đã diễn ra</b><small>${truoc.length} buổi, xem điểm danh từng buổi</small></span><em>Xem${hinh('di')}</em></button></div></div>`;
 };
 const TT_DD = { co_mat: 'Có mặt', vang_phep: 'Vắng có phép', vang: 'Vắng không phép' };
 const NUT_DD = [['co_mat', 'Có mặt', 'dd'], ['vang_phep', 'Có phép', 'phep'], ['vang', 'Không phép', 'kphep']];
@@ -1180,7 +1180,7 @@ addEventListener('keydown', ev => { if (toi && (ev.ctrlKey || ev.metaKey) && ev.
 const xoaMem = async (b, i) => { thayDong(b, await api.sua(b, i, { deleted_at: new Date().toISOString() })); daXoa.push([b, i]); };
 
 const A = {
-  di: x => di(x.id), lui: () => quayLai(), menu: () => document.body.classList.toggle('mo-menu'),
+  di: x => di(x.id, x.phu), lui: () => quayLai(), menu: () => document.body.classList.toggle('mo-menu'),
   nen: () => { const t = document.documentElement.dataset.nen !== 'toi'; document.documentElement.dataset.nen = t ? 'toi' : ''; try { localStorage.nen = t ? 'toi' : ''; } catch {} },
   thoat: async () => { if (THU) return bao('Bản xem thử không cần đăng nhập.'); await sb.auth.signOut({ scope: 'local' }); location.reload(); },
   cc: x => { T.cc = x.id; ve(); },
