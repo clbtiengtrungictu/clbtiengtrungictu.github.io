@@ -237,6 +237,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   cu jsonb := '{}'; moi jsonb := '{}'; r jsonb; hd text; ct jsonb; ten text;
 begin
+  if current_setting('icc.im', true) = '1' then return null; end if; -- chuyển cả quý: chỉ ghi một dòng tổng
   if tg_op <> 'INSERT' then cu := to_jsonb(old) - 'updated_at'; end if;
   if tg_op <> 'DELETE' then moi := to_jsonb(new) - 'updated_at'; end if;
   if tg_op = 'UPDATE' and cu = moi then return null; end if;
