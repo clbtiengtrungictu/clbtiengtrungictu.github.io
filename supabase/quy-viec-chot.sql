@@ -227,7 +227,7 @@ do $$ declare f text; begin
 end $$;
 -- Xếp các khoản "Đóng Quý I/2026: ..." vào đúng quý; khoản khác để chưa xếp
 alter table public.giao_dich disable trigger user;
-update public.giao_dich g set dot_thu_id = d.id from public.dot_thu d where g.dot_thu_id is null and g.noi_dung like 'Đóng ' || d.ten || ':%';
+update public.giao_dich g set dot_thu_id = d.id from public.dot_thu d where g.dot_thu_id is null and (g.noi_dung like 'Đóng ' || d.ten || ':%' or g.noi_dung like '%đóng ' || d.ten || '%');
 alter table public.giao_dich enable trigger user;
 insert into public.zalo_hoi (tu_khoa, mo_ta, tra_loi, thu_tu) select 'quỹ từng quý, quỹ các quý', 'mỗi quý còn bao nhiêu', '{quỹ từng quý}', 26 where not exists (select 1 from public.zalo_hoi where tra_loi = '{quỹ từng quý}');
 notify pgrst, 'reload schema';
