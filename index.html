@@ -445,6 +445,9 @@ h3:has(+.ds){margin-bottom:8px}
 .dk-form .bieu>label:has([name=ngay_sinh]),.dk-form .bieu>label:has([name=gioi_tinh]),.dk-form .bieu>label:has([name=dan_toc]){grid-column:span 2}
 @media(min-width:1000px) and (max-height:760px){.dk-form .bieu{grid-template-columns:repeat(6,minmax(0,1fr))}.dk-form .bieu>label:not(.tich){grid-column:span 2}}
 @media(max-width:820px){.dk-form form>.bieu:first-child label:last-child,.dk-form form>.bieu:first-child label:first-child,.dk-form .bieu>label:has([name=ngay_sinh]),.dk-form .bieu>label:has([name=email]){grid-column:1/-1}.dk-form .bieu>label:has([name=gioi_tinh]),.dk-form .bieu>label:has([name=dan_toc]){grid-column:span 3}}
+/* Quyền của từng tài khoản */
+#quyen{grid-column:1/-1}.tab-tk{flex-wrap:wrap;margin:12px 0 4px}.dau-q{margin:8px 0 0;min-height:36px}.hai-cot{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:44px}
+@media(max-width:820px){.hai-cot{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -453,6 +456,6 @@ h3:has(+.ds){margin-bottom:8px}
 <script src="thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="thu-vien/qrcode-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
