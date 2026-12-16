@@ -124,7 +124,7 @@ const taoMau = () => {
   let s = 7; const rd = n => (s = (s * 16807) % 2147483647) % n, ch = a => a[rd(a.length)];
   const lui = (d, h = 19) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
   const m = {}; BANG.forEach(b => m[b] = []);
-  m.cai_dat = [{ id: 1, ten_clb: 'CLB Tiếng Trung', khau_hieu: 'Học cùng nhau, nói cùng nhau', mo_tuyen: true, loi_moi: 'Điền thông tin bên dưới, Ban Chủ nhiệm sẽ liên hệ với bạn.' }];
+  m.cai_dat = [{ id: 1, ten_clb: 'CLB Tiếng Trung', khau_hieu: SLOGAN, mo_tuyen: true, loi_moi: 'Điền thông tin bên dưới, Ban Chủ nhiệm sẽ liên hệ với bạn.' }];
   m.bcn = [{ id: 'b1', email: 'xemthu@clb', ho_ten: 'Tài khoản xem thử', ten_dang_nhap: 'xemthu', vai_tro: 'chu_nhiem', quan_ly_quy: true, hoat_dong: true }];
   m.ban = ['Ban Chuyên môn', 'Ban Truyền thông', 'Ban Sự kiện'].map((ten, i) => ({ id: 'ban' + i, ten, mo_ta: ['Nội dung sinh hoạt, luyện nói, ôn HSK', 'Bài đăng, hình ảnh, video', 'Tổ chức chương trình, hậu cần'][i], truong_ban_id: 't' + (i + 1) }));
   for (let i = 0; i < 48; i++) {
@@ -320,7 +320,10 @@ const TU = [['学习', 'xuéxí', 'học tập'], ['朋友', 'péngyou', 'bạn 
 const SO = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const soH = n => n < 10 ? SO[n] : (n < 20 ? '十' : SO[Math.floor(n / 10)] + '十') + SO[n % 10];
 const ngayH = d => `${soH(d.getMonth() + 1)}月${soH(d.getDate())}日 星期${'日一二三四五六'[d.getDay()]}`;
-const napChu = t => { if ($('#chu')) return; const l = document.createElement('link'); l.id = 'chu'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap&text=' + encodeURIComponent(t); document.head.append(l); };
+const SLOGAN = 'ICC - 共同发展，共创辉煌。', coHan = t => /\p{Script=Han}/u.test(t);
+// Chỉ tải đúng các chữ Hán đang dùng, gộp dần khi sang trang khác
+const napChu = t => { const l = $('#chu') || Object.assign(document.createElement('link'), { id: 'chu', rel: 'stylesheet' }), c = [...new Set((l.dataset.t || '') + t)].filter(coHan).sort().join(''); if (c === (l.dataset.t || '')) return; l.dataset.t = c; l.href = 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap&text=' + encodeURIComponent(c + '，。'); if (!l.isConnected) document.head.append(l); };
+const khauHieu = (t, the = 'p') => { const h = coHan(t); if (h) napChu(t); return `<${the} class="khau-hieu${h ? ' han' : ''}"${h ? ' lang="zh"' : ''}>${e(t)}</${the}>`; };
 
 // Bộ lọc nhanh ở Tổng quan: đếm ngay số người khớp, bấm nút mới sang trang Thành viên
 const demLoc0 = () => { const f = T.loc0; return hd().filter(t => (!f.khoa || t.lien_chi_hoi === f.khoa) && (!f.khoahoc || khoaHoc(t) === f.khoahoc) && (!f.ban || (f.ban === '0' ? !t.ban_id : t.ban_id === f.ban))).length; };
@@ -839,7 +842,7 @@ const trangThamGia = async () => {
   const chinh = [{ k: 'ho_ten', n: 'Họ và tên', bb: 1, tt: 'autocomplete="name" maxlength="80"' }, { k: 'mssv', n: 'Mã sinh viên', bb: 1, goi: 'VD: DTC255320001', tt: 'maxlength="20" autocapitalize="characters"' }, { k: 'sdt', n: 'Số điện thoại', l: 'tel', bb: 1, goi: '10 chữ số', tt: 'autocomplete="tel" pattern="0[0-9]{9}" title="10 chữ số, bắt đầu bằng 0"' }, { k: 'chi_hoi', n: 'Lớp', bb: 1, goi: 'VD: CNTT K24B', tt: 'maxlength="60"' }, { k: 'trinh_do', n: 'Trình độ tiếng Trung', l: 'chon', ds: TRINH_DO }, { k: 'lien_chi_hoi', n: 'Khoa', l: 'chon', ds: KHOA, trong: 'Chọn khoa', bb: 1 }];
   const them = [{ k: 'ban_id', n: 'Ban muốn tham gia', l: 'chon', ds: c.ban.map(b => [b.id, b.ten]), trong: 'Chưa biết' }, { k: 'email', n: 'Email', l: 'email', tt: 'autocomplete="email" maxlength="120"' }, { k: 'ngay_sinh', n: 'Ngày sinh', l: 'date', tt: `max="${nay()}"` }, { k: 'gioi_tinh', n: 'Giới tính', l: 'chon', ds: ['Nam', 'Nữ', 'Khác'], trong: 'Chưa chọn' }, { k: 'ly_do', n: 'Vì sao bạn muốn tham gia?', l: 'dai', ca: 1, tt: 'maxlength="1000" rows="2"' }];
   const dy = { k: 'dong_y', n: 'Tôi đồng ý để Ban Chủ nhiệm dùng thông tin này để quản lý và liên hệ hoạt động CLB.', l: 'tich', bb: 1, ca: 1 }, tr = [...chinh, ...them, dy], rong = innerWidth > 820;
-  const khung = than => ngoai(`<aside class="dk-canh"><img src="logo-clb-tron.webp" alt="Logo ${e(c.ten_clb)}" width="200" height="200"><div><p>${e(c.ten_clb)} ICTU</p><h2>${e(c.khau_hieu || 'Học cùng nhau, nói cùng nhau')}</h2>${c.ban.length ? `<ul>${c.ban.map(b => `<li>${e(b.ten)}</li>`).join('')}</ul>` : ''}</div></aside><section class="dk-form">${than}</section>`, 'dk');
+  const khung = than => ngoai(`<aside class="dk-canh"><img src="logo-clb-tron.webp" alt="Logo ${e(c.ten_clb)}" width="200" height="200"><div><p>${e(c.ten_clb)} ICTU</p>${khauHieu(c.khau_hieu || SLOGAN, 'h2')}${c.ban.length ? `<ul>${c.ban.map(b => `<li>${e(b.ten)}</li>`).join('')}</ul>` : ''}</div></aside><section class="dk-form">${than}</section>`, 'dk');
   khung(`<h1>Đăng ký tham gia</h1><p class="mo">${e(c.loi_moi)}</p><form><div class="bieu">${chinh.map(f => oNhap(f)).join('')}</div><details ${rong ? 'open' : ''}><summary>Thông tin thêm, không bắt buộc${hinh('sau')}</summary><div class="bieu">${them.map(f => oNhap(f)).join('')}</div></details><div class="bieu">${oNhap(dy)}</div><p class="loi an" role="alert"></p><button class="nut chinh" type="submit">Gửi đăng ký${hinh('di')}</button></form>`);
   const f = $('form'); f.addEventListener('invalid', ev => { const d = ev.target.closest('details'); if (d) d.open = true; }, true);
   guiNgoai(f, async () => { const v = docForm(f, tr); delete v.dong_y; await api.goi('nop_don', { p: v }); khung(`<div class="dk-xong">${hinh('xong')}<h1>Đã nhận đơn của bạn</h1><p>Ban Chủ nhiệm sẽ liên hệ qua số <b>${e(v.sdt)}</b>.</p></div>`); scrollTo(0, 0); });
@@ -860,7 +863,7 @@ addEventListener('resize', vuaDong);
 const chiaDoi = than => { document.body.classList.remove('tq', 'con', 'cong');
   $('#app').innerHTML = `<div class="nen-dn"><div class="doi"><section class="gt"><header><p>Hội Sinh viên Việt Nam Đại học Thái Nguyên</p><p class="mot-dong"><span>Ban Chấp hành Hội Sinh viên</span> <span>Trường Đại học</span> <span>Công nghệ Thông tin</span> <span>và Truyền thông</span></p><p class="clb">Câu lạc bộ Tiếng Trung</p></header>
   <div class="ba-logo"><img src="logo-truong.webp?v=2" alt="Logo Trường Đại học Công nghệ Thông tin và Truyền thông" width="320" height="320"><img src="logo-hoi.webp?v=2" alt="Logo Hội Sinh viên Việt Nam" width="320" height="320"><img src="logo-clb-tron.webp" alt="Logo Câu lạc bộ Tiếng Trung" width="320" height="320"></div>
-  <div class="ten-ht"><p class="vien">Dành cho Ban Chủ nhiệm</p><h1><span>Hệ thống quản trị</span> <span>câu lạc bộ</span></h1><p class="mt">Một không gian làm việc tập trung cho Ban Chủ nhiệm: quản lý thành viên, tổ chức sinh hoạt và theo dõi quỹ câu lạc bộ.</p><ul><li>${hinh('thanh-vien')}Thành viên</li><li>${hinh('su-kien')}Điểm danh</li><li>${hinh('quy')}Quỹ CLB</li></ul></div>
+  <div class="ten-ht"><p class="vien">Dành cho Ban Chủ nhiệm</p><h1><span>Hệ thống quản trị</span> <span>câu lạc bộ</span></h1>${khauHieu(SLOGAN)}<p class="mt">Một không gian làm việc tập trung cho Ban Chủ nhiệm: quản lý thành viên, tổ chức sinh hoạt và theo dõi quỹ câu lạc bộ.</p><ul><li>${hinh('thanh-vien')}Thành viên</li><li>${hinh('su-kien')}Điểm danh</li><li>${hinh('quy')}Quỹ CLB</li></ul></div>
   <footer>${hinh('o_khoa')}Truy cập có phân quyền cho từng tài khoản</footer></section><main class="vao"><div>${than}</div></main></div></div>`;
   vuaDong(); document.fonts?.ready.then(vuaDong); document.fonts?.load('600 16px "Roboto Condensed"', 'Ấ').then(vuaDong).catch(() => {});
 };

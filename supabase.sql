@@ -28,7 +28,7 @@ create table if not exists public.bcn (
 create table if not exists public.cai_dat (
   id int primary key default 1 check (id = 1),
   ten_clb text not null default 'CLB Tiếng Trung',
-  khau_hieu text not null default 'Học cùng nhau, nói cùng nhau',
+  khau_hieu text not null default 'ICC - 共同发展，共创辉煌。',
   mo_tuyen boolean not null default false,
   loi_moi text not null default 'Điền thông tin bên dưới, Ban Chủ nhiệm sẽ liên hệ với bạn.'
 );
