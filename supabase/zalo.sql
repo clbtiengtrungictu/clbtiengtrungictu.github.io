@@ -382,6 +382,30 @@ begin
   update public.chuyen_quy set deleted_at = now() where id = p_id and deleted_at is null returning * into r; if r.id is null then raise exception 'Lần chuyển này đã được hủy'; end if;
   insert into public.nhat_ky (email, hanh_dong, bang, doi_tuong) select lower(auth.jwt() ->> 'email'), 'Xóa', 'chuyen_quy', a.ten || ' sang ' || b.ten || ': ' || public.zl_tien(r.so_tien) from public.dot_thu a, public.dot_thu b where a.id = r.tu_dot and b.id = r.den_dot;
 end $$;
+-- Chuyển khoản đóng của một người sang quý khác. Tổng quỹ không đổi
+create or replace function public.quy_doi_dong(p_id uuid, p_den uuid, p_tien bigint) returns void language plpgsql security definer set search_path = '' as $$
+declare q public.dong_quy; c public.dong_quy; t text; s text; a text;
+begin
+  if not coalesce(public.duoc_quan_ly_quy(), false) then raise exception 'Bạn chưa được giao quản lý quỹ'; end if;
+  select * into q from public.dong_quy where id = p_id; if q.id is null then raise exception 'Khoản đóng này không còn. Tải lại trang rồi thử lại.'; end if;
+  perform 1 from public.dot_thu where id in (q.dot_thu_id, p_den) order by id for update;
+  select * into q from public.dong_quy where id = p_id for update; if q.id is null then raise exception 'Khoản đóng này không còn. Tải lại trang rồi thử lại.'; end if;
+  if q.dot_thu_id = p_den then raise exception 'Chọn quý khác với quý đang đóng'; end if;
+  select ten into t from public.dot_thu where id = q.dot_thu_id; select ten into s from public.dot_thu where id = p_den; if s is null then raise exception 'Không tìm thấy quý'; end if;
+  select ho_ten into a from public.thanh_vien where id = q.thanh_vien_id;
+  if coalesce(p_tien, 0) <= 0 then raise exception 'Số tiền phải lớn hơn 0'; end if;
+  if p_tien > q.so_tien then raise exception '% chỉ đóng % ở %', a, public.zl_tien(q.so_tien), t; end if;
+  if p_tien > public.quy_con(q.dot_thu_id) then raise exception '% chỉ còn %, không đủ để chuyển khoản này', t, public.zl_tien(public.quy_con(q.dot_thu_id)); end if;
+  select * into c from public.dong_quy where dot_thu_id = p_den and thanh_vien_id = q.thanh_vien_id for update;
+  if c.hinh_thuc = 'Miễn' then raise exception '% đang được miễn đóng %', a, s; end if;
+  if c.id is null and p_tien = q.so_tien then update public.dong_quy set dot_thu_id = p_den where id = q.id;
+  else
+    if c.id is null then insert into public.dong_quy (dot_thu_id, thanh_vien_id, so_tien, hinh_thuc, ngay) values (p_den, q.thanh_vien_id, p_tien, q.hinh_thuc, q.ngay);
+    else update public.dong_quy set so_tien = so_tien + p_tien where id = c.id; end if;
+    if p_tien = q.so_tien then delete from public.dong_quy where id = q.id; else update public.dong_quy set so_tien = so_tien - p_tien where id = q.id; end if;
+  end if;
+  insert into public.nhat_ky (email, hanh_dong, bang, doi_tuong) values (lower(auth.jwt() ->> 'email'), 'Sửa', 'dong_quy', left('Chuyển ' || public.zl_tien(p_tien) || ' của ' || coalesce(a, '') || ' từ ' || t || ' sang ' || s, 300));
+end $$;
 create or replace function public.quy_xep(p_den uuid) returns int language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
@@ -669,7 +693,7 @@ do $$ declare f text; begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'zl\_%' or p.proname like 'zalo\_%' or p.proname like 'thiep\_%' or p.proname like 'quy\_%' or p.proname in ('gui_sinh_nhat', 'sk_gui_kq')) loop
     execute 'revoke all on function ' || f || ' from public, anon, authenticated';
   end loop;
-  foreach f in array array['zalo_tt()','zalo_luu_bot(text)','zalo_nghe(text,text)','zalo_tim_nhom(text)','zalo_luu(jsonb)','zalo_thu()','thiep_luu(uuid,int,text)','thiep_gui(uuid,int)','thiep_ve_nhom(uuid,int)','zalo_tin_lai(bigint)','zalo_tin_huy(bigint)','zalo_hoi_ds()','zalo_hoi_luu(jsonb)','zalo_hoi_xoa(uuid)','zalo_hoi_thu(text)','thiep_cho(uuid,int)','sk_gui_kq(uuid)','quy_chuyen(uuid,uuid,bigint,date,text,boolean)','quy_huy_chuyen(uuid)','quy_xep(uuid)'] loop
+  foreach f in array array['zalo_tt()','zalo_luu_bot(text)','zalo_nghe(text,text)','zalo_tim_nhom(text)','zalo_luu(jsonb)','zalo_thu()','thiep_luu(uuid,int,text)','thiep_gui(uuid,int)','thiep_ve_nhom(uuid,int)','zalo_tin_lai(bigint)','zalo_tin_huy(bigint)','zalo_hoi_ds()','zalo_hoi_luu(jsonb)','zalo_hoi_xoa(uuid)','zalo_hoi_thu(text)','thiep_cho(uuid,int)','sk_gui_kq(uuid)','quy_chuyen(uuid,uuid,bigint,date,text,boolean)','quy_huy_chuyen(uuid)','quy_xep(uuid)','quy_doi_dong(uuid,uuid,bigint)'] loop
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
   grant execute on function public.zalo_nhan(json) to anon;
