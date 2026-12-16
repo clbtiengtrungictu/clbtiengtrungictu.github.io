@@ -733,11 +733,19 @@ const trangDiemDanh = q => {
   const f = $('form'); guiNgoai(f, async () => { const m = f.elements.m.value.trim().toUpperCase(); const t = await api.goi('diem_danh_qr', { p_sk: q.get('dd'), p_ma: q.get('ma'), p_mssv: m }); try { localStorage.mssv = m; } catch {} ngoai(`${hieu('CLB Tiếng Trung', 'Điểm danh')}<h1>Đã điểm danh</h1><p style="margin-top:8px">${e(m)} có mặt tại ${e(t)}.</p>`, 'dn'); });
 };
 // Trang đăng nhập chia đôi: trái giới thiệu, phải là form
+// Dòng Ban Chấp hành luôn nằm trên một hàng: tính cỡ chữ theo bề rộng khung (điện thoại hẹp thì để hai hàng)
+const vuaDong = () => {
+  const d = $('.mot-dong'); if (!d) return; d.style.fontSize = d.style.whiteSpace = ''; if (innerWidth <= 820) return;
+  d.style.whiteSpace = 'nowrap'; d.style.width = 'max-content'; d.style.fontSize = '20px'; const r = d.getBoundingClientRect().width; d.style.width = '';
+  d.style.fontSize = Math.min(17, Math.floor(d.parentElement.clientWidth / r * 200 - .5) / 10) + 'px';
+};
+addEventListener('resize', vuaDong);
 const chiaDoi = than => {
-  $('#app').innerHTML = `<div class="nen-dn"><div class="doi"><section class="gt"><header><p>Hội Sinh viên Việt Nam Đại học Thái Nguyên</p><p><span>Ban Chấp hành Hội Sinh viên</span> <span>Trường Đại học</span> <span>Công nghệ Thông tin</span> <span>và Truyền thông</span></p><p class="clb">Câu lạc bộ Tiếng Trung</p></header>
+  $('#app').innerHTML = `<div class="nen-dn"><div class="doi"><section class="gt"><header><p>Hội Sinh viên Việt Nam Đại học Thái Nguyên</p><p class="mot-dong"><span>Ban Chấp hành Hội Sinh viên</span> <span>Trường Đại học</span> <span>Công nghệ Thông tin</span> <span>và Truyền thông</span></p><p class="clb">Câu lạc bộ Tiếng Trung</p></header>
   <div class="ba-logo"><img src="logo-truong.webp?v=2" alt="Logo Trường Đại học Công nghệ Thông tin và Truyền thông" width="320" height="320"><img src="logo-hoi.webp?v=2" alt="Logo Hội Sinh viên Việt Nam" width="320" height="320"><img src="logo-clb-tron.webp" alt="Logo Câu lạc bộ Tiếng Trung" width="320" height="320"></div>
   <div class="ten-ht"><p class="vien">Dành cho Ban Chủ nhiệm</p><h1><span>Hệ thống quản trị</span> <span>câu lạc bộ</span></h1><p class="mt">Một không gian làm việc tập trung cho Ban Chủ nhiệm: quản lý thành viên, tổ chức sinh hoạt và theo dõi quỹ câu lạc bộ.</p><ul><li>${hinh('thanh-vien')}Thành viên</li><li>${hinh('su-kien')}Điểm danh</li><li>${hinh('quy')}Quỹ CLB</li></ul></div>
   <footer>${hinh('o_khoa')}Truy cập có phân quyền cho từng tài khoản</footer></section><main class="vao"><div>${than}</div></main></div></div>`;
+  vuaDong(); document.fonts?.ready.then(vuaDong); document.fonts?.load('600 16px "Roboto Condensed"', 'Ấ').then(vuaDong).catch(() => {});
 };
 const trangDangNhap = tb => {
   chiaDoi(`<p class="muc">Đăng nhập hệ thống</p><h2>Chào mừng trở lại <span aria-hidden="true">👋</span></h2><p class="mo">Nhập tài khoản đã được Chủ nhiệm cấp để vào hệ thống.</p>${tb ? `<p class="loi" style="margin:0 0 16px">${e(tb)}</p>` : ''}<form><label class="nhan" for="em">Tên đăng nhập hoặc email</label><div class="o-bt">${hinh('nguoi')}<input id="em" name="em" required autocomplete="username" autocapitalize="none" placeholder="Ví dụ: duchieu"></div><label class="nhan" for="mk">Mật khẩu</label><div class="o-bt mk">${hinh('o_khoa')}<input id="mk" name="mk" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"><button type="button" data-a="hienMK">Hiện</button></div><p class="quen"><button type="button" class="lk" id="quen">Quên mật khẩu?</button></p><p class="loi an" role="alert"></p><button class="nut chinh" type="submit">Đăng nhập ${hinh('di')}</button></form><div class="luu-y">${hinh('o_khoa')}<div><b>Bảo vệ tài khoản</b><p>Không chia sẻ mật khẩu cho người khác. Nếu không đăng nhập được, nhờ Chủ nhiệm đặt lại mật khẩu.</p></div></div>`);
