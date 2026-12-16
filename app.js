@@ -366,7 +366,7 @@ const pTongQuan = () => {
     <section class="o"><div class="hang gian"><h2>Hoạt động gần đây</h2><button class="lk nho" data-a="di" data-id="nhat-ky">Xem tất cả</button></div><ul class="ds">${D.nhat_ky.slice(0, 5).map(dongNK).join('') || '<li class="mo">Chưa có thao tác nào.</li>'}</ul></section>
   </div></div>`;
 };
-const dau = (t, p, nut = '') => `<div class="dau"><div><h1>${t}</h1>${p ? `<p class="mo">${p}</p>` : ''}</div><div class="hang">${nut}</div></div>`;
+const dau = (t, p, nut = '') => `<div class="dau"><button class="lui" data-a="lui" aria-label="Quay lại" title="Quay lại">${hinh('truoc')}</button><div><h1>${t}</h1>${p ? `<p class="mo">${p}</p>` : ''}</div><div class="hang">${nut}</div></div>`;
 
 /* ---------- Thành viên ---------- */
 const locTV = () => {
@@ -506,7 +506,7 @@ const bangDD = s => {
   return `<div class="cuon gon lan"><table><thead><tr><th>Có mặt</th><th>Họ và tên</th><th>Mã SV</th><th>Chi hội</th><th>Ghi nhận</th><th></th></tr></thead><tbody>${a.map(t => { const d = m.get(t.id), co = d?.trang_thai === 'co_mat', ph = d?.trang_thai === 'vang_phep'; return `<tr><td><button class="dau-den" data-a="dd" data-id="${t.id}" aria-pressed="${co}" aria-label="${e(t.ho_ten)} có mặt">到</button></td><td class="chinh-td">${e(t.ho_ten)}</td><td>${e(t.mssv)}</td><td>${e(t.chi_hoi)}</td><td class="nho">${co ? `${gio(d.luc)} ${d.hinh_thuc === 'QR' ? 'quét QR' : 'BCN ghi'}` : ph ? the('Vắng có phép', 'v') : ''}</td><td><button class="nut be" data-a="phep" data-id="${t.id}" aria-pressed="${ph}">${ph ? 'Bỏ phép' : 'Có phép'}</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="mo">Không có ai khớp</td></tr>'}</tbody></table></div>`;
 };
 const demDD = s => { const d = D.diem_danh.filter(x => x.su_kien_id === s.id), c = d.filter(x => x.trang_thai === 'co_mat').length; return `<b class="so">${c}</b> có mặt, <b class="so">${d.length - c}</b> vắng có phép, <b class="so">${hd().filter(t => !d.some(x => x.thanh_vien_id === t.id)).length}</b> chưa điểm danh`; };
-const pMotSK = s => `<p style="margin-bottom:10px"><button class="lk" data-a="dongSK">Tất cả sự kiện</button></p>${dau(e(s.ten), `${ngayGio(s.bat_dau)}${s.ket_thuc ? ' đến ' + (ngay(s.ket_thuc) === ngay(s.bat_dau) ? gio(s.ket_thuc) : ngayGio(s.ket_thuc)) : ''}${s.dia_diem ? ', ' + e(s.dia_diem) : ''}`, `<button class="nut" data-a="xuatDD">Xuất danh sách</button><button class="nut chinh" data-a="qr">${s.mo_diem_danh ? 'Chiếu mã QR' : 'Mở điểm danh QR'}</button>${bc(s.ten, [['Sửa', 'suaSK', ma(s.id)], quyenXoa() && ['Xóa', 'xoaSK', ma(s.id), 1]], 'to')}`)}
+const pMotSK = s => `${dau(e(s.ten), `${ngayGio(s.bat_dau)}${s.ket_thuc ? ' đến ' + (ngay(s.ket_thuc) === ngay(s.bat_dau) ? gio(s.ket_thuc) : ngayGio(s.ket_thuc)) : ''}${s.dia_diem ? ', ' + e(s.dia_diem) : ''}`, `<button class="nut" data-a="xuatDD">Xuất danh sách</button><button class="nut chinh" data-a="qr">${s.mo_diem_danh ? 'Chiếu mã QR' : 'Mở điểm danh QR'}</button>${bc(s.ten, [['Sửa', 'suaSK', ma(s.id)], quyenXoa() && ['Xóa', 'xoaSK', ma(s.id), 1]], 'to')}`)}
   ${s.mo_ta ? `<p style="margin-bottom:14px;white-space:pre-line">${e(s.mo_ta)}</p>` : ''}${s.mo_diem_danh ? '<p class="tin v hang gian" style="margin-bottom:14px"><span>Đang mở điểm danh QR. Nhớ đóng khi buổi kết thúc.</span><button class="nut be" data-a="dongQR">Đóng điểm danh</button></p>' : ''}
   <p id="dem" style="margin-bottom:12px">${demDD(s)}</p><div class="loc"><input type="search" data-i="skq" value="${e(T.skq)}" placeholder="Tìm tên, mã SV, chi hội" aria-label="Tìm để điểm danh">${tuyen('skl', 'Tất cả', [['co', 'Có mặt'], ['phep', 'Vắng có phép'], ['chua', 'Chưa điểm danh']])}</div><div id="bang">${bangDD(s)}</div>`;
 const suaSK = (s, ng) => bieu({ ten: s ? 'Sửa sự kiện' : 'Tạo sự kiện', gt: s || { tinh_chuyen_can: true, bat_dau: ng ? new Date(ng + 'T19:00').toISOString() : null }, truong: [{ k: 'ten', n: 'Tên sự kiện', bb: 1, ca: 1 }, { k: 'bat_dau', n: 'Bắt đầu', l: 'datetime-local', bb: 1 }, { k: 'ket_thuc', n: 'Kết thúc', l: 'datetime-local' }, { k: 'loai', n: 'Loại', l: 'chon', ds: LOAI_SK }, { k: 'dia_diem', n: 'Địa điểm' }, { k: 'mo_ta', n: 'Nội dung', l: 'dai', ca: 1 }, { k: 'tinh_chuyen_can', n: 'Tính vào chuyên cần', l: 'tich', ca: 1, gy: 'Bỏ chọn với họp riêng BCN hoặc sự kiện không bắt buộc' }], luu: async v => { if (v.ket_thuc && v.ket_thuc <= v.bat_dau) throw new Error('Giờ kết thúc phải sau giờ bắt đầu.'); const r = s ? await api.sua('su_kien', s.id, v) : await api.them('su_kien', v); thayDong('su_kien', r); cc = null; if (!s) di('su-kien', r[0].id); bao('Đã lưu'); } });
@@ -522,7 +522,9 @@ const datDD = async (tid, tt) => {
   cc = null; veDD();
 };
 const maQR = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }); };
-const canhCLB = (ten, kh, ban) => `<aside class="dk-canh"><img src="logo-clb-tron.webp" alt="Logo ${e(ten)}" width="200" height="200"><div><p>${e(ten)} ICTU</p>${khauHieu(kh || SLOGAN, 'h2')}${ban.length ? `<ul>${ban.map(b => `<li>${e(b.ten)}</li>`).join('')}</ul>` : ''}</div></aside>`;
+// Tên Hội, Ban Chấp hành, CLB và ba logo: mọi khung cho người ngoài xem đều phải có
+const dauTruong = `<header class="dau-truong"><p>Hội Sinh viên Việt Nam Đại học Thái Nguyên</p><p class="mot-dong"><span>Ban Chấp hành Hội Sinh viên</span> <span>Trường Đại học</span> <span>Công nghệ Thông tin</span> <span>và Truyền thông</span></p><p class="clb">Câu lạc bộ Tiếng Trung</p></header><div class="ba-logo"><img src="logo-truong.webp?v=2" alt="Logo Trường Đại học Công nghệ Thông tin và Truyền thông" width="320" height="320"><img src="logo-hoi.webp?v=2" alt="Logo Hội Sinh viên Việt Nam" width="320" height="320"><img src="logo-clb-tron.webp" alt="Logo Câu lạc bộ Tiếng Trung" width="320" height="320"></div>`;
+const canhCLB = (ten, kh, ban) => `<aside class="dk-canh"><div class="co-quan">${dauTruong}</div><div class="cuoi-canh">${khauHieu(kh || SLOGAN, 'h2')}${ban.length ? `<ul>${ban.map(b => `<li>${e(b.ten)}</li>`).join('')}</ul>` : ''}</div></aside>`;
 // Ảnh để gửi đi: vẽ lại khung mời bằng canvas, hoặc chỉ riêng mã
 const veMa = (g, lk, x, y, r) => { const q = qrcode(0, 'M'); q.addData(lk); q.make(); const n = q.getModuleCount(), o = Math.floor(r / (n + 8)), le = Math.floor((r - o * n) / 2); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x, y, r, r, r * .04); g.fill(); g.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect(x + le + j * o, y + le + i * o, o, o); };
 const anhMa = async lk => { const k = document.createElement('canvas'); k.width = k.height = 1200; const g = k.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 1200); veMa(g, lk, 0, 0, 1200); return xuatAnh(k); };
@@ -530,19 +532,20 @@ const xuatAnh = k => new Promise((ok, hong) => k.toBlob(b => b ? ok(b) : hong(ne
 const napAnh = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
 const anhMoi = async (lk, c, ban) => {
   const kh = c.khau_hieu || SLOGAN, chu = '"Be Vietnam Pro",sans-serif', han = '"Be Vietnam Pro","Ma Shan Zheng","Kaiti SC",KaiTi,serif';
-  const [canh, logo] = await Promise.all([napAnh('canh-ngay-doc.webp'), napAnh('logo-clb-tron.webp'), ...[['700 60px ' + chu, 'Đăng ký'], ['600 30px ' + chu, 'Đăng ký'], ['400 30px ' + chu, 'Đăng ký'], ['400 60px "Ma Shan Zheng"', kh]].map(([f, t]) => document.fonts.load(f, t).catch(() => {}))]);
+  const rc = '"Roboto Condensed","Be Vietnam Pro",sans-serif', [canh, ...logo] = await Promise.all([napAnh('canh-ngay-doc.webp'), napAnh('logo-truong.webp?v=2'), napAnh('logo-hoi.webp?v=2'), napAnh('logo-clb-tron.webp'), ...[['600 30px ' + rc, 'HỘI ĐẠI'], ['700 40px ' + rc, 'CÂU LẠC BỘ'], ['700 60px ' + chu, 'Đăng ký'], ['600 30px ' + chu, 'Đăng ký'], ['400 30px ' + chu, 'Đăng ký'], ['400 60px "Ma Shan Zheng"', kh]].map(([f, t]) => document.fonts.load(f, t).then(() => 0, () => 0))]);
   const W = 1800, H = 1200, T1 = 740, k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d');
   const dong = (t, rong) => { const a = []; let d = ''; for (const m of t.match(/\p{Script=Han}+[^\p{Script=Han}\s]*|\S+\s*/gu) || []) { if (d && g.measureText((d + m).trim()).width > rong) { a.push(d.trim()); d = ''; } d += m; } return d.trim() ? [...a, d.trim()] : a; };
   g.fillStyle = '#f7e6d3'; g.fillRect(0, 0, W, H);
   const tl = Math.max(T1 / canh.width, H / canh.height), cw = T1 / tl, ch = H / tl; g.drawImage(canh, (canh.width - cw) * .46, (canh.height - ch) * .62, cw, ch, 0, 0, T1, H);
-  const m = g.createLinearGradient(0, 0, 0, H); [[0, .34], [.34, 0], [.58, .28], [1, .9]].forEach(([v, a]) => m.addColorStop(v, `rgba(66,7,13,${a})`)); g.fillStyle = m; g.fillRect(0, 0, T1, H);
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(126, 126, 70, 0, 7); g.fill(); g.drawImage(logo, 56, 56, 140, 140);
+  const m = g.createLinearGradient(0, 0, 0, H); [[0, .86], [.22, .66], [.44, .06], [.6, .24], [1, .92]].forEach(([v, a]) => m.addColorStop(v, `rgba(66,7,13,${a})`)); g.fillStyle = m; g.fillRect(0, 0, T1, H);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; const giua = T1 / 2, vua = (t, y, co, dam) => { g.font = `${dam} ${co}px ${rc}`; const w = g.measureText(t).width; if (w > T1 - 64) g.font = `${dam} ${Math.floor(co * (T1 - 64) / w * 10) / 10}px ${rc}`; g.fillText(t, giua, y); };
+  vua('HỘI SINH VIÊN VIỆT NAM ĐẠI HỌC THÁI NGUYÊN', 76, 31, 600); vua('BAN CHẤP HÀNH HỘI SINH VIÊN TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG', 116, 30, 600); vua('CÂU LẠC BỘ TIẾNG TRUNG', 170, 40, 700);
+  logo.slice(0, 3).forEach((l, i) => { const x = giua + (i - 1) * 176; g.beginPath(); g.arc(x, 272, 66, 0, 7); g.fill(); g.drawImage(l, x - 66, 206, 132, 132); }); g.textAlign = 'left';
   // Phần chữ bên trái xếp từ dưới lên
   let y = H - 56; g.textBaseline = 'middle'; g.font = '500 25px ' + chu; const hang = [[]]; let w = 0;
   for (const b of ban) { const r = g.measureText(b.ten).width + 40; if (w + r > T1 - 100 && w) { hang.push([]); w = 0; } hang.at(-1).push([b.ten, w, r]); w += r + 12; }
   for (const h of hang.filter(h => h.length).reverse()) { y -= 50; for (const [t, x, r] of h) { g.beginPath(); g.roundRect(56 + x, y, r, 50, 25); g.fillStyle = 'rgba(255,240,220,.2)'; g.fill(); g.strokeStyle = 'rgba(255,240,220,.5)'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#fff6ea'; g.fillText(t, 76 + x, y + 27); } y -= 12; }
   g.textBaseline = 'alphabetic'; g.fillStyle = '#fff6ea'; g.font = '400 64px ' + han; y -= 34; for (const d of dong(kh, T1 - 100).reverse()) { g.fillText(d, 56, y); y -= 80; }
-  g.font = '600 30px ' + chu; g.fillText(c.ten_clb + ' ICTU', 56, y - 2);
   const x = (W + T1) / 2; g.textAlign = 'center'; g.fillStyle = '#3d090d'; g.font = '700 62px ' + chu; g.fillText('Đăng ký tham gia', x, 142); g.fillStyle = '#7a4a45'; g.font = '400 31px ' + chu; g.fillText('Quét mã bằng camera điện thoại hoặc Zalo', x, 198);
   veMa(g, lk, x - 400, 250, 800); g.fillStyle = '#a5121c'; g.font = '600 30px ' + chu; g.fillText(lk.replace(/^https?:\/\//, ''), x, 1122, 960);
   return xuatAnh(k);
@@ -552,6 +555,7 @@ const moQRTuyen = () => {
   const c = { ten_clb: 'CLB Tiếng Trung', ...D.cai_dat[0] }, ban = D.ban.filter(b => !b.deleted_at), lk = goc() + '?tham-gia';
   const thu = matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
   const d = hop({ ten: 'Mã QR đăng ký tham gia', lop: 'qr-moi', than: `${canhCLB(c.ten_clb, c.khau_hieu, ban)}<section><h1>Đăng ký tham gia</h1><p class="mo">Quét mã bằng camera điện thoại hoặc Zalo.</p>${c.mo_tuyen ? '' : '<p class="tin v">Đăng ký đang đóng. Bấm Mở đăng ký trước khi gửi mã.</p>'}<div class="qr">${maQR(lk)}</div><div class="nut-qr"><button class="nut chinh" data-t="moi">${hinh('tai')}Tải ảnh về</button>${thu ? `<button class="nut" data-t="gui">Gửi ảnh</button>` : ''}<button class="nut" data-t="ma">Chỉ tải mã QR</button><button class="nut" data-t="lk">Chép đường dẫn</button></div></section>` });
+  canDong();
   d.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-t]'), t = b?.dataset.t; if (!b) return; if (t === 'lk') return chep(lk);
     b.disabled = true;
@@ -587,7 +591,7 @@ const pQuy = () => {
 };
 const pMotDT = d => {
   const a = daDong(d), q = quyenQuy(), x = a.filter(y => T.dtl === 'chua' ? !y.du : T.dtl === 'roi' ? y.du : true).sort((m, n) => soTen(m.t.ho_ten, n.t.ho_ten)), n = a.filter(y => y.du).length;
-  return `<p style="margin-bottom:10px"><button class="lk" data-a="dongDT">Quỹ CLB</button></p>${dau(e(d.ten), `${tien(d.so_tien)} mỗi người${d.han_nop ? ', hạn ' + ngay(d.han_nop) : ''}`, `<button class="nut" data-a="chepNo">Chép tin nhắc đóng</button>${q ? bc(d.ten, [['Sửa', 'suaDT', ma(d.id)], ['Xóa', 'xoaDT', ma(d.id), 1]], 'to') : ''}`)}
+  return `${dau(e(d.ten), `${tien(d.so_tien)} mỗi người${d.han_nop ? ', hạn ' + ngay(d.han_nop) : ''}`, `<button class="nut" data-a="chepNo">Chép tin nhắc đóng</button>${q ? bc(d.ten, [['Sửa', 'suaDT', ma(d.id)], ['Xóa', 'xoaDT', ma(d.id), 1]], 'to') : ''}`)}
   <p style="margin-bottom:12px"><b>${n}/${a.length}</b> người đã đóng đủ, thu được <b>${tien(tong(D.dong_quy.filter(y => y.dot_thu_id === d.id), y => y.so_tien))}</b></p><div class="tab">${[['chua', `Chưa đủ (${a.length - n})`], ['roi', `Đã đóng (${n})`], ['het', 'Tất cả']].map(([k, t]) => `<button data-a="dtl" data-id="${k}" aria-pressed="${T.dtl === k}">${t}</button>`).join('')}</div>
   <div class="cuon lan"><table><thead><tr><th>Họ và tên</th><th>Mã SV</th><th>Ban</th><th>Tình trạng</th><th></th></tr></thead><tbody>${x.map(({ t, q: k, du }) => `<tr><td class="chinh-td">${e(t.ho_ten)}</td><td>${e(t.mssv)}</td><td>${e(tenBan(t.ban_id))}</td><td>${k ? the(k.hinh_thuc === 'Miễn' ? 'Miễn' : tien(k.so_tien), du ? 'l' : 'v') + ` <span class="mo nho">${k.hinh_thuc === 'Miễn' ? '' : e(k.hinh_thuc) + ', '}${ngay(k.ngay)}</span>` : the('Chưa đóng', 's')}</td><td>${q ? (k ? bc(t.ho_ten, [['Sửa khoản đóng', 'dongKhac', ma(t.id)], ['Hủy khoản đóng', 'huyDong', ma(k.id), 1]]) : `<button class="nut be" data-a="dongNhanh" data-id="${t.id}" data-ht="Tiền mặt">Tiền mặt</button> <button class="nut be" data-a="dongNhanh" data-id="${t.id}" data-ht="Chuyển khoản">Chuyển khoản</button> <button class="nut be" data-a="dongKhac" data-id="${t.id}">Khác</button>`) : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mo">Không có ai</td></tr>'}</tbody></table></div>`;
 };
@@ -742,7 +746,7 @@ new MutationObserver(ganNhan).observe(document.documentElement, { childList: tru
 const docDuong = () => { const [h, i] = location.hash.slice(1).split('/'); if (MUC.some(x => x?.[0] === h)) trang = h; else trang = 'tong-quan'; T.sk = trang === 'su-kien' ? i || null : null; T.dt = trang === 'quy' ? i || null : null; };
 const di = (t, i) => {
   trang = t; T.sk = t === 'su-kien' ? i || null : null; T.dt = t === 'quy' ? i || null : null; T.skq = T.skl = ''; document.body.classList.remove('mo-menu'); document.body.classList.add('thu');
-  const h = '#' + t + (i ? '/' + i : ''); if (location.hash !== h) history.pushState(null, '', h); ve(); scrollTo(0, 0);
+  const h = '#' + t + (i ? '/' + i : ''); if (location.hash !== h) history.pushState({ lui: 1 }, '', h); ve(); scrollTo(0, 0);
   tuCapNhat(); taiNK();
 };
 // Nhật ký luôn tải mới khi mở trang, để thấy ngay thao tác vừa làm
@@ -759,7 +763,8 @@ const tuCapNhat = async () => {
   } finally { dangTai = false; }
 };
 setInterval(tuCapNhat, 20000); document.addEventListener('visibilitychange', tuCapNhat); addEventListener('focusout', () => setTimeout(() => { if (choVe) tuCapNhat(); }, 400));
-addEventListener('popstate', () => { if (toi && !$('dialog')) { docDuong(); ve(); taiNK(); } });
+// Nút quay lại của điện thoại: đang mở hộp thì đóng hộp, không nhảy trang
+addEventListener('popstate', () => { const h = [...document.querySelectorAll('dialog[open]')].at(-1); if (toi && h) { const i = T.sk || T.dt; history.pushState({ lui: 1 }, '', '#' + trang + (i ? '/' + i : '')); h.dispatchEvent(new Event('cancel', { cancelable: true })); } else if (toi) { docDuong(); ve(); taiNK(); } });
 
 // Chọn mục xong thì menu bên trái thu lại ngay, rê chuột ra rồi vào lại mới mở
 document.addEventListener('pointermove', ev => { if (document.body.classList.contains('thu') && ev.clientX > ($('.thanh')?.getBoundingClientRect().right || 0) + 2) document.body.classList.remove('thu'); });
@@ -807,7 +812,7 @@ addEventListener('keydown', ev => { if (toi && (ev.ctrlKey || ev.metaKey) && ev.
 const xoaMem = async (b, i) => { thayDong(b, await api.sua(b, i, { deleted_at: new Date().toISOString() })); daXoa.push([b, i]); };
 
 const A = {
-  di: x => di(x.id), menu: () => document.body.classList.toggle('mo-menu'),
+  di: x => di(x.id), lui: () => history.state?.lui ? history.back() : T.sk || T.dt ? di(trang) : di('tong-quan'), menu: () => document.body.classList.toggle('mo-menu'),
   nen: () => { const t = document.documentElement.dataset.nen !== 'toi'; document.documentElement.dataset.nen = t ? 'toi' : ''; try { localStorage.nen = t ? 'toi' : ''; } catch {} },
   thoat: async () => { if (THU) return bao('Bản xem thử không cần đăng nhập.'); await sb.auth.signOut({ scope: 'local' }); location.reload(); },
   cc: x => { T.cc = x.id; ve(); },
@@ -889,39 +894,41 @@ document.addEventListener('change', ev => { const o = ev.target.closest('[data-c
 document.addEventListener('input', ev => { const o = ev.target.closest('[data-i]'); if (o) { T[o.dataset.i] = o.value; I[o.dataset.i](); } });
 
 /* ---------- Trang công khai ---------- */
-const ngoai = (than, lop = '') => { document.body.classList.remove('tq', 'con'); document.body.classList.add('cong'); $('#app').innerHTML = `<div class="ngoai ${lop}"><div class="o">${than}</div></div>`; };
-const hieu = (t, p) => `<div class="hieu"><img src="logo.webp" alt="${e(t)} ICTU" width="788" height="517"><small>${e(p)}</small></div>`;
+const ngoai = (than, lop = '') => { document.body.classList.remove('tq', 'con'); document.body.classList.add('cong'); $('#app').innerHTML = `<div class="ngoai ${lop}"><div class="o">${than}</div></div>`; canDong(); };
+const hieu = () => `<div class="co-quan">${dauTruong}</div>`;
+// Ban Chủ nhiệm mở xem trang đăng ký thì có đường quay lại trang quản trị; sinh viên không thấy nút này
+const nutVeQT = async () => THU || (await sb.auth.getSession()).data.session ? `<a class="lui-c" href="${e(goc())}#tuyen">${hinh('truoc')}Trang quản trị</a>` : '';
 const guiNgoai = (f, lamGi) => { const b = $('button[type=submit]', f), l = $('.loi', f); f.onsubmit = async ev => { ev.preventDefault(); b.disabled = true; l.classList.add('an'); try { await lamGi(); } catch (x) { l.textContent = dichLoi(x); l.classList.remove('an'); } b.disabled = false; }; };
 const trangThamGia = async () => {
-  const c = await api.goi('thong_tin_cong_khai'); document.title = 'Đăng ký ' + c.ten_clb;
-  if (!c.mo_tuyen) return ngoai(`${hieu(c.ten_clb, '')}${khauHieu(c.khau_hieu || SLOGAN)}<h1>CLB hiện chưa mở đăng ký</h1><p class="mo" style="margin-top:8px">Bạn theo dõi trang của CLB để biết đợt tuyển tiếp theo nhé.</p>`);
+  const c = await api.goi('thong_tin_cong_khai'), lui = await nutVeQT(); document.title = 'Đăng ký ' + c.ten_clb;
+  if (!c.mo_tuyen) return ngoai(`${hieu()}${khauHieu(c.khau_hieu || SLOGAN)}<h1>CLB hiện chưa mở đăng ký</h1><p class="mo" style="margin-top:8px">Bạn theo dõi trang của CLB để biết đợt tuyển tiếp theo nhé.</p>${lui}`);
   const chinh = [{ k: 'ho_ten', n: 'Họ và tên', bb: 1, tt: 'autocomplete="name" maxlength="80"' }, { k: 'mssv', n: 'Mã sinh viên', bb: 1, goi: 'VD: DTC255320001', tt: 'maxlength="20" autocapitalize="characters"' }, { k: 'sdt', n: 'Số điện thoại', l: 'tel', bb: 1, goi: '10 chữ số', tt: 'autocomplete="tel" pattern="0[0-9]{9}" title="10 chữ số, bắt đầu bằng 0"' }, { k: 'chi_hoi', n: 'Lớp', bb: 1, goi: 'VD: CNTT K24B', tt: 'maxlength="60"' }, { k: 'trinh_do', n: 'Trình độ tiếng Trung', l: 'chon', ds: TRINH_DO }, { k: 'lien_chi_hoi', n: 'Khoa', l: 'chon', ds: KHOA, trong: 'Chọn khoa', bb: 1 }];
   const them = [{ k: 'ban_id', n: 'Ban muốn tham gia', l: 'chon', ds: c.ban.map(b => [b.id, b.ten]), trong: 'Chưa biết' }, { k: 'email', n: 'Email', l: 'email', tt: 'autocomplete="email" maxlength="120"' }, { k: 'ngay_sinh', n: 'Ngày sinh', l: 'date', tt: `max="${nay()}"` }, { k: 'gioi_tinh', n: 'Giới tính', l: 'chon', ds: ['Nam', 'Nữ', 'Khác'], trong: 'Chưa chọn' }, { k: 'ly_do', n: 'Vì sao bạn muốn tham gia?', l: 'dai', ca: 1, tt: 'maxlength="1000" rows="2"' }];
   const dy = { k: 'dong_y', n: 'Tôi đồng ý để Ban Chủ nhiệm dùng thông tin này để quản lý và liên hệ hoạt động CLB.', l: 'tich', bb: 1, ca: 1 }, tr = [...chinh, ...them, dy], rong = innerWidth > 820;
-  const khung = than => ngoai(`${canhCLB(c.ten_clb, c.khau_hieu, c.ban)}<section class="dk-form">${than}</section>`, 'dk');
+  const khung = than => ngoai(`${canhCLB(c.ten_clb, c.khau_hieu, c.ban)}<section class="dk-form">${lui}${than}</section>`, 'dk');
   khung(`<h1>Đăng ký tham gia</h1><p class="mo">${e(c.loi_moi)}</p><form><div class="bieu">${chinh.map(f => oNhap(f)).join('')}</div><details ${rong ? 'open' : ''}><summary>Thông tin thêm, không bắt buộc${hinh('sau')}</summary><div class="bieu">${them.map(f => oNhap(f)).join('')}</div></details><div class="bieu">${oNhap(dy)}</div><p class="loi an" role="alert"></p><button class="nut chinh" type="submit">Gửi đăng ký${hinh('di')}</button></form>`);
   const f = $('form'); f.addEventListener('invalid', ev => { const d = ev.target.closest('details'); if (d) d.open = true; }, true);
-  guiNgoai(f, async () => { const v = docForm(f, tr); delete v.dong_y; await api.goi('nop_don', { p: v }); khung(`<div class="dk-xong">${hinh('xong')}<h1>Đã nhận đơn của bạn</h1><p>Ban Chủ nhiệm sẽ liên hệ qua số <b>${e(v.sdt)}</b>.</p></div>`); scrollTo(0, 0); });
+  guiNgoai(f, async () => { const v = docForm(f, tr); delete v.dong_y; await api.goi('nop_don', { p: v }); khung(`<div class="dk-xong">${hinh('xong')}<h1>Đã nhận đơn của bạn</h1><p>Ban Chủ nhiệm sẽ liên hệ qua số <b>${e(v.sdt)}</b>.</p><button class="nut" data-a="taiLaiTrang">${hinh('truoc')}Về trang đăng ký</button></div>`); scrollTo(0, 0); });
 };
 const trangDiemDanh = q => {
   let cu = ''; try { cu = localStorage.mssv || ''; } catch {}
-  ngoai(`${hieu('CLB Tiếng Trung', '')}${khauHieu(SLOGAN)}<h1>Điểm danh</h1><form style="margin-top:14px"><label class="nhan">Mã sinh viên<input name="m" required maxlength="20" value="${e(cu)}" autocomplete="off" autocapitalize="characters" style="width:100%;margin-top:5px"></label><p class="loi an" role="alert"></p><button class="nut chinh" type="submit" style="width:100%;margin-top:14px">Điểm danh</button></form>`, 'dn');
-  const f = $('form'); guiNgoai(f, async () => { const m = f.elements.m.value.trim().toUpperCase(); const t = await api.goi('diem_danh_qr', { p_sk: q.get('dd'), p_ma: q.get('ma'), p_mssv: m }); try { localStorage.mssv = m; } catch {} ngoai(`${hieu('CLB Tiếng Trung', 'Điểm danh')}<h1>Đã điểm danh</h1><p style="margin-top:8px">${e(m)} có mặt tại ${e(t)}.</p>`, 'dn'); });
+  ngoai(`${hieu()}${khauHieu(SLOGAN)}<h1>Điểm danh</h1><form style="margin-top:14px"><label class="nhan">Mã sinh viên<input name="m" required maxlength="20" value="${e(cu)}" autocomplete="off" autocapitalize="characters" style="width:100%;margin-top:5px"></label><p class="loi an" role="alert"></p><button class="nut chinh" type="submit" style="width:100%;margin-top:14px">Điểm danh</button></form>`, 'dn');
+  const f = $('form'); guiNgoai(f, async () => { const m = f.elements.m.value.trim().toUpperCase(); const t = await api.goi('diem_danh_qr', { p_sk: q.get('dd'), p_ma: q.get('ma'), p_mssv: m }); try { localStorage.mssv = m; } catch {} ngoai(`${hieu()}<h1>Đã điểm danh</h1><p style="margin-top:8px">${e(m)} có mặt tại ${e(t)}.</p><button class="nut" style="margin-top:16px;width:100%" data-a="taiLaiTrang">${hinh('truoc')}Quay lại</button>`, 'dn'); });
 };
 // Trang đăng nhập chia đôi: trái giới thiệu, phải là form
 // Dòng Ban Chấp hành luôn nằm trên một hàng: tính cỡ chữ theo bề rộng khung (điện thoại hẹp thì để hai hàng)
-const vuaDong = () => {
-  const d = $('.mot-dong'); if (!d) return; d.style.fontSize = d.style.whiteSpace = ''; if (innerWidth <= 820) return;
+const vuaDong = () => document.querySelectorAll('.mot-dong').forEach(d => {
+  d.style.fontSize = d.style.whiteSpace = ''; if (innerWidth <= 820) return;
   d.style.whiteSpace = 'nowrap'; d.style.width = 'max-content'; d.style.fontSize = '20px'; const r = d.getBoundingClientRect().width; d.style.width = '';
-  d.style.fontSize = Math.min(17, Math.floor(d.parentElement.clientWidth / r * 200 - .5) / 10) + 'px';
-};
+  if (r) d.style.fontSize = Math.min(17, Math.floor(d.parentElement.clientWidth / r * 200 - .5) / 10) + 'px';
+});
+const canDong = () => { vuaDong(); document.fonts?.ready.then(vuaDong); document.fonts?.load('600 16px "Roboto Condensed"', 'Ấ').then(vuaDong).catch(() => {}); };
 addEventListener('resize', vuaDong);
 const chiaDoi = than => { document.body.classList.remove('tq', 'con', 'cong');
-  $('#app').innerHTML = `<div class="nen-dn"><div class="doi"><section class="gt"><header><p>Hội Sinh viên Việt Nam Đại học Thái Nguyên</p><p class="mot-dong"><span>Ban Chấp hành Hội Sinh viên</span> <span>Trường Đại học</span> <span>Công nghệ Thông tin</span> <span>và Truyền thông</span></p><p class="clb">Câu lạc bộ Tiếng Trung</p></header>
-  <div class="ba-logo"><img src="logo-truong.webp?v=2" alt="Logo Trường Đại học Công nghệ Thông tin và Truyền thông" width="320" height="320"><img src="logo-hoi.webp?v=2" alt="Logo Hội Sinh viên Việt Nam" width="320" height="320"><img src="logo-clb-tron.webp" alt="Logo Câu lạc bộ Tiếng Trung" width="320" height="320"></div>
+  $('#app').innerHTML = `<div class="nen-dn"><div class="doi"><section class="gt">${dauTruong}
   <div class="ten-ht"><p class="vien">Dành cho Ban Chủ nhiệm</p><h1><span>Hệ thống quản trị</span> <span>câu lạc bộ</span></h1>${khauHieu(SLOGAN)}<p class="mt">Một không gian làm việc tập trung cho Ban Chủ nhiệm: quản lý thành viên, tổ chức sinh hoạt và theo dõi quỹ câu lạc bộ.</p><ul><li>${hinh('thanh-vien')}Thành viên</li><li>${hinh('su-kien')}Điểm danh</li><li>${hinh('quy')}Quỹ CLB</li></ul></div>
   <footer>${hinh('o_khoa')}Truy cập có phân quyền cho từng tài khoản</footer></section><main class="vao"><div>${than}</div></main></div></div>`;
-  vuaDong(); document.fonts?.ready.then(vuaDong); document.fonts?.load('600 16px "Roboto Condensed"', 'Ấ').then(vuaDong).catch(() => {});
+  canDong();
 };
 const trangDangNhap = tb => {
   chiaDoi(`<p class="muc">Đăng nhập hệ thống</p><h2>Chào mừng trở lại <span aria-hidden="true">👋</span></h2><p class="mo">Nhập tài khoản đã được Chủ nhiệm cấp để vào hệ thống.</p>${tb ? `<p class="loi" style="margin:0 0 16px">${e(tb)}</p>` : ''}<form><label class="nhan" for="em">Tên đăng nhập hoặc email</label><div class="o-bt">${hinh('nguoi')}<input id="em" name="em" required autocomplete="username" autocapitalize="none" placeholder="Ví dụ: duchieu"></div><label class="nhan" for="mk">Mật khẩu</label><div class="o-bt mk">${hinh('o_khoa')}<input id="mk" name="mk" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"><button type="button" data-a="hienMK">Hiện</button></div><p class="quen"><button type="button" class="lk" id="quen">Quên mật khẩu?</button></p><p class="loi an" role="alert"></p><button class="nut chinh" type="submit">Đăng nhập ${hinh('di')}</button></form><div class="luu-y">${hinh('o_khoa')}<div><b>Bảo vệ tài khoản</b><p>Không chia sẻ mật khẩu cho người khác. Nếu không đăng nhập được, nhờ Chủ nhiệm đặt lại mật khẩu.</p></div></div>`);

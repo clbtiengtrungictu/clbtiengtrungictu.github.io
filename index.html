@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="ICC - CLB Tiếng Trung ICTU">
 <meta property="og:description" content="ICC - 共同发展，共创辉煌。 Đăng ký tham gia, điểm danh và hoạt động của câu lạc bộ.">
-<meta property="og:image" content="https://clbtiengtrungictu.github.io/chia-se.jpg">
+<meta property="og:image" content="https://clbtiengtrungictu.github.io/chia-se-2.jpg">
 <meta property="og:url" content="https://clbtiengtrungictu.github.io/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -376,6 +376,18 @@ dialog.qr-moi{width:min(1000px,calc(100vw - 24px));overflow:auto}.qr-moi .td{pos
 .nk td.dai-chu p{margin:0}.nk td.dai-chu p+p{margin-top:3px}.nk s{color:var(--mo);text-decoration:none}.nk td{overflow-wrap:anywhere}
 @media(min-width:821px){.nk table{table-layout:fixed}.cuon.lan.nk thead th.k-stt{width:60px}.nk th:nth-child(2){width:150px}.nk th:nth-child(3){width:17%}.nk th:nth-child(4){width:33%}.nk td{white-space:normal}.nk td.dai-chu{min-width:0}}
 @media(max-width:820px){.qr-moi .nd{grid-template-columns:minmax(0,1fr)}.qr-moi .dk-canh{padding-right:90px}.qr-moi .dk-canh ul{display:none}.qr-moi section{padding:18px 18px 22px}.qr-moi .qr svg{width:min(100%,340px)}.nut-qr .nut{flex:1 1 40%}.nut-qr .chinh{flex-basis:100%}}
+/* Tên đơn vị và ba logo trên mọi khung cho người ngoài xem */
+.dau-truong{text-align:center}.dau-truong p{font-family:"Roboto Condensed","Be Vietnam Pro",sans-serif;text-transform:uppercase;font-weight:600;line-height:1.45}
+.co-quan .dau-truong p{font-size:14px}.co-quan .dau-truong p:first-child{font-size:15.5px}.co-quan .dau-truong p+p{margin-top:2px}.co-quan .dau-truong .clb{font-size:21px;font-weight:700;margin-top:7px}.co-quan .ba-logo{margin:14px 0 0;gap:22px}.co-quan .ba-logo img{width:76px;height:76px}
+.ngoai>.o>.co-quan{color:var(--son);margin-bottom:22px}.ngoai.dn>.o{width:min(520px,100%)}.ngoai>.o>.khau-hieu{margin:0 0 18px}
+.cong .ngoai.dk>.o,.qr-moi .nd{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}dialog.qr-moi{width:min(1080px,calc(100vw - 24px))}
+.dk-canh{padding:24px 22px 28px;background:linear-gradient(180deg,rgba(66,7,13,.88),rgba(66,7,13,.68) 22%,rgba(66,7,13,.08) 44%,rgba(60,6,12,.26) 60%,rgba(60,6,12,.88)),url(canh-ngay-doc.webp) 46% 62%/cover #5a2f45}.cuoi-canh{padding:0 8px}
+/* Nút quay lại */
+.lui{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,240,220,.45);background:rgba(255,240,220,.16);color:#fff6ea;display:grid;place-items:center;cursor:pointer}.lui:hover{background:#fff6ea;color:#321113}.dau>.lui+div{margin-right:auto;min-width:0}.lui .hinh{margin:0}
+.lui-c{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:var(--son);text-decoration:none;min-height:32px}.lui-c:hover{text-decoration:underline}.ngoai>.o>.lui-c{margin-top:14px}.dk-xong .nut .hinh,.ngoai.dn .nut .hinh{width:18px;height:18px;margin:0 4px 0 0;stroke-width:2;color:inherit;vertical-align:-4px}.dk-xong .nut{margin-top:12px}
+@media(max-width:820px){.cong .ngoai.dk>.o,.qr-moi .nd{grid-template-columns:minmax(0,1fr)}.dk-canh,.qr-moi .dk-canh{flex-direction:column;align-items:stretch;gap:10px;padding:16px 14px;text-align:center;background:linear-gradient(180deg,rgba(66,7,13,.9),rgba(66,7,13,.62)),url(canh-ngay.webp) 66% 46%/cover}.co-quan .dau-truong p{font-size:12px;line-height:1.35}.co-quan .dau-truong p:first-child{font-size:13px}.co-quan .dau-truong .clb{font-size:17px;margin-top:4px}.co-quan .ba-logo{margin-top:9px;gap:16px}.co-quan .ba-logo img{width:50px;height:50px}.mot-dong{text-wrap:balance}
+  .dau{align-items:center}.dau>.lui+div{flex:1 1 0}.lui{width:40px;height:40px}.qr-moi .td{position:sticky;top:0;justify-content:flex-end;padding:8px 12px;background:var(--giay);z-index:3}}
+@media(max-width:820px){.qr-moi .td{padding:6px 10px}.qr-moi .qr svg{width:min(100%,270px);min-width:200px}.con .dau .hang:has(>.bc){flex-wrap:nowrap}.con .dau .hang:has(>.bc)>.nut{flex:1 1 auto;min-width:0;padding:8px 11px;font-size:14px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -384,6 +396,6 @@ dialog.qr-moi{width:min(1000px,calc(100vw - 24px));overflow:auto}.qr-moi .td{pos
 <script src="thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="thu-vien/qrcode-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
