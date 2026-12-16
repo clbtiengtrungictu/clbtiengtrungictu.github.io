@@ -471,6 +471,25 @@ h3:has(+.ds){margin-bottom:8px}
 .sk-2{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}.sk-2>.luoi,.sk-2>.o,.sk-2 .luoi>.o{margin:0}main>.luoi:last-child{margin-bottom:0}.sk-2 .ds h3{margin:0}
 @media(max-width:1100px){.sk-2{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:821px) and (max-height:900px){.sk-2 .lich-t.to button{min-height:66px;padding:4px 6px}}@media(min-width:821px) and (max-height:760px){.sk-2 .lich-t.to button{min-height:54px}}
+/* Chấm báo có thông báo mới: đỏ, nhịp chậm */
+.chuong-m i{top:8px;right:8px;min-width:0;width:10px;height:10px;padding:0;font-size:0;border-radius:50%;background:#e0121d;box-shadow:0 0 0 2px var(--giay)}
+@media(min-width:821px){.tq .thanh:not(:hover):not(:focus-within) [data-a=moTB] i,.tq.thu .thanh [data-a=moTB] i{left:27px;top:8px;width:10px;height:10px;padding:0;font-size:0;border-radius:50%;background:#e0121d;box-shadow:0 0 0 2px var(--giay)}}
+.thanh>button,.thanh .day{position:relative;z-index:1}.vien-nav{position:absolute;z-index:0;border-radius:24px;background:var(--nut);pointer-events:none}.tq .thanh button.cho-vien{background:none!important;box-shadow:none!important}
+@media(prefers-reduced-motion:no-preference){
+  [data-a=moTB] i::after{content:"";position:absolute;inset:0;border-radius:50%;background:#e0121d;animation:lan 2.6s ease-out infinite;pointer-events:none}
+  .thanh:hover [data-a=moTB] i::after,.thanh:focus-within [data-a=moTB] i::after{border-radius:20px}.thu .thanh [data-a=moTB] i::after{border-radius:50%!important}
+  [data-a=moTB]:has(>i) .hinh{transform-origin:50% 15%;animation:rung 5.2s ease-in-out 1s infinite}
+  @keyframes lan{0%{transform:scale(1);opacity:.55}55%,100%{transform:scale(2.5);opacity:0}}
+  @keyframes rung{0%,14%,100%{transform:none}3%{transform:rotate(11deg)}6%{transform:rotate(-9deg)}9%{transform:rotate(5deg)}12%{transform:rotate(-2deg)}}
+  /* Hộp thoại, menu, thông báo ngắn, trang công khai */
+  dialog{opacity:0;transform:translateY(14px) scale(.985);transition:opacity .16s ease-out,transform .2s cubic-bezier(.22,.8,.3,1),display .16s allow-discrete,overlay .16s allow-discrete}dialog[open]{opacity:1;transform:none}
+  @starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.985)}dialog[open]::backdrop{opacity:0}}
+  dialog::backdrop{opacity:0;transition:opacity .16s ease-out,display .16s allow-discrete,overlay .16s allow-discrete}dialog[open]::backdrop{opacity:1}
+  #menu-bc,#o-chon,#o-lich{animation:bat .13s ease-out}@keyframes bat{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+  #bao>div{animation:len .22s cubic-bezier(.22,.8,.3,1)}@keyframes len{from{opacity:0;transform:translateY(12px)}}
+  .cong .ngoai>.o,.doi{animation:len .36s cubic-bezier(.22,.8,.3,1)}
+  .nut,.vien-t,.nut-d,.mui-t,.lui,.tron,.o-sn{transition:transform .12s ease-out,background-color .15s,border-color .15s,color .15s,box-shadow .15s}.nut:active,.vien-t:active,.nut-d:active,.mui-t:active,.lui:active,.tron:active,.o-sn:active,.mo-trang:active{transform:scale(.97)}.mo-trang{transition:transform .12s ease-out,border-color .15s}.mo-trang em .hinh{transition:transform .18s}.mo-trang:hover em .hinh{transform:translateX(4px)}
+}
 </style>
 </head>
 <body>
@@ -479,6 +498,6 @@ h3:has(+.ds){margin-bottom:8px}
 <script src="thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="thu-vien/qrcode-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=44"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>
