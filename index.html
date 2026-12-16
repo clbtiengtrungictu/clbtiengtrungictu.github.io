@@ -461,6 +461,13 @@ h3:has(+.ds){margin-bottom:8px}
 @media(min-width:821px){.canh-dau{margin-bottom:0!important}.duoi-c{position:relative}.duoi-c>.tam-k{position:absolute;right:0;bottom:0}.mui-t{position:absolute;bottom:118px;z-index:2}.mui-t.trai{left:-28px}.mui-t.phai{right:-28px}}
 @media(max-width:820px){.tam-d{justify-content:space-between;margin-top:12px}.mui-t{box-shadow:none;border-color:var(--vien)}.tam-n{max-height:none;min-height:290px}.tam-k{padding-bottom:16px!important}}
 @media(prefers-reduced-motion:no-preference){.vao-phai{animation:vao-p .24s ease-out}.vao-trai{animation:vao-t .24s ease-out}@keyframes vao-p{from{opacity:0;transform:translateX(26px)}}@keyframes vao-t{from{opacity:0;transform:translateX(-26px)}}}
+/* Ban, quỹ, cài đặt vừa một màn hình */
+.l-ban{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}.l-ban>.o{margin:0}
+.mo-trang{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--vien-k);padding:13px 20px!important}.mo-trang>span:nth-child(2){flex:1;min-width:0}.mo-trang b,.mo-trang small{display:block}.mo-trang small{color:var(--mo);font-size:13.5px}.mo-trang em{font-style:normal;font-weight:600;color:var(--son);display:flex;align-items:center;gap:8px;white-space:nowrap}.mo-trang em .hinh{width:18px;height:18px;margin:0}.mo-trang:hover{border-color:var(--son)}
+.hai-o{margin:0;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.hai-o>.o{margin:0}.hai-o .ung-dung{align-content:center}
+@media(max-width:1000px){.hai-o{grid-template-columns:minmax(0,1fr)}}@media(max-width:820px){.mo-trang em{font-size:0;gap:0}}
+.con main .loc>.tab{background:var(--kinh2);border:1px solid var(--vien-k);border-radius:30px;padding:4px;flex-wrap:nowrap;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}.loc>.tab button{white-space:nowrap}
+@media(max-width:820px){.con main .loc>.tab{width:100%}.loc>.tab button{flex:1;padding:7px 9px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -469,6 +476,6 @@ h3:has(+.ds){margin-bottom:8px}
 <script src="thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="thu-vien/qrcode-1.4.4.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>
