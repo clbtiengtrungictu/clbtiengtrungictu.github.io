@@ -242,6 +242,65 @@ begin
   return null;
 end $$;
 
+-- Nhắc liên kết Zalo trong một ngày: gửi hướng dẫn, gọi tên người chưa liên kết lúc 9, 12, 15, 21 giờ, đủ người thì dừng
+alter table public.zalo add column if not exists lk_nhac date;
+
+-- Tên các tài khoản đang hoạt động chưa liên kết
+create or replace function public.zl_lk_chua(out n int, out ds text) language sql stable security definer set search_path = '' as $$
+  select count(*)::int, string_agg('**@' || public.zl_sach(b.ho_ten, 60) || '**', ', ' order by b.ho_ten)
+  from public.bcn b where b.hoat_dong and not exists (select 1 from public.zalo_nguoi n where n.bcn_id = b.id) $$;
+
+create or replace function public.zl_lk_cach() returns text language sql stable security definer set search_path = '' as $$
+  select E'1. Mở web, vào **Tài khoản**, bấm **Liên kết Zalo**: ' || (select web from public.zalo where id = 1) || E'#tai-khoan\n2. Trong nhóm này gõ **@**, chọn **' || coalesce((select public.zl_sach(ten_bot, 60) from public.zalo where id = 1), 'bot') || E'**, nhắn: **liên kết** kèm mã 6 số trên web\n3. Em báo đã liên kết là xong' $$;
+
+-- Bắt đầu nhắc trong ngày hôm nay: tạo việc, gửi hướng dẫn ngay
+create or replace function public.zl_lk_bat() returns text language plpgsql security definer set search_path = '' as $$
+declare d date := public.zl_vn(now())::date; h int := extract(hour from public.zl_vn(now())); c record; v uuid; con text;
+begin
+  select * into c from public.zl_lk_chua();
+  if c.n = 0 then return 'Mọi tài khoản đã liên kết Zalo.'; end if;
+  update public.zalo set lk_nhac = d where id = 1;
+  select id into v from public.cong_viec where tieu_de = 'Liên kết tài khoản Zalo với web' and trang_thai <> 'Xong' limit 1;
+  if v is null then
+    insert into public.cong_viec (tieu_de, mo_ta, han, uu_tien) values ('Liên kết tài khoản Zalo với web', 'Mỗi tài khoản Ban Chủ nhiệm liên kết Zalo một lần ở trang Tài khoản, để ghi việc xong, vắng có phép, đóng quỹ qua bot. Bot nhắc trong nhóm lúc 9, 12, 15, 21 giờ và tự chuyển sang Xong khi đủ người.', d, 'Gấp') returning id into v;
+  end if;
+  -- Việc này đã có lời nhắc riêng, không để nhắc việc 3 ngày gửi trùng
+  insert into public.zalo_viec_nhac (viec_id, ngay) values (v, d) on conflict do nothing;
+  select string_agg(x || 'h', ', ' order by x) into con from unnest(array[9, 12, 15, 21]) x where x > h;
+  perform public.zl_xep('lk:' || d || ':bat', 'Nhắc liên kết', c.n || ' người', E'{big}**📲 LIÊN KẾT ZALO VỚI TÀI KHOẢN WEB**{/big}\nTừ nay ghi việc xong, vắng có phép, đóng quỹ ngay trong nhóm này bằng cách nhắn em. Mỗi người làm một lần:\n'
+    || public.zl_lk_cach() || E'\n\nNhắn **@' || coalesce((select public.zl_sach(ten_bot, 40) from public.zalo where id = 1), 'bot') || E' lệnh** để xem cách ghi.\n\nChưa liên kết (' || c.n || '): ' || c.ds || coalesce(E'\nEm sẽ nhắc lại lúc ' || con || ' hôm nay.', ''), '10 hours');
+  return 'Đã gửi hướng dẫn, ' || c.n || ' người chưa liên kết.';
+end $$;
+
+-- Gọi mỗi phút trong zl_soan
+create or replace function public.zl_lk_nhac(p_luc timestamptz) returns void language plpgsql security definer set search_path = '' as $$
+declare z public.zalo; v timestamp := public.zl_vn(p_luc); d date := v::date; h int := extract(hour from v); c record;
+begin
+  select * into z from public.zalo where id = 1;
+  if z.lk_nhac is distinct from d then return; end if;
+  select * into c from public.zl_lk_chua();
+  if c.n = 0 then
+    update public.zalo set lk_nhac = null where id = 1;
+    update public.cong_viec set trang_thai = 'Xong' where tieu_de = 'Liên kết tài khoản Zalo với web' and trang_thai <> 'Xong';
+    perform public.zl_xep('lk:' || d || ':du', 'Nhắc liên kết', 'Đủ người', '🎉 Cả Ban Chủ nhiệm đã liên kết Zalo. Cảm ơn mọi người! Nhắn **lệnh** để xem cách ghi qua em.');
+    return;
+  end if;
+  if h in (9, 12, 15, 21) and not exists (select 1 from public.zalo_tin where khoa in ('lk:' || d || ':' || h, 'lk:' || d || ':bat') and tao > p_luc - interval '50 minutes') then
+    perform public.zl_xep('lk:' || d || ':' || h, 'Nhắc liên kết', c.n || ' người', '⏰ **Còn ' || c.n || E' người chưa liên kết Zalo:** ' || c.ds || E'\n' || public.zl_lk_cach()
+      || case when h = 21 then E'\nĐây là lần nhắc cuối hôm nay.' else '' end, '2 hours');
+  end if;
+  if h >= 22 then update public.zalo set lk_nhac = null where id = 1; end if;
+end $$;
+
+-- Nút trên web cho người được chỉnh bot
+create or replace function public.zalo_lk_nhac() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare t text;
+begin
+  perform public.zalo_la_cn();
+  t := public.zl_lk_bat(); perform public.zalo_ghi('Nhắc liên kết Zalo');
+  return public.zalo_tt() || jsonb_build_object('bao', t);
+end $$;
+
 -- Lệnh chờ xác nhận (đóng quỹ), mỗi người một lệnh, hết hạn sau 10 phút
 create table if not exists public.zalo_cho (ai text primary key, lenh jsonb not null, han timestamptz not null);
 alter table public.zalo_cho enable row level security;
@@ -539,6 +598,8 @@ begin
   if z.bat_thang and extract(day from d) = 1 and h >= 8 and h < 12 and not exists (select 1 from public.zalo_tin where khoa = 'thang:' || to_char(d - 1, 'YYYY-MM')) then
     perform public.zl_xep('thang:' || to_char(d - 1, 'YYYY-MM'), 'Báo cáo tháng', to_char(d - 1, 'MM/YYYY'), public.zl_thang(d - 1));
   end if;
+  -- Nhắc liên kết Zalo trong ngày đã bật
+  perform public.zl_lk_nhac(p_luc);
   -- 4. Tổng kết sáng thứ Hai
   if z.bat_tuan and extract(dow from d) = 1 and h >= 8 and h < 12 and not exists (select 1 from public.zalo_tin where khoa = 'tuan:' || d) then
     perform public.zl_xep('tuan:' || d, 'Tổng kết tuần', to_char(d, 'DD/MM'), E'{big}**🗓 Tổng kết đầu tuần ' || to_char(d, 'DD/MM') || E'**{/big}\n' || public.zl_quy() || E'\n\n' || public.zl_lich(7) || E'\n\n' || public.zl_viec() || E'\n\n' || public.zl_don() || E'\n\n' || public.zl_sn(7) || E'\n\n' || public.zl_vang());
@@ -921,7 +982,7 @@ create or replace function public.zalo_tt() returns jsonb language plpgsql stabl
 begin
   if public.vai_tro_toi() is null then raise exception 'Không có quyền'; end if;
   return (select jsonb_build_object('co_bot', z.token is not null, 'ten_bot', z.ten_bot, 'co_nhom', z.nhom_id is not null, 'nhom_ten', z.nhom_ten,
-    'bat', z.bat, 'bat_don', z.bat_don, 'bat_sk', z.bat_sk, 'bat_tuan', z.bat_tuan, 'bat_hoi', z.bat_hoi, 'bat_viec', z.bat_viec, 'bat_chot', z.bat_chot, 'bat_ghi', z.bat_ghi, 'bat_canh', z.bat_canh, 'bat_thang', z.bat_thang, 'quy_min', z.quy_min, 'lien_ket', coalesce((select jsonb_agg(jsonb_build_object('ho_ten', b.ho_ten, 'zalo', n.ten) order by b.ho_ten) from public.zalo_nguoi n join public.bcn b on b.id = n.bcn_id and b.hoat_dong), '[]'), 'nguoi_sn', z.nguoi_sn, 'nguoi_sk', z.nguoi_sk, 'gio', z.gio, 'mau', z.mau, 'dang_cho', z.ma_cho is not null and z.ma_han > now(),
+    'bat', z.bat, 'bat_don', z.bat_don, 'bat_sk', z.bat_sk, 'bat_tuan', z.bat_tuan, 'bat_hoi', z.bat_hoi, 'bat_viec', z.bat_viec, 'bat_chot', z.bat_chot, 'bat_ghi', z.bat_ghi, 'bat_canh', z.bat_canh, 'bat_thang', z.bat_thang, 'quy_min', z.quy_min, 'lk_nhac', z.lk_nhac = public.zl_vn(now())::date, 'lien_ket', coalesce((select jsonb_agg(jsonb_build_object('ho_ten', b.ho_ten, 'zalo', n.ten) order by b.ho_ten) from public.zalo_nguoi n join public.bcn b on b.id = n.bcn_id and b.hoat_dong), '[]'), 'nguoi_sn', z.nguoi_sn, 'nguoi_sk', z.nguoi_sk, 'gio', z.gio, 'mau', z.mau, 'dang_cho', z.ma_cho is not null and z.ma_han > now(),
     'thang_nay', (select count(*) from public.zalo_tin where xong and luc >= (date_trunc('month', public.zl_vn(now())) at time zone 'Asia/Ho_Chi_Minh')),
     'gan_day', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'loai', g.loai, 'ten', g.ten, 'luc', coalesce(g.luc, g.tao), 'xong', g.xong, 'loi', g.loi, 'cho', not g.xong and g.lan < 4 and g.het_han > now(), 'tv', public.zl_tv(g.khoa), 'nam', extract(year from public.zl_vn(g.tao))) order by g.id desc) from (select * from public.zalo_tin where loai <> 'Hỏi đáp' and not huy order by id desc limit 8) g), '[]'))
     from public.zalo z where z.id = 1);
@@ -1111,7 +1172,7 @@ do $$ declare f text; begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (p.proname like 'zl\_%' or p.proname like 'zalo\_%' or p.proname like 'thiep\_%' or p.proname like 'quy\_%' or p.proname in ('gui_sinh_nhat', 'sk_gui_kq')) loop
     execute 'revoke all on function ' || f || ' from public, anon, authenticated';
   end loop;
-  foreach f in array array['zalo_tt()','zalo_luu_bot(text)','zalo_nghe(text,text)','zalo_tim_nhom(text)','zalo_luu(jsonb)','zalo_thu()','thiep_luu(uuid,int,text)','thiep_gui(uuid,int)','thiep_ve_nhom(uuid,int)','zalo_tin_lai(bigint)','zalo_tin_huy(bigint)','zalo_hoi_ds()','zalo_hoi_luu(jsonb)','zalo_hoi_xoa(uuid)','zalo_hoi_thu(text)','thiep_cho(uuid,int)','sk_gui_kq(uuid)','quy_chuyen(uuid,uuid,bigint,date,text,boolean)','quy_huy_chuyen(uuid)','quy_gop(uuid,uuid,date,text,boolean)','quy_xep(uuid)','quy_doi_dong(uuid,uuid,bigint)','zalo_lk_tt()','zalo_lk_ma()','zalo_lk_bo()'] loop
+  foreach f in array array['zalo_tt()','zalo_luu_bot(text)','zalo_nghe(text,text)','zalo_tim_nhom(text)','zalo_luu(jsonb)','zalo_thu()','thiep_luu(uuid,int,text)','thiep_gui(uuid,int)','thiep_ve_nhom(uuid,int)','zalo_tin_lai(bigint)','zalo_tin_huy(bigint)','zalo_hoi_ds()','zalo_hoi_luu(jsonb)','zalo_hoi_xoa(uuid)','zalo_hoi_thu(text)','thiep_cho(uuid,int)','sk_gui_kq(uuid)','quy_chuyen(uuid,uuid,bigint,date,text,boolean)','quy_huy_chuyen(uuid)','quy_gop(uuid,uuid,date,text,boolean)','quy_xep(uuid)','quy_doi_dong(uuid,uuid,bigint)','zalo_lk_tt()','zalo_lk_ma()','zalo_lk_bo()','zalo_lk_nhac()'] loop
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
   grant execute on function public.zalo_nhan(json) to anon;
