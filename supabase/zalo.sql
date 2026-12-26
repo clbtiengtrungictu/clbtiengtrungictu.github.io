@@ -46,6 +46,10 @@ alter table public.zalo_tin add column if not exists chuyen_boi text;
 create table if not exists public.zalo_viec (viec_id uuid not null references public.cong_viec(id) on delete cascade, ngay date not null, primary key (viec_id, ngay));
 alter table public.zalo_viec enable row level security;
 revoke all on public.zalo_viec from public, anon, authenticated;
+-- Ngày đã nhắc từng việc, để 3 ngày nhắc một lần
+create table if not exists public.zalo_viec_nhac (viec_id uuid not null references public.cong_viec(id) on delete cascade, ngay date not null, primary key (viec_id, ngay));
+alter table public.zalo_viec_nhac enable row level security;
+revoke all on public.zalo_viec_nhac from public, anon, authenticated;
 alter table public.thanh_vien add column if not exists khong_chuc boolean not null default false;
 drop table if exists public.zalo_gui;
 alter table public.zalo enable row level security;
@@ -215,12 +219,17 @@ begin
     end if;
     if z.bat_sk and h >= 7 then perform public.zl_xep('skx:' || s.id, 'Kết quả buổi', s.ten, public.zl_kq(s.id)); end if;
   end loop;
-  -- Công việc: nhắc trước 3 ngày so với hạn hoặc ngày diễn ra sự kiện, mỗi việc một lần cho mỗi hạn
+  -- Công việc có hạn hoặc gắn sự kiện, chưa xong: cứ 3 ngày nhắc tên người phụ trách một lần, quá hạn vẫn nhắc đến khi xong
   if z.bat_viec and h between 8 and 21 then
-    with v as (select c.id, c.tieu_de, c.uu_tien, m2.ho_ten, k1.ten sk, least(c.han, public.zl_vn(k1.bat_dau)::date) ng from public.cong_viec c left join public.thanh_vien m2 on m2.id = c.phu_trach_id left join public.su_kien k1 on k1.id = c.su_kien_id and k1.deleted_at is null where c.trang_thai <> 'Xong'),
-    moi as (insert into public.zalo_viec (viec_id, ngay) select v.id, v.ng from v where v.ng between d and d + 3 on conflict do nothing returning viec_id)
-    select count(*), string_agg('- ' || to_char(v.ng, 'DD/MM') || case when v.ng = d then ' (hôm nay)' else ' (còn ' || v.ng - d || ' ngày)' end || ': **' || public.zl_sach(v.tieu_de, 90) || '**, ' || coalesce(nullif(public.zl_sach(v.ho_ten, 60), ''), 'chưa giao ai') || case when v.sk is not null then ', cho ' || public.zl_sach(v.sk, 60) else '' end || case when v.uu_tien = 'Gấp' then ' {red}Gấp{/red}' else '' end, E'\n' order by v.ng) into n, ds from v join moi on moi.viec_id = v.id;
-    if n > 0 then perform public.zl_xep('viec:' || extract(epoch from clock_timestamp()), 'Nhắc việc', n || ' việc', E'📌 **Nhắc việc sắp đến hạn**\n' || ds || E'\nCập nhật tại ' || z.web || '#viec'); end if;
+    with v as (select c.id, c.tieu_de, c.uu_tien, c.trang_thai, m2.ho_ten, k1.ten sk, coalesce(least(c.han, public.zl_vn(k1.bat_dau)::date), c.han, public.zl_vn(k1.bat_dau)::date) ng
+        from public.cong_viec c left join public.thanh_vien m2 on m2.id = c.phu_trach_id left join public.su_kien k1 on k1.id = c.su_kien_id and k1.deleted_at is null where c.trang_thai <> 'Xong'),
+    den as (select v.* from v where v.ng is not null and not exists (select 1 from public.zalo_viec_nhac x where x.viec_id = v.id and x.ngay > d - 3)),
+    moi as (insert into public.zalo_viec_nhac (viec_id, ngay) select den.id, d from den on conflict do nothing returning viec_id)
+    select count(*), string_agg(case when x.r <= 12 then '- ' || coalesce('**@' || nullif(public.zl_sach(x.ho_ten, 60), '') || '**', '{red}Chưa giao ai{/red}') || ': ' || public.zl_sach(x.tieu_de, 90)
+        || ', hạn ' || to_char(x.ng, 'DD/MM') || case when x.ng < d then ' {red}(quá ' || d - x.ng || ' ngày){/red}' when x.ng = d then ' (hôm nay)' else ' (còn ' || x.ng - d || ' ngày)' end
+        || case when x.sk is not null then ', cho ' || public.zl_sach(x.sk, 60) else '' end || case when x.trang_thai = 'Đang làm' then ', đang làm' else '' end || case when x.uu_tien = 'Gấp' then ' {red}Gấp{/red}' else '' end end, E'\n' order by x.r)
+      into n, ds from (select den.*, row_number() over (order by den.ng, den.tieu_de) r from den join moi on moi.viec_id = den.id) x;
+    if n > 0 then perform public.zl_xep('viec:' || d, 'Nhắc việc', n || ' việc', E'📌 **Nhắc việc chưa xong**\n' || ds || case when n > 12 then E'\n- và ' || (n - 12) || ' việc nữa' else '' end || E'\nLàm xong nhớ đổi trạng thái tại ' || z.web || E'#viec, em sẽ thôi nhắc. Chưa xong em nhắc lại sau 3 ngày.'); end if;
   end if;
   -- Tin còn chờ người chuyển sang cộng đồng: nhắc lại lúc 12 giờ và 19 giờ
   if h in (12, 19) then
