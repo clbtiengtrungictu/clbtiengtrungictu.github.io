@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 53, PHIEN_BAN = 'v1.2', NGAY_PB = '2026-12-16';
+const BAN = 54, PHIEN_BAN = 'v1.2', NGAY_PB = '2026-12-16';
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -1066,7 +1066,7 @@ const veLK = () => {
     : s.ma ? `<p style="margin-top:8px">Trong nhóm Zalo Ban Chủ nhiệm, gõ <b>@</b>, chọn <b>${e(s.ten_bot || 'bot CLB')}</b> rồi nhắn:</p><p class="ma-lk">liên kết <b>${e(s.ma)}</b></p><p class="mo nho" role="status">Mã dùng trong 10 phút. Trang tự cập nhật khi xong.</p>${s.co_nhom ? '' : '<p class="tin v">Bot chưa bật Hỏi nhanh trong nhóm. Nhờ Chủ nhiệm bật ở Cài đặt, Bot Zalo.</p>'}<div class="hang"><button class="nut" data-a="lkMa">Lấy mã khác</button></div>`
     : `<p class="mo" style="margin-top:8px">Liên kết một lần để ghi việc xong, vắng có phép, đóng quỹ bằng cách nhắn bot trong nhóm Zalo Ban Chủ nhiệm.</p><div class="hang"><button class="nut chinh" data-a="lkMa">Liên kết Zalo</button></div>`}`;
 };
-const taiLK = () => api.goi('zalo_lk_tt').then(z => { LK = z; veLK(); }).catch(x => { const o = $('#lk-zalo'); if (o) o.innerHTML = `<h2>Liên kết Zalo</h2><p class="loi">${e(dichLoi(x))}</p>`; });
+const taiLK = () => api.goi('zalo_lk_tt').then(z => { LK = z; veLK(); if (z.ma && !z.lk) choLK(); }).catch(x => { const o = $('#lk-zalo'); if (o) o.innerHTML = `<h2>Liên kết Zalo</h2><p class="loi">${e(dichLoi(x))}</p>`; });
 const choLK = () => {
   clearTimeout(lkHen); const het = Date.now() + 6e5;
   const vong = async () => { if (!$('#lk-zalo') || !LK?.ma || Date.now() > het) return; try { const z = await api.goi('zalo_lk_tt'); if (z.lk) { LK = z; veLK(); bao('Đã liên kết Zalo'); return; } } catch { } lkHen = setTimeout(vong, 3000); };
