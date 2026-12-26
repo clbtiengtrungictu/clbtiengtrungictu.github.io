@@ -50,11 +50,14 @@ declare z public.zalo; k text := btrim(regexp_replace(public.zl_kd(p), '\s+', ' 
   tien bigint; ht text; dot record; d date := public.zl_vn(now())::date; ngay date; cu public.diem_danh;
 begin
   select * into z from public.zalo where id = 1;
+  -- Bỏ phần nhắc tên bot (Zalo có thể ghi khác tên đã lưu, như @Bot 小安安可爱)
+  k := btrim(regexp_replace(regexp_replace(k, '[^a-z0-9/.,: -]', ' ', 'g'), '\s+', ' ', 'g'));
+  k := btrim(regexp_replace(k, '^(@?\s*bot\s*)+', ''));
   k := btrim(regexp_replace(k, '^[^a-z0-9]+|[.!?]+$', '', 'g'));
   if k ~ '^(lenh|cac lenh|huong dan|help|giup)$' then return public.zl_huong_dan(); end if;
 
   -- Liên kết Zalo với tài khoản web bằng mã 6 số lấy ở trang Tài khoản
-  x := regexp_match(k, '^(?:lien ket|ket noi|lk)(?: zalo)?(?: ma)? (\d{6})$');
+  x := regexp_match(k, '^(?:(?:lien ket|ket noi|lk)(?: zalo)?(?: ma)? )?(\d{6})$');
   if x is not null then
     select l.*, b.ho_ten, b.vai_tro into r from public.zalo_lk l join public.bcn b on b.id = l.bcn_id and b.hoat_dong where l.ma = x[1] and l.han > now();
     if r.bcn_id is null then return 'Mã không đúng hoặc đã quá 10 phút. Vào trang Tài khoản trên web, bấm **Liên kết Zalo** để lấy mã mới.'; end if;
