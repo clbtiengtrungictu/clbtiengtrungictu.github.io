@@ -1,0 +1,188 @@
+// Trang lễ tân check-in. Dùng chung tài khoản đăng nhập với trang quản trị CLB.
+(() => {
+'use strict';
+const CH = window.CAU_HINH || {};
+const KHO_ANH = 'https://tbmauxgqwnqffuoqpclm.supabase.co/storage/v1/object/public/su-kien/';
+const K_HANG = 'ck_hang_v1', K_DS = 'ck_ds_v1';
+const $ = s => document.getElementById(s);
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+const gio = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const docKho = (k, md) => { try { return JSON.parse(localStorage.getItem(k)) ?? md; } catch { return md; } };
+const ghiKho = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let sb, ds = docKho(K_DS, []), hang = docKho(K_HANG, []), loc = 'chua', dangGui = false, ketNoi = 'dang', moId = null, henBao;
+
+function ngoai(h) { document.body.innerHTML = `<div class="ngoai">${h}</div>`; }
+if (window.top !== window.self) { ngoai('<h1>Không mở được trong khung</h1><p>Hãy mở trang này trong cửa sổ riêng.</p>'); return; }
+
+const anhSrc = l => (/^anh\/[a-z0-9-]+\.(jpg|png|webp)$/.test(l) || (l || '').startsWith(KHO_ANH)) ? l : '';
+const chuDau = t => { const w = String(t).replace(/^(CLB|TS\.|ThS\.|Ông|Bà|Anh|Chị|BCH)\s+/i, '').trim().split(/\s+/); return e((w[0] || '?')[0].toUpperCase()); };
+const anh = k => { const s = anhSrc(k.logo); return s ? `<img src="${e(s)}" alt="" loading="lazy" style="background:${/^#[0-9a-f]{6}$/.test(k.logo_nen) ? k.logo_nen : '#fff'}">` : chuDau(k.ten); };
+const choGui = id => hang.some(h => h.id === id);
+const apHang = () => { for (const h of hang) { const k = ds.find(x => x.id === h.id); if (k && !k.den_luc) k.den_luc = h.luc; } };
+
+// ---------- Danh sách ----------
+function ve() {
+  const q = bo($('o').value.trim());
+  const den = ds.filter(k => k.den_luc).length;
+  $('den').textContent = den; $('tong').textContent = ds.length;
+  $('nChua').textContent = ds.length - den; $('nDa').textContent = den;
+  $('xoaTim').hidden = !q;
+  let l = ds;
+  if (q) l = l.filter(k => bo(k.ten + ' ' + k.don_vi + ' ' + k.ten_chay).includes(q));
+  else if (loc === 'chua') l = l.filter(k => !k.den_luc);
+  else if (loc === 'da') l = l.filter(k => k.den_luc).sort((a, b) => b.den_luc.localeCompare(a.den_luc));
+  document.querySelectorAll('.loc button').forEach(b => { b.classList.toggle('chon', !q && b.dataset.loc === loc); b.setAttribute('aria-selected', !q && b.dataset.loc === loc); });
+  $('ds').innerHTML = l.map(k => {
+    const nhan = choGui(k.id) ? '<span class="nhan cho">Chờ gửi</span>' : k.den_luc ? `<span class="nhan da">Đã đến ${gio(k.den_luc)}</span>` : k.vi_tri === 'vip' ? '<span class="nhan vip">VIP</span>' : '';
+    return `<li class="${k.den_luc ? 'da-den' : ''}"><button data-id="${e(k.id)}"><span class="anh">${anh(k)}</span><span class="ttin"><b>${e(k.ten)}</b><span>${e(k.don_vi || k.nhom)}</span></span>${nhan}</button></li>`;
+  }).join('');
+  const r = $('rong');
+  r.hidden = l.length > 0;
+  r.textContent = q ? `Không thấy khách nào khớp "${$('o').value.trim()}". Thử gõ một phần tên khác.` : loc === 'chua' ? 'Tất cả khách mời đã đến.' : loc === 'da' ? 'Chưa có khách nào check-in.' : 'Danh sách khách mời đang trống.';
+  if (moId) moThe(moId, true);
+}
+
+async function taiDs() {
+  const { data, error } = await sb.from('ck_khach').select('id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc').order('vi_tri').order('thu_tu');
+  if (error) throw error;
+  const thu = { vip: 0, trai: 1, phai: 2 };
+  ds = data.sort((a, b) => thu[a.vi_tri] - thu[b.vi_tri] || a.thu_tu - b.thu_tu);
+  apHang(); ghiKho(K_DS, ds); ve();
+}
+
+// ---------- Kết nối ----------
+const loiMang = er => !navigator.onLine || /fetch|network|load failed|timeout|abort/i.test(er?.message || '') || (er?.status >= 500);
+function veMang() {
+  const m = $('mang'), n = hang.length;
+  if (!navigator.onLine || ketNoi === 'mat') { m.hidden = false; m.className = 'mang loi'; m.textContent = `Mất kết nối, đang thử lại${n ? ` · ${n} lượt check-in đang chờ gửi` : ''}. Cứ check-in bình thường, máy sẽ tự gửi khi có mạng.`; }
+  else if (n) { m.hidden = false; m.className = 'mang'; m.textContent = `Đang gửi ${n} lượt check-in còn chờ…`; }
+  else m.hidden = true;
+}
+
+async function guiBu() {
+  if (dangGui || !hang.length) return veMang();
+  dangGui = true;
+  try {
+    while (hang.length) {
+      const h = hang[0];
+      const { error } = await sb.rpc('ck_vao', { p_id: h.id, p_luc: h.luc });
+      if (error) {
+        if (loiMang(error)) { ketNoi = 'mat'; break; }
+        hang.shift(); ghiKho(K_HANG, hang);
+        const k = ds.find(x => x.id === h.id); bao(`Không gửi được check-in${k ? ' của ' + k.ten : ''}: ${error.message}`, true);
+        if (/quyền/i.test(error.message)) break;
+        continue;
+      }
+      ketNoi = 'on'; hang.shift(); ghiKho(K_HANG, hang);
+    }
+  } finally { dangGui = false; veMang(); ve(); }
+}
+
+// ---------- Thao tác ----------
+async function checkIn(id) {
+  const k = ds.find(x => x.id === id); if (!k || k.den_luc) return;
+  const luc = new Date().toISOString();
+  k.den_luc = luc; dongThe(); ve();
+  const { data, error } = await sb.rpc('ck_vao', { p_id: id, p_luc: luc });
+  if (error) {
+    if (loiMang(error)) { hang.push({ id, luc }); ghiKho(K_HANG, hang); ketNoi = 'mat'; veMang(); ve(); bao(`Đã ghi ${k.ten}. Máy sẽ tự gửi khi có mạng.`); return; }
+    k.den_luc = null; ve(); bao(error.message, true); return;
+  }
+  ketNoi = 'on'; veMang();
+  if (data?.da_den) { k.den_luc = data.luc; ve(); bao(`${k.ten} đã được check-in trước đó lúc ${gio(data.luc)}.`); return; }
+  k.den_luc = data?.luc || luc; ghiKho(K_DS, ds); ve();
+  bao(`Đã check-in ${k.ten}`, false, 'Hoàn tác', () => huy(id, true));
+}
+
+async function huy(id, nhanh) {
+  const k = ds.find(x => x.id === id); if (!k) return;
+  if (choGui(id)) { hang = hang.filter(h => h.id !== id); ghiKho(K_HANG, hang); k.den_luc = null; dongThe(); veMang(); ve(); bao(`Đã hoàn tác ${k.ten}`); return; }
+  if (!nhanh && !confirm(`Hoàn tác check-in của ${k.ten}? Khách sẽ trở về "Chưa đến".`)) return;
+  const { error } = await sb.rpc('ck_huy', { p_id: id });
+  if (error) { bao(loiMang(error) ? 'Cần có mạng để hoàn tác. Thử lại sau ít giây.' : error.message, true); return; }
+  k.den_luc = null; ghiKho(K_DS, ds); dongThe(); ve(); bao(`Đã hoàn tác ${k.ten}`);
+}
+
+async function chaoLai(id) {
+  const k = ds.find(x => x.id === id); if (!k) return;
+  const { error } = await sb.rpc('ck_lenh', { p_loai: 'chao_lai', p_id: id });
+  if (error) { bao(loiMang(error) ? 'Cần có mạng để chào lại.' : error.message, true); return; }
+  dongThe(); bao(`Màn LED sẽ chào lại ${k.ten}`);
+}
+
+// ---------- Thẻ xác nhận ----------
+function moThe(id, capNhat) {
+  const k = ds.find(x => x.id === id); if (!k) return dongThe();
+  moId = id;
+  $('cAnh').innerHTML = anh(k); $('cTen').textContent = k.ten; $('cDv').textContent = k.don_vi || k.nhom;
+  const tt = $('cTt'), n = $('cNut');
+  if (choGui(id)) { tt.className = 'c-tt'; tt.textContent = `Đã ghi lúc ${gio(k.den_luc)}, đang chờ gửi`; n.innerHTML = '<button class="nut canh" data-a="huy">Hoàn tác</button><button class="nut nhe" data-a="dong">Đóng</button>'; }
+  else if (k.den_luc) { tt.className = 'c-tt da'; tt.textContent = `Đã check-in lúc ${gio(k.den_luc)}`; n.innerHTML = '<button class="nut" data-a="chao">Chào lại trên màn LED</button><button class="nut canh" data-a="huy">Hoàn tác check-in</button><button class="nut nhe" data-a="dong">Đóng</button>'; }
+  else { tt.className = 'c-tt'; tt.textContent = k.vi_tri === 'vip' ? 'Khách VIP' : ''; n.innerHTML = '<button class="nut chinh" data-a="vao">Check-in</button><button class="nut nhe" data-a="dong">Hủy</button>'; }
+  $('chan').hidden = false;
+  if (!capNhat) n.querySelector('button')?.focus();
+}
+function dongThe() { moId = null; $('chan').hidden = true; }
+
+function bao(chu, loi, nut, fn) {
+  clearTimeout(henBao);
+  const b = $('bao'), bn = $('baoNut');
+  b.className = 'bao' + (loi ? ' loi' : ''); $('baoChu').textContent = chu;
+  bn.hidden = !nut; bn.textContent = nut || ''; bn.onclick = nut ? () => { b.hidden = true; fn(); } : null;
+  b.hidden = false; henBao = setTimeout(() => { b.hidden = true; }, nut ? 8000 : 4000);
+}
+
+// ---------- Khởi động ----------
+(async () => {
+  try {
+    if (!window.supabase || !CH.SUPABASE_URL) throw new Error('Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.');
+    sb = window.supabase.createClient(CH.SUPABASE_URL, CH.SUPABASE_KEY);
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session && navigator.onLine) {
+      ngoai('<h1>Cần đăng nhập</h1><p>Mở trang quản trị CLB, đăng nhập bằng tài khoản Ban Chủ nhiệm, rồi quay lại trang này.</p><a class="nut chinh" href="../">Mở trang quản trị</a> <button class="nut" id="tl">Tải lại</button>');
+      document.getElementById('tl').onclick = () => location.reload(); return;
+    }
+    if (navigator.onLine) {
+      const { data: ok, error } = await sb.rpc('co_quyen', { k: 'su_kien' });
+      if (!error && !ok) { ngoai('<h1>Tài khoản chưa có quyền</h1><p>Tài khoản này chưa được giao quyền "Sự kiện". Nhờ Chủ nhiệm bật quyền trong mục phân quyền, rồi tải lại trang.</p><a class="nut" href="../">Về trang quản trị</a>'); return; }
+    }
+  } catch (x) { ngoai(`<h1>Chưa mở được trang</h1><p>${e(x.message)}</p><button class="nut" id="tl">Tải lại</button>`); document.getElementById('tl').onclick = () => location.reload(); return; }
+
+  apHang(); ve(); veMang();
+  $('o').addEventListener('input', ve);
+  $('xoaTim').onclick = () => { $('o').value = ''; ve(); $('o').focus(); };
+  document.querySelector('.loc').addEventListener('click', ev => { const b = ev.target.closest('[data-loc]'); if (!b) return; loc = b.dataset.loc; $('o').value = ''; ve(); });
+  $('ds').addEventListener('click', ev => { const b = ev.target.closest('[data-id]'); if (b) moThe(b.dataset.id); });
+  $('cNut').addEventListener('click', ev => {
+    const a = ev.target.closest('[data-a]')?.dataset.a, id = moId; if (!a) return;
+    if (a === 'vao') { ev.target.disabled = true; checkIn(id).finally(() => { $('o').value = ''; ve(); }); }
+    else if (a === 'huy') huy(id); else if (a === 'chao') chaoLai(id); else dongThe();
+  });
+  $('chan').addEventListener('click', ev => { if (ev.target.id === 'chan') dongThe(); });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && moId) dongThe();
+    if (ev.key === 'Enter' && document.activeElement === $('o')) { const b = $('ds').querySelector('[data-id]'); if (b && $('ds').children.length === 1) moThe(b.dataset.id); }
+  });
+  addEventListener('online', () => { ketNoi = 'dang'; guiBu(); taiDs().catch(() => {}); });
+  addEventListener('offline', veMang);
+
+  try { await taiDs(); ketNoi = 'on'; } catch (x) { ketNoi = loiMang(x) ? 'mat' : 'on'; if (!loiMang(x)) bao(x.message, true); }
+  veMang(); guiBu();
+
+  sb.channel('le-tan').on('postgres_changes', { event: '*', schema: 'public', table: 'ck_khach' }, p => {
+    if (p.eventType === 'DELETE') ds = ds.filter(k => k.id !== p.old.id);
+    else {
+      const r = p.new, i = ds.findIndex(k => k.id === r.id);
+      if (choGui(r.id) && !r.den_luc) r.den_luc = hang.find(h => h.id === r.id).luc;
+      if (i < 0) taiDs().catch(() => {}); else ds[i] = { ...ds[i], ...r };
+    }
+    ghiKho(K_DS, ds); ve();
+  }).subscribe(st => { if (st === 'SUBSCRIBED') { ketNoi = 'on'; guiBu(); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') ketNoi = 'mat'; veMang(); });
+
+  // Dự phòng: 5 giây thử gửi bù, 20 giây tải lại danh sách
+  setInterval(guiBu, 5000);
+  setInterval(() => { if (navigator.onLine && !document.hidden) taiDs().then(() => { if (ketNoi === 'mat' && !hang.length) { ketNoi = 'on'; veMang(); } }).catch(er => { if (loiMang(er)) { ketNoi = 'mat'; veMang(); } }); }, 20000);
+})();
+})();
