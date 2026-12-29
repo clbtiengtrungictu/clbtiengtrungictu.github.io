@@ -112,3 +112,8 @@ main{max-width:none;padding:18px max(16px,2vw) 120px}
   .nut-ci{padding:7px 12px;font-size:14px}
   .ds .chinh-o .anh{width:46px;height:46px}
 }
+/* Thông báo dưới đáy: luôn đủ rộng, không bị ép thành cột hẹp */
+.bao{left:16px;right:16px;transform:none;margin:0 auto;width:fit-content;max-width:min(560px,calc(100% - 32px))}
+@media (max-width:560px){
+  .ds .tt-o.cho{display:inline-flex;grid-column:1;grid-row:2;justify-self:start;font-size:13px}
+}
