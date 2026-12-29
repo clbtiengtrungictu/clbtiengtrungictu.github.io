@@ -104,3 +104,4 @@
 .bang td,.bang th{padding-left:16px;padding-right:16px}
 .luoi2{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
 .cong-nghe{padding:0}.cong-nghe .cong{border-top:0;flex:1;min-width:280px}
+.dong>span:first-child{flex:1;min-width:240px}
