@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=5">
-<link rel="stylesheet" href="quan-tri.css?v=6">
+<link rel="stylesheet" href="quan-tri.css?v=7">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -82,6 +82,8 @@
       <div class="khoi">
         <h2>Âm thanh</h2>
         <label class="cong"><input type="checkbox" data-cd="am"><span><b>Tiếng "ding dong" khi khách check-in</b></span></label>
+        <div class="dong cong-nghe"><label class="cong"><input type="checkbox" data-cd="hieu_ung_am"><span><b>Hiệu ứng âm thanh khi chào</b><small>Tiếng vút khi thẻ bay ra, tiếng bùng và chuông lấp lánh khi lời chào hiện, pháo hoa lách tách cho khách VIP, tiếng vút nhẹ khi thẻ bay về.</small></span></label>
+          <span><button class="nut" id="ngheHU">Nghe thử</button> <button class="nut" id="ngheVIP">Nghe thử VIP</button></span></div>
         <div class="dong"><span><b>Nhạc nền</b><small id="tenNhac">Chưa có file nhạc</small></span>
           <span><button class="nut" id="taiNhac">Tải file nhạc lên</button> <button class="nut" id="nghe">Phát thử</button></span></div>
         <label class="cong"><input type="checkbox" data-cd="nhac_bat"><span><b>Phát nhạc nền trên màn LED</b><small>Màn LED cần được bấm "bắt đầu" một lần thì trình duyệt mới cho phát.</small></span></label>
@@ -109,5 +111,6 @@
 <script src="../thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
-<script src="quan-tri.js?v=7"></script>
+<script src="am-thanh.js?v=1"></script>
+<script src="quan-tri.js?v=8"></script>
 </body></html>

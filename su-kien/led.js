@@ -138,7 +138,14 @@ function phatNhacKhach(i) {
 }
 
 // Móc vào vòng chào của bản demo để giảm nhạc và báo trạng thái
-const _bat = C.batDau.bind(C); C.batDau = (i, gg) => { datGiam(true); _bat(i, gg); phatNhacKhach(i); baoTT(); };
+let huyHieuUng = null;
+function hieuUng(i) {
+  if (huyHieuUng) { huyHieuUng(); huyHieuUng = null; }
+  if (!window.AmThanh || !window.__daBam || (window.__CD || {}).hieu_ung_am === false) return;
+  const vip = i < (window.__NV ?? 4) && window.__VIPFX !== false;
+  huyHieuUng = AmThanh.chuoi(giayChao(i), vip);
+}
+const _bat = C.batDau.bind(C); C.batDau = (i, gg) => { datGiam(true); _bat(i, gg); hieuUng(i); phatNhacKhach(i); baoTT(); };
 const _tiep = C.tiep.bind(C);
 C.tiep = () => {
   _tiep(); baoTT();
@@ -150,6 +157,7 @@ const _vao = C.vao.bind(C); C.vao = (i, gg) => { napNhac((window.__DS || [])[i]?
 function boQua() {
   if (!C.ban) return;
   dungNhacKhach(true);
+  if (huyHieuUng) { huyHieuUng(); huyHieuUng = null; }
   cancelAnimationFrame(C.raf);
   ['toi', 'may', 'chao', 'anh', 'bien'].forEach(k => { if (C[k]) C[k].style.opacity = 0; });
   if (C.bay) C.bay.style.visibility = 'hidden';

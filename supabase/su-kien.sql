@@ -63,6 +63,7 @@ alter table public.ck_cai_dat add column if not exists nhac_bat boolean not null
 alter table public.ck_cai_dat add column if not exists am_luong int not null default 60;
 alter table public.ck_cai_dat add column if not exists tu_giam boolean not null default true;
 alter table public.ck_cai_dat add column if not exists nhac_khach_bat boolean not null default true;
+alter table public.ck_cai_dat add column if not exists hieu_ung_am boolean not null default true;
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_giay_check;
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_giay;
 alter table public.ck_cai_dat add constraint ck_cai_dat_giay check (giay between 3 and 60);
@@ -81,7 +82,7 @@ revoke all on public.ck_khach, public.ck_cai_dat, public.ck_luot from public, an
 grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc, nhac, nhac_tu, giay) on public.ck_khach to anon, authenticated;
 grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), delete on public.ck_khach to authenticated;
 grant select on public.ck_cai_dat to anon, authenticated;
-grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach) on public.ck_cai_dat to authenticated;
+grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;
 
 drop policy if exists doc on public.ck_khach; create policy doc on public.ck_khach for select to anon, authenticated using (true);

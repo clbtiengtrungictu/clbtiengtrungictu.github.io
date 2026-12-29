@@ -290,6 +290,10 @@ document.querySelector('.buoc').addEventListener('click', ev => { const b = ev.t
 $('batDau').addEventListener('change', () => { const v = $('batDau').value; if (v) luuCD({ bat_dau: new Date(v).toISOString() }, 'Đã lưu giờ bắt đầu'); });
 $('amLuong').addEventListener('input', () => { $('amSo').textContent = $('amLuong').value; if (nghe) nghe.volume = $('amLuong').value / 100; });
 $('amLuong').addEventListener('change', () => luuCD({ am_luong: +$('amLuong').value }));
+let huyNghe = null;
+const ngheHU = vip => { if (huyNghe) huyNghe(); AmThanh.mo(); huyNghe = AmThanh.chuoi(Math.min(cd?.giay || 12, 6), vip); };
+$('ngheHU').onclick = () => ngheHU(false);
+$('ngheVIP').onclick = () => ngheHU(true);
 $('amKhach').addEventListener('input', () => { $('amKhachSo').textContent = $('amKhach').value; });
 $('amKhach').addEventListener('change', () => luuCD({ am_luong_khach: +$('amKhach').value }));
 $('nen').addEventListener('click', ev => { const b = ev.target.closest('[data-nen]'); if (b && b.dataset.nen !== cd.nen) luuCD({ nen: b.dataset.nen }, 'Đã đổi ảnh nền'); });
