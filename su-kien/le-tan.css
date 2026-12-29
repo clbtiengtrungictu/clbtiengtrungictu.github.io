@@ -77,3 +77,16 @@ main{max-width:860px;margin:0 auto;padding:16px 16px 120px}
 .da-luc svg{color:#3e9a63}
 .tt-o.cho{color:#6b4a00;background:#fff4d6;border-color:#f0d58f}
 .tt-o.cho::before{background:#d9a21b}
+.xn-chan{z-index:40;align-items:center}
+.the-chan.xn{max-width:440px;text-align:left;padding:24px 24px 20px}
+.xn-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px;background:#fbefd2;color:#8a5a00}
+.xn-icon.nguy{background:#fde3e3;color:#a3192b}
+.the-chan.xn h2{font-size:20px;margin:0}
+.the-chan.xn p{margin:8px 0 0;color:var(--mo);font-size:15px;line-height:1.55}
+.xn-go{display:grid;gap:6px;margin-top:16px;font-size:14px;color:var(--mo)}
+.xn-go b{color:var(--chu)}
+.xn-go input{font:inherit;padding:11px 12px;border:2px solid var(--vien);border-radius:10px;background:#fff;color:var(--chu)}
+.xn-nut{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.xn-nut .nut{padding:12px 20px;font-size:16px}
+.nut.nguy{background:#a3192b;border-color:#a3192b;color:#fff}
+.nut.nguy:disabled,.xn-nut .nut.chinh:disabled{opacity:.45;cursor:not-allowed}

@@ -103,7 +103,7 @@ async function checkIn(id) {
 async function huy(id, nhanh) {
   const k = ds.find(x => x.id === id); if (!k) return;
   if (choGui(id)) { hang = hang.filter(h => h.id !== id); ghiKho(K_HANG, hang); k.den_luc = null; dongThe(); veMang(); ve(); bao(`Đã hoàn tác ${k.ten}`); return; }
-  if (!nhanh && !confirm(`Hoàn tác check-in của ${k.ten}? Khách sẽ trở về "Chưa đến".`)) return;
+  if (!nhanh && !await xacNhan({ tieuDe: `Hoàn tác check-in của ${k.ten}?`, noiDung: 'Khách sẽ trở về "Chưa đến" và ô trên màn LED tắt sáng.', nut: 'Hoàn tác' })) return;
   const { error } = await sb.rpc('ck_huy', { p_id: id });
   if (error) { bao(loiMang(error) ? 'Cần có mạng để hoàn tác. Thử lại sau ít giây.' : error.message, true); return; }
   k.den_luc = null; ghiKho(K_DS, ds); dongThe(); ve(); bao(`Đã hoàn tác ${k.ten}`);

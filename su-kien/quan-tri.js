@@ -100,7 +100,7 @@ document.querySelector('#tab-dk .nut-luoi').addEventListener('click', async ev =
   const l = ev.target.closest('[data-l]')?.dataset.l; if (!l) return;
   if (l === 'tam') { await luuCD({ tam_dung: !cd.tam_dung }, cd.tam_dung ? 'Màn LED tiếp tục chào khách' : 'Đã tạm dừng. Khách check-in sẽ xếp hàng chờ.'); return; }
   if (l === 'chao_lai') return chonKhach('Chào lại một khách', k => lenhLed('chao_lai', k.id).then(ok => ok && bao(`Màn LED sẽ chào lại ${k.ten}`)));
-  if (l === 'huy') return chonKhach('Hoàn tác check-in nhầm', async k => { if (confirm(`Hoàn tác check-in của ${k.ten}?`) && await lam(async () => kq(await sb.rpc('ck_huy', { p_id: k.id })))) { k.den_luc = null; veTat(); bao(`Đã hoàn tác ${k.ten}`); } });
+  if (l === 'huy') return chonKhach('Hoàn tác check-in nhầm', async k => { if (await xacNhan({ tieuDe: `Hoàn tác check-in của ${k.ten}?`, noiDung: 'Khách sẽ trở về "Chưa đến" và ô trên màn LED tắt sáng.', nut: 'Hoàn tác' }) && await lam(async () => kq(await sb.rpc('ck_huy', { p_id: k.id })))) { k.den_luc = null; veTat(); bao(`Đã hoàn tác ${k.ten}`); } });
   const chu = { bo_qua: 'Đã bỏ qua khách đang chào', hien_ten: 'Màn LED đang hiện tên chương trình', hien_ds: 'Màn LED hiện danh sách trong 15 giây' };
   if (await lenhLed(l)) bao(chu[l]);
 });
@@ -135,7 +135,7 @@ $('bang').addEventListener('click', async ev => {
   }
   const m = ev.target.closest('[data-menu]'); if (m) moMenu(m);
 });
-async function xoaKh(k) { if (k && confirm(`Xóa "${k.ten}" khỏi danh sách khách mời?`) && await lam(async () => kq(await sb.from('ck_khach').delete().eq('id', k.id)), `Đã xóa ${k.ten}`)) { ds = ds.filter(y => y.id !== k.id); veTat(); } }
+async function xoaKh(k) { if (k && await xacNhan({ tieuDe: `Xóa ${k.ten}?`, noiDung: 'Khách sẽ bị xóa khỏi danh sách và khỏi màn LED.', nut: 'Xóa khách', nguyHiem: true }) && await lam(async () => kq(await sb.from('ck_khach').delete().eq('id', k.id)), `Đã xóa ${k.ten}`)) { ds = ds.filter(y => y.id !== k.id); veTat(); } }
 // Menu "..." cho Sửa, Xóa
 let menuNut = null, menuLuc = 0;
 function dongMenu() { const m = $('menu'); if (m) m.remove(); if (menuNut) { menuNut.setAttribute('aria-expanded', 'false'); menuNut = null; } }
@@ -213,12 +213,12 @@ $('nhapKh').onclick = () => {
   };
 };
 $('datLai').onclick = async () => {
-  if (!confirm('Đặt lại toàn bộ check-in về "Chưa đến"? Dùng sau buổi tập dượt. Danh sách khách vẫn giữ nguyên.')) return;
+  if (!await xacNhan({ tieuDe: 'Đặt lại toàn bộ check-in?', noiDung: 'Mọi khách trở về "Chưa đến". Dùng sau buổi tập dượt, danh sách khách vẫn giữ nguyên.', nut: 'Đặt lại' })) return;
   const n = await lam(async () => kq(await sb.rpc('ck_dat_lai')));
   if (n !== false) { ds.forEach(k => { k.den_luc = null; }); veTat(); bao(`Đã đặt lại ${n} lượt check-in`); }
 };
 $('xoaHet').onclick = async () => {
-  if (!confirm(`Xóa toàn bộ ${ds.length} khách mời, kể cả danh sách điền sẵn? Không khôi phục được.`) || !confirm('Chắc chắn xóa hết?')) return;
+  if (!await xacNhan({ tieuDe: `Xóa toàn bộ ${ds.length} khách mời?`, noiDung: 'Xóa cả danh sách điền sẵn cùng trạng thái check-in. Không khôi phục được.', nut: 'Xóa toàn bộ', nguyHiem: true, go: 'XÓA' })) return;
   const n = await lam(async () => kq(await sb.rpc('ck_xoa_het')));
   if (n !== false) { ds = []; veTat(); bao(`Đã xóa ${n} khách`); }
 };
