@@ -107,6 +107,8 @@ document.querySelector('#tab-dk .nut-luoi').addEventListener('click', async ev =
 $('hang').addEventListener('click', async ev => { const b = ev.target.closest('[data-hl]'); if (b && await lenhLed(b.dataset.hl, b.dataset.id)) bao(b.dataset.hl === 'len_dau' ? 'Đã đưa lên đầu hàng chờ' : 'Đã bỏ khỏi hàng chờ, khách vẫn tính là đã đến'); });
 
 // ---------- Khách mời ----------
+const ICON_CI = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1"/><path d="M15.5 18.5l2 2 4-4"/></svg>';
+const ICON_TICH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function veKh() {
   const q = bo($('tim').value);
   const l = ds.filter(k => !q || bo(k.ten + ' ' + k.don_vi + ' ' + k.ten_chay).includes(q));
@@ -114,12 +116,22 @@ function veKh() {
     <td>${anhSrc(k.logo) ? `<span class="anh">${anh(k)}</span>` : '<span class="thieu">Thiếu</span>'}</td>
     <td><b>${e(k.ten)}</b></td><td class="dv">${e(k.don_vi)}</td><td class="gon">${e(k.nhom)}</td>
     <td class="gon">${VT[k.vi_tri]} · ${k.thu_tu}</td>
-    <td class="gon">${k.den_luc ? `<span class="nhan da">Đã đến ${gio(k.den_luc)}</span>` : '<span class="mo">Chưa đến</span>'}</td>
+    <td class="gon">${k.den_luc ? '<span class="tt-o da">Đã đến</span>' : '<span class="tt-o">Chưa đến</span>'}</td>
+    <td class="gon tac">${k.den_luc ? `<span class="da-luc" title="Check-in lúc ${gio(k.den_luc)}">${ICON_TICH}${gio(k.den_luc)}</span>` : `<button class="nut-ci" data-ci="${e(k.id)}">${ICON_CI}Check-in</button>`}</td>
     <td class="gon"><button class="nut be" data-sua="${e(k.id)}">Sửa</button> <button class="nut be canh" data-xoa="${e(k.id)}">Xóa</button></td></tr>`).join('')
-    || `<tr><td colspan="7" class="mo" style="text-align:center;padding:28px">${q ? 'Không thấy khách nào khớp.' : 'Danh sách trống. Bấm "Thêm khách" hoặc "Nhập từ Excel".'}</td></tr>`;
+    || `<tr><td colspan="8" class="mo" style="text-align:center;padding:28px">${q ? 'Không thấy khách nào khớp.' : 'Danh sách trống. Bấm "Thêm khách" hoặc "Nhập từ Excel".'}</td></tr>`;
 }
 $('tim').addEventListener('input', veKh);
 $('bang').addEventListener('click', async ev => {
+  const ci = ev.target.closest('[data-ci]');
+  if (ci) {
+    const k = ds.find(y => y.id === ci.dataset.ci); if (!k || k.den_luc) return;
+    ci.disabled = true; ci.lastChild.textContent = 'Đang ghi…';
+    const r = await lam(async () => kq(await sb.rpc('ck_vao', { p_id: k.id, p_luc: new Date().toISOString() })));
+    if (r) { k.den_luc = r.luc; veTat(); bao(r.da_den ? `${k.ten} đã check-in trước đó lúc ${gio(r.luc)}` : `Đã check-in ${k.ten}`, false, r.da_den ? null : 'Hoàn tác', async () => { if (await lam(async () => kq(await sb.rpc('ck_huy', { p_id: k.id })))) { k.den_luc = null; veTat(); bao(`Đã hoàn tác ${k.ten}`); } }); }
+    else { ci.disabled = false; ci.lastChild.textContent = 'Check-in'; }
+    return;
+  }
   const s = ev.target.closest('[data-sua]'), x = ev.target.closest('[data-xoa]');
   if (s) suaKh(ds.find(k => k.id === s.dataset.sua));
   if (x) { const k = ds.find(y => y.id === x.dataset.xoa); if (k && confirm(`Xóa "${k.ten}" khỏi danh sách khách mời?`) && await lam(async () => kq(await sb.from('ck_khach').delete().eq('id', k.id)), `Đã xóa ${k.ten}`)) { ds = ds.filter(y => y.id !== k.id); veTat(); } }
