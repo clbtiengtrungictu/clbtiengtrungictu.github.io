@@ -89,7 +89,7 @@ begin
   select * into v from public.ck_khach where id = p_id for update;
   if not found then raise exception 'Không tìm thấy khách'; end if;
   if v.den_luc is not null then return jsonb_build_object('da_den', true, 'luc', v.den_luc); end if;
-  update public.ck_khach set den_luc = least(coalesce(greatest(p_luc, now() - interval '1 day'), now()), now()), den_boi = auth.uid()
+  update public.ck_khach set den_luc = case when p_luc is null then now() else least(greatest(p_luc, now() - interval '1 day'), now()) end, den_boi = auth.uid()
     where id = p_id returning * into v;
   insert into public.ck_luot (khach_id, loai) values (p_id, 'vao');
   return jsonb_build_object('da_den', false, 'luc', v.den_luc);
