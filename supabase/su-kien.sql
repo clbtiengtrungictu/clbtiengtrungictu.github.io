@@ -162,8 +162,8 @@ end $$;
 
 -- Kho ảnh logo và nền
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('su-kien', 'su-kien', true, 15000000, array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/ogg'])
-  on conflict (id) do update set public = true, file_size_limit = 15000000, allowed_mime_types = array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/ogg'];
+  values ('su-kien', 'su-kien', true, 15000000, array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp3','audio/mp4','audio/x-m4a','audio/m4a','audio/aac','audio/ogg'])
+  on conflict (id) do update set public = true, file_size_limit = 15000000, allowed_mime_types = array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp3','audio/mp4','audio/x-m4a','audio/m4a','audio/aac','audio/ogg'];
 drop policy if exists su_kien_them on storage.objects;
 create policy su_kien_them on storage.objects for insert to authenticated
   with check (bucket_id = 'su-kien' and name ~ '^[0-9a-f-]{36}\.(jpg|png|webp|mp3|m4a|ogg)$' and (select public.co_quyen('su_kien')));

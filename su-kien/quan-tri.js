@@ -43,7 +43,9 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('chan
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 async function len(blob, duoi, loai) {
   const ten = uuid() + '.' + duoi;
-  kq(await sb.storage.from('su-kien').upload(ten, blob, { contentType: loai, cacheControl: '31536000', upsert: false }));
+  // Gói lại với đúng loại file: Windows hay ghi M4A là audio/x-m4a, MP3 là audio/mp3, kho chỉ nhận loại chuẩn
+  const goi = blob.type === loai ? blob : new Blob([blob], { type: loai });
+  kq(await sb.storage.from('su-kien').upload(ten, goi, { contentType: loai, cacheControl: '31536000', upsert: false }));
   return KHO + ten;
 }
 const docAnh = f => new Promise((ok, loi) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => ok(i); i.onerror = () => loi(new Error('Không đọc được ảnh này. Thử ảnh JPG hoặc PNG khác.')); i.src = u; });
