@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Màn LED · Kỷ niệm 3 năm CLB Tiếng Trung ICTU (bản demo)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://tbmauxgqwnqffuoqpclm.supabase.co; media-src https://tbmauxgqwnqffuoqpclm.supabase.co; connect-src https://tbmauxgqwnqffuoqpclm.supabase.co wss://tbmauxgqwnqffuoqpclm.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Màn LED · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <meta name="robots" content="noindex">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
+
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Montserrat:wght@700;800;900&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@700&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
@@ -16,9 +17,17 @@ body{margin:0}
 </style>
 
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#khung{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
-#A,#B{position:absolute;inset:0}#A{z-index:1}#B{z-index:2;pointer-events:none}#B button{pointer-events:auto !important}</style>
+#A,#B{position:absolute;inset:0}#A{z-index:1}#B{z-index:2;pointer-events:none}
+#B > div:last-child{display:none !important}
+body.an-chuot,body.an-chuot *{cursor:none !important}
+#cham{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);color:#f6e7c4;font:600 22px "Be Vietnam Pro",sans-serif;text-align:center;cursor:pointer}
+#cham b{display:block;font-size:34px;color:#ffd77a;margin-bottom:10px}#cham small{display:block;margin-top:14px;font-size:16px;opacity:.75}
+#den{position:fixed;right:10px;bottom:10px;z-index:40;width:10px;height:10px;border-radius:50%;background:#e04040;box-shadow:0 0 8px #e04040;display:none}
+#den.mat{display:block}</style>
 </head><body>
 <div id="khung"><div style="width:1920px;height:1080px;position:relative;overflow:hidden;font-family:'Be Vietnam Pro',sans-serif;color:#F8EBD2;background:#7d0f1f"><div id="A"></div><div id="B"></div></div></div>
+<div id="den" title="Mất kết nối, đang thử lại"></div>
+<div id="cham" role="button" tabindex="0"><div><b>Màn LED chào khách</b>Bấm vào đây để bắt đầu<small>Bật âm thanh và toàn màn hình. Phím F: toàn màn hình.</small></div></div>
 <template id="tA">
 <img src="{{nenSrc}}" alt="" aria-hidden="true" style="position:absolute;inset:0;width:1920px;height:1080px;object-fit:cover">
 <div aria-hidden="true" style="{{phuKieu}};position:absolute;inset:0;pointer-events:none"></div>
@@ -34,28 +43,28 @@ body{margin:0}
 <main data-luoi="1" style="{{luoiKieu}};position:absolute;left:300px;right:300px;top:254px;height:706px;display:flex;flex-direction:column;gap:14px">
 <div role="group" aria-label="Đại biểu khách mời" style="flex:1;min-height:0;display:flex;justify-content:center;gap:14px">
 <sc-for list="{{vip}}" as="k" hint-placeholder-count="4">
-<button type="button" data-the="{{k.i}}" onClick="{{k.chon}}" aria-label="Thử check-in {{k.ten}}" style="{{k.kieu}};width:118px;flex:none">
+<div data-the="{{k.i}}" aria-label="{{k.ten}}" style="{{k.kieu}};width:118px;flex:none">
 <span style="position:relative;flex:1;min-height:0;display:block"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice" style="position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(#5b4650,#3a2a32)"><circle cx="50" cy="40" r="19" fill="#d9b8a4"/><path d="M20 100c0-22 13-34 30-34s30 12 30 34z" fill="#2b2b38"/><path d="M42 66l8 14 8-14z" fill="#f3efe9"/><path d="M31 38c0-15 8-23 19-23s19 8 19 23c-4-8-11-11-19-11s-15 3-19 11z" fill="#1f1a1d"/></svg><sc-if value="{{k.coLogo}}" hint-placeholder-val="{{false}}"><img src="{{k.logo}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;padding:4px;box-sizing:border-box;background:{{k.logoNen}}"></sc-if></span>
 <sc-if value="{{k.coTen}}" hint-placeholder-val="{{true}}"><span style="{{k.nen}};padding:3px 4px;display:flex;flex-direction:column;justify-content:center;gap:1px;flex:none;height:50px;box-sizing:border-box"><span style="font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{k.ngan}}</span><span style="font-size:11px;line-height:1.2;opacity:.85;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{k.vai}}</span></span></sc-if>
-</button>
+</div>
 </sc-for>
 </div>
 <div style="flex:4;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);grid-template-rows:minmax(0,1fr)">
-<div role="group" aria-label="Khách mời dãy trái: cựu BCN và CLB các trường bạn" style="min-height:0;height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:14px 12px">
+<div role="group" aria-label="Khách mời dãy trái: cựu BCN và CLB các trường bạn" style="min-height:0;height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:{{rowsT}};gap:14px 12px">
 <sc-for list="{{trai}}" as="k" hint-placeholder-count="13">
-<button type="button" data-the="{{k.i}}" onClick="{{k.chon}}" aria-label="Thử check-in {{k.ten}}" style="{{k.kieu}}">
+<div data-the="{{k.i}}" aria-label="{{k.ten}}" style="{{k.kieu}}">
 <span style="position:relative;flex:1;min-height:0;display:block"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice" style="position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(#5b4650,#3a2a32)"><circle cx="50" cy="40" r="19" fill="#d9b8a4"/><path d="M20 100c0-22 13-34 30-34s30 12 30 34z" fill="#2b2b38"/><path d="M42 66l8 14 8-14z" fill="#f3efe9"/><path d="M31 38c0-15 8-23 19-23s19 8 19 23c-4-8-11-11-19-11s-15 3-19 11z" fill="#1f1a1d"/></svg><sc-if value="{{k.coLogo}}" hint-placeholder-val="{{false}}"><img src="{{k.logo}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;padding:4px;box-sizing:border-box;background:{{k.logoNen}}"></sc-if></span>
 <sc-if value="{{k.coTen}}" hint-placeholder-val="{{true}}"><span style="{{k.nen}};padding:3px 4px;display:flex;flex-direction:column;justify-content:center;gap:1px;flex:none;height:50px;box-sizing:border-box"><span style="font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{k.ngan}}</span><span style="font-size:11px;line-height:1.2;opacity:.85;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{k.vai}}</span></span></sc-if>
-</button>
+</div>
 </sc-for>
 </div>
 <div aria-hidden="true" style="display:flex;justify-content:center"><span style="width:2px;height:100%;background:linear-gradient(transparent,rgba(232,184,90,.55) 15%,rgba(232,184,90,.55) 85%,transparent)"></span></div>
-<div role="group" aria-label="Khách mời dãy phải: CLB Trường ĐH CNTT&amp;TT" style="min-height:0;height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:14px 12px">
+<div role="group" aria-label="Khách mời dãy phải: CLB Trường ĐH CNTT&amp;TT" style="min-height:0;height:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:{{rowsP}};gap:14px 12px">
 <sc-for list="{{phai}}" as="k" hint-placeholder-count="20">
-<button type="button" data-the="{{k.i}}" onClick="{{k.chon}}" aria-label="Thử check-in {{k.ten}}" style="{{k.kieu}}">
+<div data-the="{{k.i}}" aria-label="{{k.ten}}" style="{{k.kieu}}">
 <span style="position:relative;flex:1;min-height:0;display:block"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice" style="position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(#5b4650,#3a2a32)"><circle cx="50" cy="40" r="19" fill="#d9b8a4"/><path d="M20 100c0-22 13-34 30-34s30 12 30 34z" fill="#2b2b38"/><path d="M42 66l8 14 8-14z" fill="#f3efe9"/><path d="M31 38c0-15 8-23 19-23s19 8 19 23c-4-8-11-11-19-11s-15 3-19 11z" fill="#1f1a1d"/></svg><sc-if value="{{k.coLogo}}" hint-placeholder-val="{{false}}"><img src="{{k.logo}}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;padding:4px;box-sizing:border-box;background:{{k.logoNen}}"></sc-if></span>
 <sc-if value="{{k.coTen}}" hint-placeholder-val="{{true}}"><span style="{{k.nen}};padding:3px 4px;display:flex;flex-direction:column;justify-content:center;gap:1px;flex:none;height:50px;box-sizing:border-box"><span style="font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{k.ngan}}</span><span style="font-size:11px;line-height:1.2;opacity:.85;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{k.vai}}</span></span></sc-if>
-</button>
+</div>
 </sc-for>
 </div>
 </div>
@@ -128,6 +137,8 @@ body{margin:0}
 <span style="padding:5px 14px;border-radius:99px;background:rgba(40,0,6,.75);border:1px solid rgba(232,184,90,.5);color:#fff3dc">{{nhanQ}}</span>
 </div>
 </template>
+<script src="../thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
+<script src="../config.js?v=2"></script>
 <script>
 class DCLogic{constructor(p){this.props=p||{};}setState(u,cb){this.state={...this.state,...u};ve();if(cb)setTimeout(cb,0);}}
 class Component extends DCLogic {
@@ -137,13 +148,13 @@ class Component extends DCLogic {
   vao(i, gg){
     this.hang = this.hang || [];
     if (this.dang === i || this.hang.some(h => h.i === i)) return;
-    if (this.ban || this.state.mat) { this.hang.push({ i, gg }); this.setState({ q: this.hang.length }); return; }
+    if (this.ban || this.state.mat || window.__TAM) { this.hang.push({ i, gg }); this.setState({ q: this.hang.length }); return; }
     this.batDau(i, gg);
   }
   batDau(i, gg){ this.ban = true; this.dang = i; this.setState({ g: gg }, () => this.chay(i)); }
   tiep(){
     this.dang = null; this.hang = this.hang || [];
-    if (this.state.mat) return;
+    if (this.state.mat || window.__TAM) return;
     const n = this.hang.shift(); this.setState({ q: this.hang.length });
     if (n) setTimeout(() => this.batDau(n.i, n.gg), 400);
   }
@@ -172,7 +183,7 @@ class Component extends DCLogic {
     const S0 = an ? { x: 960, y: 1000 } : S, C0 = an ? { x: 1150, y: 380 } : C;
     const bz = (t, a, b, c) => ({ x: (1-t)*(1-t)*a.x + 2*(1-t)*t*b.x + t*t*c.x, y: (1-t)*(1-t)*a.y + 2*(1-t)*t*b.y + t*t*c.y });
     const io = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2, cl = t => Math.max(0, Math.min(1, t));
-    const vip = i < 4; let gs = (this.props.giay ?? 6); if (vip) gs += 3; else if ((this.hang || []).length >= 2) gs = Math.min(gs, 5); if (this.state.am) this.keng(vip); let phao = 0;
+    const vip = i < (window.__NV ?? 4) && window.__VIPFX !== false; let gs = (this.props.giay ?? 6); if (vip) gs += 3; else if ((this.hang || []).length >= 2) gs = Math.min(gs, 5); if (this.state.am) this.keng(vip); let phao = 0;
     const giu = gs * 1000, T1 = 600, T2 = 1900, T3 = 2500, T4 = T3 + giu, T5 = T4 + 500, T6 = T5 + 1300;
     const lines = this.chao ? [...this.chao.querySelectorAll('.ln')] : [];
     const tinh = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -209,45 +220,7 @@ class Component extends DCLogic {
   }
   hetGio(){ clearTimeout(this.hen); if (!this.state.ds) this.hen = setTimeout(() => this.setState({ tam: false }), 5000); }
   renderVals() {
-    const ds = [
-      ['TS. Phan Minh Tâm','Giảng viên','Giảng viên bộ môn Tiếng Trung Quốc, Trường ĐH CNTT&TT','Bộ môn Tiếng Trung Quốc','anh/nganh-nntq.jpg'],
-      ['Ông Dương Đức Anh','Đại biểu','Giám đốc điều hành, Trung tâm Ngoại ngữ Tuấn Kiệt','Trung tâm Ngoại ngữ Tuấn Kiệt','anh/tuan-kiet.jpg'],
-      ['BCH Hội Sinh viên','Đại biểu','Trường ĐH CNTT&TT','BCH Hội Sinh viên trường'],
-      ['BCH Đoàn Thanh niên','Đại biểu','Trường ĐH CNTT&TT','BCH Đoàn Thanh niên trường'],
-      ['Anh Phạm Gia Hoan','Cựu thành viên','Chủ nhiệm BCN khóa I, II','Ban Chủ nhiệm các khóa'],
-      ['Chị Nguyễn Thị Hoài Thương','Cựu thành viên','Phó Chủ nhiệm BCN khóa I, II','Ban Chủ nhiệm các khóa'],
-      ['Anh Tống Lực Tường','Cựu thành viên','Phó Chủ nhiệm BCN khóa I, II','Ban Chủ nhiệm các khóa'],
-      ['Anh Trần Nhật Minh','Cựu thành viên','Ủy viên BCN khóa II','Ban Chủ nhiệm các khóa'],
-      ['Chị Hà Hạnh Hằng','Cựu thành viên','Ủy viên BCN khóa II','Ban Chủ nhiệm các khóa'],
-      ['Anh Đặng Văn Hoàng','Cựu thành viên','Ủy viên BCN khóa I','Ban Chủ nhiệm các khóa'],
-      ['CLB Tiếng Trung','Đại biểu','Trường ĐH Khoa học','CLB Tiếng Trung – Trường ĐH Khoa học','anh/tt-tnus.jpg'],
-      ['CLB Hán ngữ 3C','Đại biểu','Trường Ngoại ngữ - ĐHTN','CLB Hán ngữ 3C – Trường Ngoại ngữ - ĐHTN','anh/hanngu-3c.jpg'],
-      ['CLB Tiếng Trung HJ','Đại biểu','Trường ĐH Kỹ thuật Công nghiệp','CLB Tiếng Trung HJ – Trường ĐH Kỹ thuật Công nghiệp','anh/tt-hj-tnut.jpg'],
-      ['CLB Tiếng Trung','Đại biểu','Trường ĐH Kinh tế','CLB Tiếng Trung – Trường ĐH Kinh tế','anh/tt-tueba.jpg'],
-      ['CLB Sinh viên Tình nguyện','Đại biểu','ĐHTN','CLB Sinh viên Tình nguyện – ĐHTN','anh/svtn.jpg'],
-      ['CLB Tiếng Trung','Đại biểu','Khoa Quốc tế','CLB Tiếng Trung – Khoa Quốc tế','anh/tt-khoaqt.jpg'],
-      ['CLB Văn nghệ xung kích','Đại biểu','Trường Ngoại ngữ - ĐHTN','CLB Văn nghệ xung kích – Trường Ngoại ngữ - ĐHTN','anh/vnxk.jpg'],
-      ['CLB Tình nguyện và Tuyên truyền','Đại biểu','Trường ĐH CNTT&TT','CLB Tình nguyện và Tuyên truyền','anh/tinh-nguyen-tt.jpg'],
-      ['CLB Tuyên truyền và Vận động hiến máu','Đại biểu','Trường ĐH CNTT&TT','CLB Tuyên truyền và Vận động hiến máu','anh/hien-mau.jpg'],
-      ['CLB Taekwondo','Đại biểu','Trường ĐH CNTT&TT','CLB Taekwondo','anh/taekwondo.jpg'],
-      ['CLB Võ thuật Tự vệ','Đại biểu','Trường ĐH CNTT&TT','CLB Võ thuật Tự vệ','anh/vo-tu-ve2.jpg'],
-      ['CLB Sách và Hành động','Đại biểu','Trường ĐH CNTT&TT','CLB Sách và Hành động','anh/sach-hd.jpg'],
-      ['CLB Thể thao điện tử','Đại biểu','Trường ĐH CNTT&TT','CLB Thể thao điện tử','anh/logo-dientu.jpg'],
-      ['CLB Phát thanh','Đại biểu','Trường ĐH CNTT&TT','CLB Phát thanh','anh/phat-thanh.jpg'],
-      ['CLB Cờ','Đại biểu','Trường ĐH CNTT&TT','CLB Cờ','anh/co.jpg'],
-      ['CLB Tiếng Anh','Đại biểu','Trường ĐH CNTT&TT','CLB Tiếng Anh','anh/tieng-anh.jpg'],
-      ['CLB Tin học','Đại biểu','Trường ĐH CNTT&TT','CLB Tin học','anh/tin-hoc.jpg'],
-      ['CLB Âm nhạc','Đại biểu','Trường ĐH CNTT&TT','CLB Âm nhạc','anh/am-nhac.jpg'],
-      ['CLB Vovinam','Đại biểu','Trường ĐH CNTT&TT','CLB Vovinam','anh/vovinam.jpg'],
-      ['CLB Bóng rổ','Đại biểu','Trường ĐH CNTT&TT','CLB Bóng rổ','anh/bong-ro.jpg'],
-      ['CLB Võ Cổ truyền','Đại biểu','Trường ĐH CNTT&TT','CLB Võ Cổ truyền','anh/vo-co-truyen.jpg'],
-      ['CLB Bóng chuyền','Đại biểu','Trường ĐH CNTT&TT','CLB Bóng chuyền','anh/bong-chuyen.jpg'],
-      ['CLB Điện tử','Đại biểu','Trường ĐH CNTT&TT','CLB Điện tử','anh/dien-tu.jpg'],
-      ['CLB Sinh viên 5 Tốt','Đại biểu','Trường ĐH CNTT&TT','CLB Sinh viên 5 Tốt','anh/sv5t.jpg'],
-      ['CLB Nghiên cứu Khoa học','Đại biểu','Trường ĐH CNTT&TT','CLB Nghiên cứu Khoa học','anh/nckh.jpg'],
-      ['CLB Quản trị kinh doanh số','Đại biểu','Trường ĐH CNTT&TT','CLB Quản trị kinh doanh số','anh/qtkds.jpg'],
-      ['CLB An toàn thông tin','Đại biểu','Trường ĐH CNTT&TT','CLB An toàn thông tin','anh/attt.jpg']
-    ];
+    const ds = (window.__DS || []).map(k => [k.ten, k.nhom, k.don_vi, k.ten_chay || k.ten, k.logo, k.logo_nen]);
     const LOI = { 'Giảng viên': ['热烈欢迎', '老师莅临'], 'Đại biểu': ['热烈欢迎', '尊贵的嘉宾'], 'Đối tác': ['热烈欢迎', '合作伙伴'], 'Cựu thành viên': ['欢迎回家', '老朋友'] };
     const VIET = { 'Giảng viên': 'NHIỆT LIỆT CHÀO MỪNG THẦY CÔ', 'Đại biểu': 'NHIỆT LIỆT CHÀO MỪNG QUÝ KHÁCH', 'Đối tác': 'NHIỆT LIỆT CHÀO MỪNG ĐỐI TÁC', 'Cựu thành viên': 'CHÀO MỪNG TRỞ VỀ NHÀ' };
     const HUY = { 'Giảng viên': 'VIP', 'Đại biểu': 'VIP', 'Đối tác': 'VIP', 'Cựu thành viên': 'ICC' };
@@ -265,26 +238,27 @@ class Component extends DCLogic {
     const LNEN = {"anh/nganh-nntq.jpg": "#fdfdfd", "anh/tuan-kiet.jpg": "#ffffff", "anh/tinh-nguyen-tt.jpg": "#ffffff", "anh/hien-mau.jpg": "#ffffff", "anh/logo-dientu.jpg": "#000000", "anh/sv5t.jpg": "#000c60", "anh/nckh.jpg": "#ffffff", "anh/qtkds.jpg": "#dcefeb", "anh/attt.jpg": "#ffffff", "anh/tt-hj-tnut.jpg": "#ad1d1d", "anh/tt-tnus.jpg": "#ffffff", "anh/hanngu-3c.jpg": "#d50e07", "anh/tt-tueba.jpg": "#fdfdfb", "anh/svtn.jpg": "#ffffff", "anh/tt-khoaqt.jpg": "#ffffff", "anh/vnxk.jpg": "#f9322b", "anh/vo-tu-ve2.jpg": "#fefefe", "anh/sach-hd.jpg": "#ffffff", "anh/phat-thanh.jpg": "#f5f8fd", "anh/co.jpg": "#ffffff", "anh/tieng-anh.jpg": "#531e3c", "anh/tin-hoc.jpg": "#ffffff", "anh/am-nhac.jpg": "#ffffff", "anh/vovinam.jpg": "#ffffff", "anh/bong-ro.jpg": "#000000", "anh/taekwondo.jpg": "#fefefe", "anh/bong-chuyen.jpg": "#fefefe", "anh/vo-co-truyen.jpg": "#ffffff", "anh/dien-tu.jpg": "#e6e5ea"};
     const DAY = [['Trường ĐH CNTT&TT', 'Trường Đại học Công nghệ Thông tin và Truyền thông'], ['Trường ĐH Khoa học', 'Trường Đại học Khoa học'], ['Trường Ngoại ngữ - ĐHTN', 'Trường Ngoại ngữ – Đại học Thái Nguyên'], ['Trường ĐH Kỹ thuật Công nghiệp', 'Trường Đại học Kỹ thuật Công nghiệp'], ['Trường ĐH Kinh tế', 'Trường Đại học Kinh tế và Quản trị Kinh doanh'], ['Khoa Quốc tế', 'Khoa Quốc tế – Đại học Thái Nguyên'], ['BCH ', 'Ban Chấp hành '], ['Chủ nhiệm BCN', 'Chủ nhiệm CLB Tiếng Trung'], ['BCN ', 'Ban Chủ nhiệm ']];
     const ro = t => { let x = t; DAY.forEach(([a, b]) => { x = x.split(a).join(b); }); return x === 'ĐHTN' ? 'Đại học Thái Nguyên' : x; };
-    const khach = ds.map(([ten, nhom, dv, tk, logo], i) => {
+    const khach = ds.map(([ten, nhom, dv, tk, logo, ln], i) => {
       const s = !!da[i];
       return {
-        coTen: !logo, logo: logo || '', coLogo: !!logo, logoNen: LNEN[logo] || '#fff', ten, ngan: tenThe(ten), vai: nhom === 'Cựu thành viên' ? dv : (tk.startsWith('CLB') || tk.startsWith('BCH') ? (dv === 'Trường ĐH CNTT&TT' ? 'ĐH CNTT&TT' : dv) : dv), tat: tat(ten), i: String(i),
+        coTen: !logo, logo: logo || '', coLogo: !!logo, logoNen: (ln || LNEN[logo] || '#fff'), ten, ngan: tenThe(ten), vai: nhom === 'Cựu thành viên' ? dv : (tk.startsWith('CLB') || tk.startsWith('BCH') ? (dv === 'Trường ĐH CNTT&TT' ? 'ĐH CNTT&TT' : dv) : dv), tat: tat(ten), i: String(i),
         kieu: 'all:unset;cursor:pointer;display:flex;flex-direction:column;border-radius:10px;box-sizing:border-box;overflow:hidden;min-height:0;background:' + TM.theGoc + ';transition:opacity .6s,filter .6s,box-shadow .6s;' + (s ? 'border:2px solid #f3c96b;box-shadow:0 0 22px rgba(255,200,100,.65);opacity:1' : 'border:2px solid rgba(232,184,90,.35);opacity:' + TM.mo + ';filter:grayscale(.85) brightness(.75)'),
         nen: s ? 'background:' + TM.the : 'background:' + TM.theNen,
         chon: () => {
-          if (s) return;
-          this.vao(i, { logo: logo || '', coLogo: !!logo, logoNen: LNEN[logo] || '#fff', ten: ro(tenThe(ten)), ngan: tenThe(ten), tat: tat(ten), vai: ro(dv).split(', ').join('\n'), han: LOI[nhom][0], han2: LOI[nhom][1], viet: VIET[nhom], huy: HUY[nhom] });
+          if (s && !window.__EP) return;
+          this.vao(i, { logo: logo || '', coLogo: !!logo, logoNen: (ln || LNEN[logo] || '#fff'), ten: ro(tenThe(ten)), ngan: tenThe(ten), tat: tat(ten), vai: ro(dv).split(', ').join('\n'), han: LOI[nhom][0], han2: LOI[nhom][1], viet: VIET[nhom], huy: HUY[nhom] });
         }
       };
     });
     const dem = {}; const thu = [];
-    Object.keys(da).forEach(k => { const d = ds[k][3]; if (!(d in dem)) { dem[d] = 0; thu.push(d); } dem[d]++; });
+    Object.keys(da).forEach(k => { if (!ds[k]) return; const d = ds[k][3]; if (!(d in dem)) { dem[d] = 0; thu.push(d); } dem[d]++; });
     const n = thu.length, nh = this.state.nhip;
     const lay = k => n ? { ten: thu[k % n], so: dem[thu[k % n]] } : { ten: 'Đang chờ khách', so: 0 };
     
+    const NV = window.__NV ?? 4, NT = window.__NT ?? 13;
     const hienLuoi = this.state.ds || this.state.tam;
     return {
-      khach, vip: khach.slice(0, 4), trai: khach.slice(4, 17), phai: khach.slice(17), den: Object.keys(da).length, tong: ds.length,
+      khach, vip: khach.slice(0, NV), trai: khach.slice(NV, NV + NT), phai: khach.slice(NV + NT), rowsT: 'repeat(' + Math.max(4, Math.ceil(NT / 5)) + ',minmax(0,1fr))', rowsP: 'repeat(' + Math.max(4, Math.ceil((khach.length - NV - NT) / 5)) + ',minmax(0,1fr))', den: Object.keys(da).length, tong: ds.length,
       luoiKieu: 'transition:opacity .8s;opacity:' + (hienLuoi ? 1 : 0),
       ctKieu: 'transition:opacity .8s;opacity:' + (hienLuoi ? 0 : 1),
       dvBat: this.state.dv && !hienLuoi, dvTrai: lay(nh * 2), dvPhai: lay(nh * 2 + 1),
@@ -293,15 +267,15 @@ class Component extends DCLogic {
       nhanDV: (this.state.dv ? 'Chạy đơn vị: bật' : 'Chạy đơn vị: tắt') + (this.state.ds && this.state.dv ? ' (tự ẩn khi hiện danh sách)' : ''),
       doiDS: () => { clearTimeout(this.hen); this.setState({ ds: !this.state.ds, tam: false }); },
       doiDV: () => this.setState({ dv: !this.state.dv }),
-      nenSrc: NEN[this.state.nen].src, phuKieu: 'background:' + NEN[this.state.nen].phu, khungNen: TM.khung, sauChu: TM.sau, ctNen: 'background:radial-gradient(ellipse 50% 50% at 50% 50%,' + (TM.sau === 'rgba(0,0,0,0)' ? 'rgba(25,4,8,.55)' : TM.sau) + ',rgba(0,0,0,0))', theMau: TM.the, toiKieu: 'background:' + NEN[this.state.nen].toi, nhanNen: 'Nền: ' + NEN[this.state.nen].ten,
+      nenSrc: window.__NENURL || NEN[this.state.nen].src, phuKieu: 'background:' + NEN[this.state.nen].phu, khungNen: TM.khung, sauChu: TM.sau, ctNen: 'background:radial-gradient(ellipse 50% 50% at 50% 50%,' + (TM.sau === 'rgba(0,0,0,0)' ? 'rgba(25,4,8,.55)' : TM.sau) + ',rgba(0,0,0,0))', theMau: TM.the, toiKieu: 'background:' + NEN[this.state.nen].toi, nhanNen: 'Nền: ' + NEN[this.state.nen].ten,
       doiNen: () => this.setState({ nen: (this.state.nen + 1) % NEN.length }),
       ...(() => {
-        const MOC = Date.UTC(2027, 0, 10, 11, 0, 0);
+        const MOC = (window.__MOC || Date.UTC(2027, 0, 10, 11, 0, 0));
         const bay = this.state.gia ? MOC - 15 * 60000 + (Date.now() - this.state.gia) : Date.now();
         const con = Math.floor((MOC - bay) / 1000);
         const chay = this.state.demBat && con > 0 && con < 86400;
         const h = Math.floor(con / 3600), m = Math.floor(con % 3600 / 60), sg = con % 60, p2 = x => String(x).padStart(2, '0');
-        return { gioO: chay ? (h > 0 ? h + ':' + p2(m) + ':' + p2(sg) : p2(m) + ':' + p2(sg)) : '18:00' };
+        return { gioO: chay ? (h > 0 ? h + ':' + p2(m) + ':' + p2(sg) : p2(m) + ':' + p2(sg)) : (window.__GIO || '18:00') };
       })(),
       q: this.state.q, mat: this.state.mat,
             nhanQ: 'Hàng chờ: ' + this.state.q, nhanAm: this.state.am ? 'Âm thanh: bật' : 'Âm thanh: tắt', nhanMat: this.state.mat ? 'Mạng: đang mất (bấm để có lại)' : 'Giả lập mất mạng', nhanDem: this.state.demBat ? 'Đếm ngược: bật' : 'Đếm ngược: tắt', nhanGia: this.state.gia ? 'Đang giả lập 17:45 ngày 10/01' : 'Giả lập 17:45 ngày 10/01', doiGia: () => this.setState({ gia: this.state.gia ? 0 : Date.now() }),
@@ -314,6 +288,7 @@ class Component extends DCLogic {
 }
 
 const C=new Component({giay:6});
+C.state.da={};C.state.nen=2;
 const H={};let hid=0;
 function lay(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o)}
 function esc(x){return String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
@@ -344,6 +319,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-on]');if(t
 function co(){const k=Math.min(innerWidth/1920,innerHeight/1080),el=document.getElementById('khung');el.style.transform='scale('+k+') translate(-50%,-50%)';}
 addEventListener('resize',co);co();
 ve();if(C.componentDidMount)C.componentDidMount();
-addEventListener('keydown',e=>{if(e.key==='f')document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(e.key==='h'){const r=document.querySelector('#B > div:last-child');if(r)r.style.display=r.style.display==='none'?'':'none'}});
 </script>
+<script src="led.js?v=1"></script>
 </body></html>

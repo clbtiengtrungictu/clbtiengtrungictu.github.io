@@ -1,0 +1,279 @@
+// Trang quản trị check-in: khách mời, cài đặt màn LED, điều khiển nhanh. Dùng chung đăng nhập với trang quản trị CLB.
+(() => {
+'use strict';
+const CH = window.CAU_HINH || {};
+const KHO = 'https://tbmauxgqwnqffuoqpclm.supabase.co/storage/v1/object/public/su-kien/';
+const NEN = [['le-hoi-do', 'Lễ hội đỏ', 'anh/nen-gemini.jpg'], ['rong-vang', 'Rồng vàng', 'anh/nen-rong.jpg'], ['tranh-cuon', 'Tranh cuộn sơn thủy', 'anh/nen-cuon4.jpg']];
+const NHOM = ['Giảng viên', 'Đại biểu', 'Đối tác', 'Cựu thành viên'];
+const VT = { vip: 'Hàng VIP', trai: 'Dãy trái', phai: 'Dãy phải' };
+const THU = { vip: 0, trai: 1, phai: 2 };
+const COT = 'id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc';
+const $ = s => document.getElementById(s);
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+const gio = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const anhSrc = l => (/^anh\/[a-z0-9-]+\.(jpg|png|webp)$/.test(l || '') || (l || '').startsWith(KHO)) ? l : '';
+const mau = m => /^#[0-9a-f]{6}$/.test(m || '') ? m : '#ffffff';
+const chuDau = t => e((String(t).replace(/^(CLB|TS\.|ThS\.|Ông|Bà|Anh|Chị|BCH)\s+/i, '').trim()[0] || '?').toUpperCase());
+const anh = k => { const s = anhSrc(k.logo); return s ? `<img src="${e(s)}" alt="" loading="lazy" style="background:${mau(k.logo_nen)}">` : chuDau(k.ten); };
+if (window.top !== window.self) { document.body.innerHTML = '<div class="ngoai"><h1>Không mở được trong khung</h1><p>Hãy mở trang này trong cửa sổ riêng.</p></div>'; return; }
+
+let sb, ds = [], cd = null, tab = 'dk', led = null, henBao, nghe = null;
+const sapXep = () => ds.sort((a, b) => THU[a.vi_tri] - THU[b.vi_tri] || a.thu_tu - b.thu_tu || a.ten.localeCompare(b.ten));
+const loiVN = er => { const m = er?.message || String(er); return /fetch|network/i.test(m) ? 'Mất kết nối mạng. Kiểm tra wifi rồi thử lại.' : /row-level|permission|quyền/i.test(m) ? 'Tài khoản chưa có quyền làm việc này.' : /ck_khach_logo|logo/i.test(m) && /check/i.test(m) ? 'Đường dẫn ảnh không hợp lệ.' : m; };
+const kq = r => { if (r.error) throw r.error; return r.data; };
+
+function bao(chu, loi, nut, fn) {
+  clearTimeout(henBao);
+  const b = $('bao'), bn = $('baoNut');
+  b.className = 'bao' + (loi ? ' loi' : ''); $('baoChu').textContent = chu;
+  bn.hidden = !nut; bn.textContent = nut || ''; bn.onclick = nut ? () => { b.hidden = true; fn(); } : null;
+  b.hidden = false; henBao = setTimeout(() => { b.hidden = true; }, loi ? 6000 : 3500);
+}
+async function lam(fn, xong) { try { const r = await fn(); if (xong) bao(xong); return r ?? true; } catch (x) { bao(loiVN(x), true); return false; } }
+
+// ---------- Hộp thoại ----------
+function moHop(h) { $('hop').innerHTML = h; $('chan').hidden = false; setTimeout(() => $('hop').querySelector('input,select,button')?.focus(), 30); }
+function dongHop() { $('chan').hidden = true; $('hop').innerHTML = ''; }
+$('chan').addEventListener('click', ev => { if (ev.target.id === 'chan' || ev.target.closest('[data-dong]')) dongHop(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('chan').hidden) dongHop(); });
+
+// ---------- Tải ảnh, nhạc lên kho ----------
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+async function len(blob, duoi, loai) {
+  const ten = uuid() + '.' + duoi;
+  kq(await sb.storage.from('su-kien').upload(ten, blob, { contentType: loai, cacheControl: '31536000', upsert: false }));
+  return KHO + ten;
+}
+const docAnh = f => new Promise((ok, loi) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => ok(i); i.onerror = () => loi(new Error('Không đọc được ảnh này. Thử ảnh JPG hoặc PNG khác.')); i.src = u; });
+// Logo: đặt vào ô vuông nền bằng màu góc ảnh, giống các logo điền sẵn
+async function xuLyLogo(f) {
+  const i = await docAnh(f), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 1; x.drawImage(i, 0, 0, 1, 1, 0, 0, 1, 1);
+  const t = document.createElement('canvas'); t.width = i.naturalWidth; t.height = i.naturalHeight; const tx = t.getContext('2d'); tx.drawImage(i, 0, 0);
+  const p = tx.getImageData(0, 0, 1, 1).data, nen = p[3] < 20 ? '#ffffff' : '#' + [p[0], p[1], p[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+  const S = 512; c.width = c.height = S; x.fillStyle = nen; x.fillRect(0, 0, S, S);
+  const k = Math.min(S / i.naturalWidth, S / i.naturalHeight); const w = i.naturalWidth * k, h = i.naturalHeight * k;
+  x.drawImage(i, (S - w) / 2, (S - h) / 2, w, h);
+  const blob = await new Promise(r => c.toBlob(r, 'image/webp', .9));
+  return { blob, nen };
+}
+async function xuLyNen(f) {
+  const i = await docAnh(f), k = Math.min(1, 2560 / i.naturalWidth), c = document.createElement('canvas');
+  c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+  c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .88));
+}
+const chonFile = id => new Promise(ok => { const f = $(id); f.value = ''; f.onchange = () => ok(f.files[0] || null); f.click(); });
+
+// ---------- Điều khiển ----------
+function veDk() {
+  const n = ds.filter(k => k.den_luc).length;
+  $('soDen').textContent = n; $('soTong').textContent = ds.length; $('nKh').textContent = ds.length;
+  const t = $('nTam'); t.textContent = cd?.tam_dung ? 'Tiếp tục chào' : 'Tạm dừng chào'; t.classList.toggle('dang', !!cd?.tam_dung);
+  veLedTT();
+}
+function veLedTT() {
+  const p = $('ttLed'), cu = led ? (Date.now() - led.nhan) / 1000 : Infinity;
+  p.className = 'tt-led';
+  if (!led || cu > 30) { p.classList.add('loi'); p.textContent = led ? `Mất tín hiệu từ màn LED ${Math.round(cu)} giây. Kiểm tra máy chiếu LED và wifi.` : 'Chưa thấy màn LED nào đang mở. Mở trang màn LED trên máy nối với LED.'; }
+  else if (!led.ket_noi) { p.classList.add('loi'); p.textContent = 'Màn LED đang mở nhưng mất kết nối, đang tự thử lại.'; }
+  else { p.classList.add('on'); p.textContent = 'Màn LED đang chạy bình thường' + (led.da_bam ? '.' : '. Chưa bấm "bắt đầu" trên màn LED nên chưa có âm thanh.') + (cd?.tam_dung ? ' Đang tạm dừng chào.' : ''); }
+  const h = $('hang'), tim = id => ds.find(k => k.id === id);
+  const dong = [];
+  if (led && cu <= 30) {
+    if (led.dang && tim(led.dang)) dong.push(`<li class="dang"><b>${e(tim(led.dang).ten)}</b><em>Đang chào</em></li>`);
+    (led.hang || []).forEach((id, i) => { const k = tim(id); if (k) dong.push(`<li><b>${i + 1}. ${e(k.ten)}</b>${i ? `<button class="nut be" data-hl="len_dau" data-id="${e(id)}">Lên đầu</button>` : ''}<button class="nut be canh" data-hl="bo_hang" data-id="${e(id)}">Bỏ</button></li>`); });
+  }
+  h.innerHTML = dong.join('') || '<li class="mo">Không có khách nào đang chờ.</li>';
+}
+async function lenhLed(loai, id) { return lam(async () => kq(await sb.rpc('ck_lenh', { p_loai: loai, p_id: id || null }))); }
+function chonKhach(tieuDe, fn) {
+  const l = ds.filter(k => k.den_luc).sort((a, b) => b.den_luc.localeCompare(a.den_luc));
+  moHop(`<h2>${e(tieuDe)}</h2>${l.length ? `<input id="hTim" type="search" placeholder="Tìm khách đã check-in" style="font:inherit;width:100%;padding:11px 12px;border:2px solid var(--vien);border-radius:10px"><div class="chon-kh" id="hDs"></div>` : '<p class="goi-y">Chưa có khách nào check-in.</p>'}<div class="nut-hang"><button class="nut nhe" data-dong>Đóng</button></div>`);
+  if (!l.length) return;
+  const ve1 = () => { const q = bo($('hTim').value); $('hDs').innerHTML = l.filter(k => !q || bo(k.ten + ' ' + k.don_vi).includes(q)).map(k => `<button data-id="${e(k.id)}"><span class="anh">${anh(k)}</span><span class="ttin"><b>${e(k.ten)}</b><span>Đến lúc ${gio(k.den_luc)}</span></span></button>`).join(''); };
+  $('hTim').oninput = ve1; ve1();
+  $('hDs').onclick = ev => { const b = ev.target.closest('[data-id]'); if (b) { dongHop(); fn(ds.find(k => k.id === b.dataset.id)); } };
+}
+document.querySelector('#tab-dk .nut-luoi').addEventListener('click', async ev => {
+  const l = ev.target.closest('[data-l]')?.dataset.l; if (!l) return;
+  if (l === 'tam') { await luuCD({ tam_dung: !cd.tam_dung }, cd.tam_dung ? 'Màn LED tiếp tục chào khách' : 'Đã tạm dừng. Khách check-in sẽ xếp hàng chờ.'); return; }
+  if (l === 'chao_lai') return chonKhach('Chào lại một khách', k => lenhLed('chao_lai', k.id).then(ok => ok && bao(`Màn LED sẽ chào lại ${k.ten}`)));
+  if (l === 'huy') return chonKhach('Hoàn tác check-in nhầm', async k => { if (confirm(`Hoàn tác check-in của ${k.ten}?`) && await lam(async () => kq(await sb.rpc('ck_huy', { p_id: k.id })))) { k.den_luc = null; veTat(); bao(`Đã hoàn tác ${k.ten}`); } });
+  const chu = { bo_qua: 'Đã bỏ qua khách đang chào', hien_ten: 'Màn LED đang hiện tên chương trình', hien_ds: 'Màn LED hiện danh sách trong 15 giây' };
+  if (await lenhLed(l)) bao(chu[l]);
+});
+$('hang').addEventListener('click', async ev => { const b = ev.target.closest('[data-hl]'); if (b && await lenhLed(b.dataset.hl, b.dataset.id)) bao(b.dataset.hl === 'len_dau' ? 'Đã đưa lên đầu hàng chờ' : 'Đã bỏ khỏi hàng chờ, khách vẫn tính là đã đến'); });
+
+// ---------- Khách mời ----------
+function veKh() {
+  const q = bo($('tim').value);
+  const l = ds.filter(k => !q || bo(k.ten + ' ' + k.don_vi + ' ' + k.ten_chay).includes(q));
+  $('bang').innerHTML = l.map(k => `<tr>
+    <td>${anhSrc(k.logo) ? `<span class="anh">${anh(k)}</span>` : '<span class="thieu">Thiếu</span>'}</td>
+    <td><b>${e(k.ten)}</b></td><td class="dv">${e(k.don_vi)}</td><td class="gon">${e(k.nhom)}</td>
+    <td class="gon">${VT[k.vi_tri]} · ${k.thu_tu}</td>
+    <td class="gon">${k.den_luc ? `<span class="nhan da">Đã đến ${gio(k.den_luc)}</span>` : '<span class="mo">Chưa đến</span>'}</td>
+    <td class="gon"><button class="nut be" data-sua="${e(k.id)}">Sửa</button> <button class="nut be canh" data-xoa="${e(k.id)}">Xóa</button></td></tr>`).join('')
+    || `<tr><td colspan="7" class="mo" style="text-align:center;padding:28px">${q ? 'Không thấy khách nào khớp.' : 'Danh sách trống. Bấm "Thêm khách" hoặc "Nhập từ Excel".'}</td></tr>`;
+}
+$('tim').addEventListener('input', veKh);
+$('bang').addEventListener('click', async ev => {
+  const s = ev.target.closest('[data-sua]'), x = ev.target.closest('[data-xoa]');
+  if (s) suaKh(ds.find(k => k.id === s.dataset.sua));
+  if (x) { const k = ds.find(y => y.id === x.dataset.xoa); if (k && confirm(`Xóa "${k.ten}" khỏi danh sách khách mời?`) && await lam(async () => kq(await sb.from('ck_khach').delete().eq('id', k.id)), `Đã xóa ${k.ten}`)) { ds = ds.filter(y => y.id !== k.id); veTat(); } }
+});
+$('themKh').onclick = () => suaKh(null);
+function suaKh(k) {
+  const moi = !k, vtMd = 'phai';
+  const g = k ? { ...k } : { ten: '', nhom: 'Đại biểu', don_vi: '', ten_chay: '', vi_tri: vtMd, thu_tu: Math.max(0, ...ds.filter(x => x.vi_tri === vtMd).map(x => x.thu_tu + 1)), logo: '', logo_nen: '#ffffff' };
+  let blob = null;
+  moHop(`<h2>${moi ? 'Thêm khách mời' : 'Sửa khách mời'}</h2><p class="loi-o" id="kLoi" hidden></p>
+    <label class="truong"><span>Họ tên hoặc tên CLB</span><input id="kTen" maxlength="120" value="${e(g.ten)}" placeholder="Ví dụ: TS. Nguyễn Văn A, CLB Tin học"></label>
+    <label class="truong"><span>Đơn vị, chức vụ</span><input id="kDv" maxlength="200" value="${e(g.don_vi)}" placeholder="Ví dụ: Trường ĐH CNTT&TT"><small>Hiện dưới tên trong lời chào. Viết tắt "Trường ĐH CNTT&TT" sẽ tự hiện đầy đủ trên màn LED.</small></label>
+    <label class="truong"><span>Tên ngắn ở ô chạy hai bên</span><input id="kTc" maxlength="160" value="${e(g.ten_chay)}" placeholder="Bỏ trống thì dùng họ tên"></label>
+    <div class="hai"><label class="truong"><span>Nhóm (quyết định câu chào)</span><select id="kNhom">${NHOM.map(n => `<option${n === g.nhom ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="truong"><span>Vị trí trên màn</span><select id="kVt">${Object.entries(VT).map(([v, t]) => `<option value="${v}"${v === g.vi_tri ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <label class="truong"><span>Thứ tự trong dãy</span><input id="kTt" type="number" min="0" max="9999" value="${g.thu_tu}"><small>Số nhỏ đứng trước. Hàng VIP nên có tối đa 6 khách.</small></label>
+    <div class="truong"><span>Logo hoặc ảnh</span><div class="logo-o"><div class="c-anh" id="kAnh">${anh(g)}</div><div>
+      <button class="nut be" id="kChon" type="button">Chọn ảnh</button> <button class="nut be canh" id="kBo" type="button"${g.logo ? '' : ' hidden'}>Bỏ ảnh</button>
+      <p class="goi-y" style="margin:8px 0 0">Màu nền ô: <input type="color" id="kMau" value="${mau(g.logo_nen)}"> tự lấy theo màu góc ảnh.</p></div></div></div>
+    <div class="nut-hang"><button class="nut nhe" data-dong>Hủy</button><button class="nut chinh" id="kLuu">${moi ? 'Thêm khách' : 'Lưu'}</button></div>`);
+  const veAnh = () => { $('kAnh').innerHTML = blob ? `<img src="${URL.createObjectURL(blob)}" alt="" style="background:${mau($('kMau').value)}">` : anh({ ...g, logo_nen: $('kMau').value }); $('kBo').hidden = !(blob || g.logo); };
+  $('kMau').oninput = veAnh;
+  $('kChon').onclick = async () => { const f = await chonFile('fAnh'); if (!f) return; try { const r = await xuLyLogo(f); blob = r.blob; $('kMau').value = r.nen; veAnh(); } catch (x) { bao(x.message, true); } };
+  $('kBo').onclick = () => { blob = null; g.logo = ''; veAnh(); };
+  $('kLuu').onclick = async ev => {
+    const v = { ten: $('kTen').value.trim(), don_vi: $('kDv').value.trim(), ten_chay: $('kTc').value.trim(), nhom: $('kNhom').value, vi_tri: $('kVt').value, thu_tu: Math.max(0, Math.min(9999, parseInt($('kTt').value, 10) || 0)), logo_nen: mau($('kMau').value), logo: g.logo || '' };
+    if (!v.ten) { const l = $('kLoi'); l.hidden = false; l.textContent = 'Cần nhập họ tên hoặc tên CLB.'; $('kTen').focus(); return; }
+    ev.target.disabled = true; ev.target.textContent = 'Đang lưu…';
+    const r = await lam(async () => {
+      if (blob) v.logo = await len(blob, 'webp', 'image/webp');
+      return kq(moi ? await sb.from('ck_khach').insert(v).select(COT).single() : await sb.from('ck_khach').update(v).eq('id', k.id).select(COT).single());
+    }, moi ? `Đã thêm ${v.ten}` : 'Đã lưu');
+    if (!r) { ev.target.disabled = false; ev.target.textContent = moi ? 'Thêm khách' : 'Lưu'; return; }
+    ds = ds.filter(x => x.id !== r.id).concat(r); sapXep(); dongHop(); veTat();
+  };
+}
+
+// Nhập từ Excel: cột Tên, Đơn vị, Nhóm, Vị trí, Tên ngắn
+async function canXlsx() {
+  if (window.XLSX) return;
+  await new Promise((ok, loi) => { const s = document.createElement('script'); s.src = '../thu-vien/xlsx-0.20.3.js'; s.integrity = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => loi(new Error('Không tải được thư viện đọc Excel.')); document.head.appendChild(s); });
+}
+$('nhapKh').onclick = () => {
+  moHop(`<h2>Nhập khách mời từ Excel</h2><p class="goi-y">File cần có dòng tiêu đề với các cột: <b>Tên</b>, <b>Đơn vị</b>, <b>Nhóm</b> (Giảng viên, Đại biểu, Đối tác, Cựu thành viên), <b>Vị trí</b> (VIP, Trái, Phải), <b>Tên ngắn</b>. Chỉ cột Tên là bắt buộc. Ảnh thêm sau trong từng khách.</p>
+    <div class="nut-hang" style="justify-content:flex-start"><button class="nut" id="xMau">Tải file mẫu</button><button class="nut chinh" id="xChon">Chọn file Excel</button></div><div id="xKq"></div>
+    <div class="nut-hang"><button class="nut nhe" data-dong>Đóng</button></div>`);
+  $('xMau').onclick = async () => { if (!await lam(canXlsx)) return; const w = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet([['Tên', 'Đơn vị', 'Nhóm', 'Vị trí', 'Tên ngắn'], ['TS. Nguyễn Văn A', 'Giảng viên Khoa Ngoại ngữ, Trường ĐH CNTT&TT', 'Giảng viên', 'VIP', 'Khoa Ngoại ngữ'], ['CLB Tin học', 'Trường ĐH CNTT&TT', 'Đại biểu', 'Phải', 'CLB Tin học']]), 'Khách mời'); XLSX.writeFile(w, 'mau-khach-moi.xlsx'); };
+  $('xChon').onclick = async () => {
+    const f = await chonFile('fXl'); if (!f || !await lam(canXlsx)) return;
+    let rows;
+    try { const w = XLSX.read(await f.arrayBuffer()); rows = XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { defval: '' }); } catch { bao('Không đọc được file này. Lưu lại dạng .xlsx rồi thử lại.', true); return; }
+    const lay = (r, ...ten) => { for (const k of Object.keys(r)) if (ten.includes(bo(k).trim())) return String(r[k]).trim(); return ''; };
+    const vtMa = s => { s = bo(s); return /vip/.test(s) ? 'vip' : /trai/.test(s) ? 'trai' : 'phai'; };
+    const nhMa = s => NHOM.find(n => bo(n) === bo(s)) || 'Đại biểu';
+    const dem = { vip: 0, trai: 0, phai: 0 }; ds.forEach(k => { dem[k.vi_tri] = Math.max(dem[k.vi_tri], k.thu_tu + 1); });
+    const moi = rows.map(r => ({ ten: lay(r, 'ten', 'ho ten', 'ho va ten', 'ten clb').slice(0, 120), don_vi: lay(r, 'don vi', 'chuc vu', 'don vi, chuc vu').slice(0, 200), nhom: nhMa(lay(r, 'nhom')), vi_tri: vtMa(lay(r, 'vi tri', 'day')), ten_chay: lay(r, 'ten ngan', 'ten chay').slice(0, 160) })).filter(r => r.ten);
+    moi.forEach(r => { r.thu_tu = dem[r.vi_tri]++; });
+    if (!moi.length) { $('xKq').innerHTML = '<p class="loi-o">Không thấy dòng nào có cột Tên. Kiểm tra dòng tiêu đề của file.</p>'; return; }
+    $('xKq').innerHTML = `<div class="xem-truoc"><table><tr><th>Tên</th><th>Đơn vị</th><th>Nhóm</th><th>Vị trí</th></tr>${moi.map(r => `<tr><td>${e(r.ten)}</td><td>${e(r.don_vi)}</td><td>${e(r.nhom)}</td><td>${VT[r.vi_tri]}</td></tr>`).join('')}</table></div><button class="nut chinh" id="xThem">Thêm ${moi.length} khách</button>`;
+    $('xThem').onclick = async ev => { ev.target.disabled = true; const r = await lam(async () => kq(await sb.from('ck_khach').insert(moi).select(COT)), `Đã thêm ${moi.length} khách`); if (r) { ds = ds.concat(r); sapXep(); dongHop(); veTat(); } else ev.target.disabled = false; };
+  };
+};
+$('datLai').onclick = async () => {
+  if (!confirm('Đặt lại toàn bộ check-in về "Chưa đến"? Dùng sau buổi tập dượt. Danh sách khách vẫn giữ nguyên.')) return;
+  const n = await lam(async () => kq(await sb.rpc('ck_dat_lai')));
+  if (n !== false) { ds.forEach(k => { k.den_luc = null; }); veTat(); bao(`Đã đặt lại ${n} lượt check-in`); }
+};
+$('xoaHet').onclick = async () => {
+  if (!confirm(`Xóa toàn bộ ${ds.length} khách mời, kể cả danh sách điền sẵn? Không khôi phục được.`) || !confirm('Chắc chắn xóa hết?')) return;
+  const n = await lam(async () => kq(await sb.rpc('ck_xoa_het')));
+  if (n !== false) { ds = []; veTat(); bao(`Đã xóa ${n} khách`); }
+};
+
+// ---------- Cài đặt màn LED ----------
+const isoSangO = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+function veLed() {
+  if (!cd) return;
+  document.querySelectorAll('[data-cd]').forEach(i => { i.checked = !!cd[i.dataset.cd]; });
+  $('giay').textContent = cd.giay;
+  if (document.activeElement !== $('batDau')) $('batDau').value = isoSangO(cd.bat_dau);
+  if (document.activeElement !== $('amLuong')) $('amLuong').value = cd.am_luong; $('amSo').textContent = cd.am_luong;
+  $('tenNhac').textContent = cd.nhac ? 'Đã có file nhạc' : 'Chưa có file nhạc'; $('nghe').disabled = !cd.nhac;
+  const tuy = cd.nen.startsWith(KHO);
+  $('nen').innerHTML = NEN.map(([k, t, s]) => `<button data-nen="${k}" class="${cd.nen === k ? 'chon' : ''}"><img src="${s}" alt="" loading="lazy"><span>${t}</span></button>`).join('')
+    + (tuy ? `<button data-nen="${e(cd.nen)}" class="chon"><img src="${e(cd.nen)}" alt=""><span>Ảnh tải lên</span></button>` : '');
+}
+async function luuCD(v, xong) {
+  const cu = { ...cd }; Object.assign(cd, v); veLed(); veDk();
+  const r = await lam(async () => kq(await sb.from('ck_cai_dat').update(v).eq('id', 1).select('*').single()), xong);
+  if (r) cd = r; else cd = cu; veLed(); veDk(); return !!r;
+}
+document.querySelectorAll('[data-cd]').forEach(i => i.addEventListener('change', () => luuCD({ [i.dataset.cd]: i.checked }, 'Đã lưu, màn LED cập nhật ngay')));
+document.querySelector('.buoc').addEventListener('click', ev => { const b = ev.target.closest('[data-buoc]'); if (!b) return; const g = Math.max(5, Math.min(10, cd.giay + +b.dataset.buoc)); if (g !== cd.giay) luuCD({ giay: g }); });
+$('batDau').addEventListener('change', () => { const v = $('batDau').value; if (v) luuCD({ bat_dau: new Date(v).toISOString() }, 'Đã lưu giờ bắt đầu'); });
+$('amLuong').addEventListener('input', () => { $('amSo').textContent = $('amLuong').value; if (nghe) nghe.volume = $('amLuong').value / 100; });
+$('amLuong').addEventListener('change', () => luuCD({ am_luong: +$('amLuong').value }));
+$('nen').addEventListener('click', ev => { const b = ev.target.closest('[data-nen]'); if (b && b.dataset.nen !== cd.nen) luuCD({ nen: b.dataset.nen }, 'Đã đổi ảnh nền'); });
+$('taiNen').onclick = async () => {
+  const f = await chonFile('fNen'); if (!f) return;
+  bao('Đang tải ảnh nền lên…');
+  const url = await lam(async () => len(await xuLyNen(f), 'jpg', 'image/jpeg'));
+  if (url) luuCD({ nen: url }, 'Đã đổi sang ảnh nền mới');
+};
+$('taiNhac').onclick = async () => {
+  const f = await chonFile('fNhac'); if (!f) return;
+  const duoi = (/\.(mp3|m4a|ogg)$/i.exec(f.name) || [])[1]?.toLowerCase();
+  if (!duoi) { bao('Chỉ nhận file nhạc MP3, M4A hoặc OGG.', true); return; }
+  if (f.size > 15e6) { bao('File nhạc lớn hơn 15MB. Hãy dùng bản nén nhỏ hơn.', true); return; }
+  bao('Đang tải nhạc lên…');
+  const url = await lam(async () => len(f, duoi, { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[duoi]));
+  if (url) luuCD({ nhac: url }, 'Đã tải nhạc lên');
+};
+$('nghe').onclick = () => {
+  if (nghe && !nghe.paused) { nghe.pause(); $('nghe').textContent = 'Phát thử'; return; }
+  nghe = nghe && nghe.src === cd.nhac ? nghe : new Audio(cd.nhac); nghe.volume = cd.am_luong / 100;
+  nghe.play().then(() => { $('nghe').textContent = 'Dừng'; }).catch(() => bao('Không phát được file nhạc này.', true));
+  nghe.onended = () => { $('nghe').textContent = 'Phát thử'; };
+};
+
+// ---------- Tab, đồng bộ ----------
+function veTat() { veDk(); veKh(); veLed(); }
+document.querySelector('.tab').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab;
+  document.querySelectorAll('.tab button').forEach(x => { x.classList.toggle('chon', x === b); x.setAttribute('aria-selected', x === b); });
+  ['dk', 'kh', 'led'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
+  try { history.replaceState(null, '', '#' + tab); } catch {}
+});
+async function taiHet() {
+  const [a, b] = await Promise.all([sb.from('ck_khach').select(COT), sb.from('ck_cai_dat').select('*').eq('id', 1).single()]);
+  ds = kq(a); cd = kq(b); sapXep(); veTat();
+}
+
+(async () => {
+  try {
+    if (!window.supabase || !CH.SUPABASE_URL) throw new Error('Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.');
+    sb = window.supabase.createClient(CH.SUPABASE_URL, CH.SUPABASE_KEY);
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { document.body.innerHTML = '<div class="ngoai"><h1>Cần đăng nhập</h1><p>Mở trang quản trị CLB, đăng nhập bằng tài khoản Ban Chủ nhiệm, rồi quay lại trang này.</p><a class="nut chinh" href="../">Mở trang quản trị</a></div>'; return; }
+    const ok = kq(await sb.rpc('co_quyen', { k: 'su_kien' }));
+    if (!ok) { document.body.innerHTML = '<div class="ngoai"><h1>Tài khoản chưa có quyền</h1><p>Tài khoản này chưa được giao quyền "Sự kiện". Nhờ Chủ nhiệm bật quyền trong mục phân quyền, rồi tải lại trang.</p><a class="nut" href="../">Về trang quản trị</a></div>'; return; }
+    await taiHet();
+  } catch (x) { document.body.innerHTML = `<div class="ngoai"><h1>Chưa mở được trang</h1><p>${e(loiVN(x))}</p><a class="nut" href="">Tải lại</a></div>`; return; }
+  const h = (location.hash || '').slice(1); if (['kh', 'led'].includes(h)) document.querySelector(`[data-tab="${h}"]`).click();
+  sb.channel('ck-qt')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'ck_khach' }, p => {
+      if (p.eventType === 'DELETE') ds = ds.filter(k => k.id !== p.old.id);
+      else { const i = ds.findIndex(k => k.id === p.new.id); if (i < 0) ds.push(p.new); else ds[i] = { ...ds[i], ...p.new }; sapXep(); }
+      veDk(); veKh();
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ck_cai_dat' }, p => { cd = { ...cd, ...p.new }; veLed(); veDk(); })
+    .subscribe(st => { if (st === 'SUBSCRIBED') taiHet().catch(() => {}); });
+  const kenh = sb.channel('ck-led-tt', { config: { broadcast: { self: false } } });
+  kenh.on('broadcast', { event: 'tt' }, ({ payload }) => { led = { ...payload, nhan: Date.now() }; veLedTT(); })
+    .subscribe(st => { if (st === 'SUBSCRIBED') kenh.send({ type: 'broadcast', event: 'hoi', payload: {} }); });
+  setInterval(veLedTT, 3000);
+})();
+})();

@@ -4,7 +4,7 @@
 const CH = window.CAU_HINH || {};
 const THU = !CH.SUPABASE_URL || !CH.SUPABASE_KEY;
 // Đổi số này cùng lúc với app.js?v= trong index.html. Trình duyệt còn giữ index.html cũ thì tự lấy bản mới một lần
-const BAN = 54, PHIEN_BAN = 'v1.2', NGAY_PB = '2026-12-16';
+const BAN = 55, PHIEN_BAN = 'v1.2', NGAY_PB = '2026-12-16';
 try { const v = +(document.querySelector('script[src^="app.js"]')?.getAttribute('src').split('v=')[1] || BAN); if (v < BAN && sessionStorage.banMoi !== String(BAN)) { sessionStorage.banMoi = BAN; fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {}); } } catch {}
 const SLOGAN = 'ICC - 共同发展，共创辉煌。';
 const KHOA = ['Khoa Công nghệ thông tin', 'Khoa Khoa học liên ngành', 'Khoa Kinh tế và Quản trị', 'Khoa Kỹ thuật và Công nghệ', 'Khoa Nghệ thuật và Truyền thông'];
@@ -612,7 +612,7 @@ const pSuKien = () => {
   if (T.sk) return `${dau('Các buổi đã diễn ra', '', '<button class="nut" data-a="xuatCC">Xuất chuyên cần</button>')}<div class="cuon lan gon-m"><table><thead><tr><th>Sự kiện</th><th>Loại</th><th>Thời gian</th><th class="p">Có mặt</th><th class="p">Có phép</th><th class="p">Không phép</th><th></th></tr></thead><tbody>${truoc.map(s => { const d = D.diem_danh.filter(x => x.su_kien_id === s.id); return `<tr><td class="chinh-td"><button class="lk" data-a="moSK" data-id="${s.id}">${e(s.ten)}</button>${phu(ngayGio(s.bat_dau), `${d.filter(x => x.trang_thai === 'co_mat').length} có mặt`, `${d.filter(x => x.trang_thai === 'vang').length} không phép`)}</td><td>${e(s.loai)}</td><td>${ngayGio(s.bat_dau)}</td><td class="p">${d.filter(x => x.trang_thai === 'co_mat').length}</td><td class="p">${d.filter(x => x.trang_thai === 'vang_phep').length}</td><td class="p">${d.filter(x => x.trang_thai === 'vang').length}</td><td>${bc(s.ten, [['Mở điểm danh', 'moSK', ma(s.id)], ['Sửa', 'suaSK', ma(s.id)], quyenXoa() && ['Xóa', 'xoaSK', ma(s.id), 1]])}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mo">Chưa có</td></tr>'}</tbody></table></div>`;
   return `${dau('Sự kiện và điểm danh', '', `<button class="nut" data-a="xuatCC">Xuất chuyên cần</button><button class="nut chinh" data-a="themSK">Tạo sự kiện</button>`)}
   <div class="luoi sk-2"><section class="o vung">${lich(1)}</section><div class="luoi"><section class="o"><h2>Sắp tới</h2><ul class="ds">${sau.map(dongSK).join('') || '<li class="mo">Chưa có sự kiện sắp tới.</li>'}</ul></section>
-  <button class="o mo-trang" data-a="di" data-id="su-kien" data-phu="da-qua"><span class="o-h">${hinh('nhat-ky')}</span><span><b>Đã diễn ra</b><small>${truoc.length} buổi, xem điểm danh từng buổi</small></span><em>Xem${hinh('di')}</em></button></div></div>`;
+  <button class="o mo-trang" data-a="di" data-id="su-kien" data-phu="da-qua"><span class="o-h">${hinh('nhat-ky')}</span><span><b>Đã diễn ra</b><small>${truoc.length} buổi, xem điểm danh từng buổi</small></span><em>Xem${hinh('di')}</em></button>${!THU && quyen('su_kien') ? `<a class="o mo-trang" style="text-decoration:none" href="su-kien/quan-tri.html"><span class="o-h">${hinh('su-kien')}</span><span><b>Check-in kỷ niệm 3 năm</b><small>Khách mời, màn LED chào khách, trang lễ tân</small></span><em>Mở${hinh('di')}</em></a>` : ''}</div></div>`;
 };
 const TT_DD = { co_mat: 'Có mặt', vang_phep: 'Vắng có phép', vang: 'Vắng không phép' };
 const NUT_DD = [['co_mat', 'Có mặt', 'dd'], ['vang_phep', 'Có phép', 'phep'], ['vang', 'Không phép', 'kphep']];

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://tbmauxgqwnqffuoqpclm.supabase.co; media-src blob: https://tbmauxgqwnqffuoqpclm.supabase.co; connect-src 'self' https://tbmauxgqwnqffuoqpclm.supabase.co wss://tbmauxgqwnqffuoqpclm.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7a0f1c">
+<title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="le-tan.css?v=2">
+<link rel="stylesheet" href="quan-tri.css?v=1">
+</head><body class="qt">
+<header class="dau">
+  <div class="tieu">
+    <b>Quản trị check-in</b>
+    <span>Kỷ niệm 3 năm CLB Tiếng Trung ICTU · 10/01/2027</span>
+  </div>
+  <nav class="mo-trang">
+    <a href="../">Trang quản trị CLB</a>
+    <a href="le-tan.html" target="_blank" rel="noopener">Mở trang lễ tân</a>
+    <a href="led.html" target="_blank" rel="noopener">Mở màn LED</a>
+  </nav>
+</header>
+<nav class="tab" role="tablist">
+  <button role="tab" data-tab="dk" class="chon">Điều khiển</button>
+  <button role="tab" data-tab="kh">Khách mời <i id="nKh">0</i></button>
+  <button role="tab" data-tab="led">Màn LED</button>
+</nav>
+<main>
+  <section id="tab-dk">
+    <div class="luoi2">
+      <div class="khoi">
+        <h2>Màn LED</h2>
+        <p id="ttLed" class="tt-led">Đang tìm màn LED…</p>
+        <div class="dem-to"><b id="soDen">0</b> / <span id="soTong">0</span> khách đã đến</div>
+      </div>
+      <div class="khoi">
+        <h2>Điều khiển nhanh</h2>
+        <div class="nut-luoi">
+          <button class="nut" data-l="tam" id="nTam">Tạm dừng chào</button>
+          <button class="nut" data-l="bo_qua">Bỏ qua khách đang chào</button>
+          <button class="nut" data-l="hien_ten">Hiện tên chương trình ngay</button>
+          <button class="nut" data-l="hien_ds">Hiện danh sách ngay</button>
+          <button class="nut" data-l="chao_lai">Chào lại một khách…</button>
+          <button class="nut canh" data-l="huy">Hoàn tác check-in nhầm…</button>
+        </div>
+      </div>
+    </div>
+    <div class="khoi">
+      <h2>Hàng chờ chào</h2>
+      <p class="goi-y">Khi nhiều khách check-in cùng lúc, màn LED chào lần lượt. Danh sách này lấy trực tiếp từ màn LED.</p>
+      <ol id="hang" class="hang"></ol>
+    </div>
+  </section>
+
+  <section id="tab-kh" hidden>
+    <div class="thanh">
+      <button class="nut chinh" id="themKh">Thêm khách</button>
+      <button class="nut" id="nhapKh">Nhập từ Excel</button>
+      <input id="tim" type="search" placeholder="Tìm khách" autocomplete="off">
+      <span class="gian"></span>
+      <button class="nut" id="datLai">Đặt lại toàn bộ check-in</button>
+      <button class="nut canh" id="xoaHet">Xóa toàn bộ danh sách</button>
+    </div>
+    <div class="cuon"><table class="bang">
+      <thead><tr><th>Ảnh</th><th>Họ tên / Tên CLB</th><th>Đơn vị</th><th>Nhóm</th><th>Vị trí</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody id="bang"></tbody>
+    </table></div>
+  </section>
+
+  <section id="tab-led" hidden>
+    <div class="luoi2">
+      <div class="khoi">
+        <h2>Hiển thị</h2>
+        <label class="cong"><input type="checkbox" data-cd="hien_ds"><span><b>Hiện danh sách khách</b><small>Tắt thì màn hình hiện tên chương trình; có khách check-in thì danh sách hiện 5 giây rồi ẩn.</small></span></label>
+        <label class="cong"><input type="checkbox" data-cd="chay_dv"><span><b>Chạy tên đơn vị đã check-in</b><small>Hai khung hai bên, 2 giây đổi một đơn vị. Tự ẩn khi đang hiện danh sách.</small></span></label>
+        <label class="cong"><input type="checkbox" data-cd="vip_hieu_ung"><span><b>Hiệu ứng riêng cho khách VIP</b><small>Pháo hoa vàng và giữ lời chào thêm 3 giây.</small></span></label>
+        <div class="dong"><span><b>Thời gian giữ lời chào</b><small>Từ 5 đến 10 giây.</small></span>
+          <div class="buoc"><button class="nut" data-buoc="-1" aria-label="Giảm">−</button><b id="giay">6</b> giây<button class="nut" data-buoc="1" aria-label="Tăng">+</button></div></div>
+        <label class="cong"><input type="checkbox" data-cd="dem_bat"><span><b>Đếm ngược đến giờ bắt đầu</b><small>Đếm theo giờ thật, chỉ chạy trong ngày diễn ra sự kiện; tới giờ thì hiện lại giờ bắt đầu.</small></span></label>
+        <div class="dong"><span><b>Giờ bắt đầu</b></span><input type="datetime-local" id="batDau"></div>
+      </div>
+      <div class="khoi">
+        <h2>Âm thanh</h2>
+        <label class="cong"><input type="checkbox" data-cd="am"><span><b>Tiếng "ding dong" khi khách check-in</b></span></label>
+        <div class="dong"><span><b>Nhạc nền</b><small id="tenNhac">Chưa có file nhạc</small></span>
+          <span><button class="nut" id="taiNhac">Tải file nhạc lên</button> <button class="nut" id="nghe">Phát thử</button></span></div>
+        <label class="cong"><input type="checkbox" data-cd="nhac_bat"><span><b>Phát nhạc nền trên màn LED</b><small>Màn LED cần được bấm "bắt đầu" một lần thì trình duyệt mới cho phát.</small></span></label>
+        <label class="cong"><input type="checkbox" data-cd="tu_giam"><span><b>Tự giảm nhạc khi đang chào khách</b></span></label>
+        <div class="dong"><span><b>Âm lượng nhạc</b></span><span class="am"><input type="range" min="0" max="100" step="5" id="amLuong"> <b id="amSo">60</b>%</span></div>
+      </div>
+    </div>
+    <div class="khoi">
+      <h2>Ảnh nền</h2>
+      <div id="nen" class="nen"></div>
+      <button class="nut" id="taiNen">Tải ảnh nền khác lên</button>
+      <p class="goi-y">Nên dùng ảnh ngang tỉ lệ 16:9, tối thiểu 1920×1080.</p>
+    </div>
+  </section>
+</main>
+
+<div id="chan" class="chan" hidden><div class="the-chan rong" role="dialog" aria-modal="true" id="hop"></div></div>
+<div id="bao" class="bao" hidden><span id="baoChu"></span><button id="baoNut" hidden></button></div>
+<input type="file" id="fAnh" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="fNen" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="fNhac" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
+<input type="file" id="fXl" accept=".xlsx,.xls,.csv" hidden>
+<script src="../thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
+<script src="../config.js?v=2"></script>
+<script src="quan-tri.js?v=1"></script>
+</body></html>
