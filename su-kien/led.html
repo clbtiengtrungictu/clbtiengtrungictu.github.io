@@ -183,7 +183,7 @@ class Component extends DCLogic {
     const S0 = an ? { x: 960, y: 1000 } : S, C0 = an ? { x: 1150, y: 380 } : C;
     const bz = (t, a, b, c) => ({ x: (1-t)*(1-t)*a.x + 2*(1-t)*t*b.x + t*t*c.x, y: (1-t)*(1-t)*a.y + 2*(1-t)*t*b.y + t*t*c.y });
     const io = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2, cl = t => Math.max(0, Math.min(1, t));
-    const vip = i < (window.__NV ?? 4) && window.__VIPFX !== false; let gs = (this.props.giay ?? 6); if (vip) gs += 3; else if ((this.hang || []).length >= 2) gs = Math.min(gs, 5); if (this.state.am) this.keng(vip); let phao = 0;
+    const vip = i < (window.__NV ?? 4) && window.__VIPFX !== false; let gs = window.__GIAY ? window.__GIAY(i) : (this.props.giay ?? 12); if (this.state.am) this.keng(vip); let phao = 0;
     const giu = gs * 1000, T1 = 600, T2 = 1900, T3 = 2500, T4 = T3 + giu, T5 = T4 + 500, T6 = T5 + 1300;
     const lines = this.chao ? [...this.chao.querySelectorAll('.ln')] : [];
     const tinh = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -320,5 +320,5 @@ function co(){const k=Math.min(innerWidth/1920,innerHeight/1080),el=document.get
 addEventListener('resize',co);co();
 ve();if(C.componentDidMount)C.componentDidMount();
 </script>
-<script src="led.js?v=2"></script>
+<script src="led.js?v=3"></script>
 </body></html>

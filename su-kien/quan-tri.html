@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=4">
-<link rel="stylesheet" href="quan-tri.css?v=4">
+<link rel="stylesheet" href="quan-tri.css?v=5">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -74,7 +74,7 @@
         <label class="cong"><input type="checkbox" data-cd="hien_ds"><span><b>Hiện danh sách khách</b><small>Tắt thì màn hình hiện tên chương trình; có khách check-in thì danh sách hiện 5 giây rồi ẩn.</small></span></label>
         <label class="cong"><input type="checkbox" data-cd="chay_dv"><span><b>Chạy tên đơn vị đã check-in</b><small>Hai khung hai bên, 2 giây đổi một đơn vị. Tự ẩn khi đang hiện danh sách.</small></span></label>
         <label class="cong"><input type="checkbox" data-cd="vip_hieu_ung"><span><b>Hiệu ứng riêng cho khách VIP</b><small>Pháo hoa vàng và giữ lời chào thêm 3 giây.</small></span></label>
-        <div class="dong"><span><b>Thời gian giữ lời chào</b><small>Từ 5 đến 10 giây.</small></span>
+        <div class="dong"><span><b>Thời gian giữ lời chào</b><small>Áp dụng cho khách không cài thời gian riêng. Khách VIP thêm 3 giây. Từ 3 đến 60 giây.</small></span>
           <div class="buoc"><button class="nut" data-buoc="-1" aria-label="Giảm">−</button><b id="giay">6</b> giây<button class="nut" data-buoc="1" aria-label="Tăng">+</button></div></div>
         <label class="cong"><input type="checkbox" data-cd="dem_bat"><span><b>Đếm ngược đến giờ bắt đầu</b><small>Đếm theo giờ thật, chỉ chạy trong ngày diễn ra sự kiện; tới giờ thì hiện lại giờ bắt đầu.</small></span></label>
         <div class="dong"><span><b>Giờ bắt đầu</b></span><input type="datetime-local" id="batDau"></div>
@@ -109,5 +109,5 @@
 <script src="../thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
-<script src="quan-tri.js?v=6"></script>
+<script src="quan-tri.js?v=7"></script>
 </body></html>

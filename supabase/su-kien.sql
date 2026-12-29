@@ -23,6 +23,10 @@ create index if not exists ck_khach_vt on public.ck_khach (vi_tri, thu_tu);
 -- Nhạc chào riêng của từng khách, phát sau tiếng ding dong
 alter table public.ck_khach add column if not exists nhac text not null default '';
 alter table public.ck_khach add column if not exists nhac_tu int not null default 0;
+-- Thời gian chào riêng (giây); để trống thì theo cài đặt chung
+alter table public.ck_khach add column if not exists giay int;
+alter table public.ck_khach drop constraint if exists ck_khach_giay;
+alter table public.ck_khach add constraint ck_khach_giay check (giay is null or giay between 3 and 60);
 alter table public.ck_khach drop constraint if exists ck_khach_nhac;
 alter table public.ck_khach add constraint ck_khach_nhac check ((nhac = '' or nhac ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(mp3|m4a|ogg)$') and nhac_tu between 0 and 900);
 
@@ -31,7 +35,7 @@ create table if not exists public.ck_cai_dat (
   nen text not null default 'tranh-cuon' check (nen in ('le-hoi-do','rong-vang','tranh-cuon') or nen ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(jpg|png|webp)$'),
   hien_ds boolean not null default true,
   chay_dv boolean not null default true,
-  giay int not null default 6 check (giay between 5 and 10),
+  giay int not null default 12,
   vip_hieu_ung boolean not null default true,
   dem_bat boolean not null default true,
   bat_dau timestamptz not null default '2027-01-10 18:00:00+07',
@@ -59,6 +63,10 @@ alter table public.ck_cai_dat add column if not exists nhac_bat boolean not null
 alter table public.ck_cai_dat add column if not exists am_luong int not null default 60;
 alter table public.ck_cai_dat add column if not exists tu_giam boolean not null default true;
 alter table public.ck_cai_dat add column if not exists nhac_khach_bat boolean not null default true;
+alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_giay_check;
+alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_giay;
+alter table public.ck_cai_dat add constraint ck_cai_dat_giay check (giay between 3 and 60);
+alter table public.ck_cai_dat alter column giay set default 12;
 alter table public.ck_cai_dat add column if not exists am_luong_khach int not null default 80;
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_am_khach;
 alter table public.ck_cai_dat add constraint ck_cai_dat_am_khach check (am_luong_khach between 0 and 100);
@@ -70,8 +78,8 @@ alter table public.ck_khach enable row level security;
 alter table public.ck_cai_dat enable row level security;
 alter table public.ck_luot enable row level security;
 revoke all on public.ck_khach, public.ck_cai_dat, public.ck_luot from public, anon, authenticated;
-grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc, nhac, nhac_tu) on public.ck_khach to anon, authenticated;
-grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu), delete on public.ck_khach to authenticated;
+grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc, nhac, nhac_tu, giay) on public.ck_khach to anon, authenticated;
+grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), delete on public.ck_khach to authenticated;
 grant select on public.ck_cai_dat to anon, authenticated;
 grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;

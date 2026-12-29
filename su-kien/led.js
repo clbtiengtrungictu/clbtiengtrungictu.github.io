@@ -23,7 +23,7 @@ function chao(i, lai) {
 
 // ---------- Danh sách khách ----------
 async function tai(lanDau) {
-  const { data, error } = await sb.from('ck_khach').select('id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc,nhac,nhac_tu');
+  const { data, error } = await sb.from('ck_khach').select('id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc,nhac,nhac_tu,giay');
   if (error) throw error;
   sapXep(data);
   const cu = window.__DS || [];
@@ -61,7 +61,7 @@ function apCaiDat(c) {
   const url = typeof c.nen === 'string' && c.nen.startsWith(KHO) ? c.nen : '';
   window.__NENURL = url;
   const tamCu = window.__TAM; window.__TAM = !!c.tam_dung;
-  C.props.giay = c.giay || 6;
+  C.props.giay = c.giay || 12;
   const u = { dv: c.chay_dv, am: c.am, demBat: c.dem_bat, nen: url ? 2 : (NEN_MA[c.nen] ?? 2) };
   if (c.hien_ds !== C.state.ds) { clearTimeout(C.hen); u.ds = c.hien_ds; u.tam = false; }
   C.setState(u);
@@ -109,11 +109,16 @@ function dungNhacKhach(nhanh) {
   lamMo(p.a, p.a.volume, 0, nhanh ? 350 : 1500, () => p.a.pause());
   setTimeout(() => { if (!dangPhat) datGiamManh(false); }, nhanh ? 0 : 900);
 }
+// Thời gian giữ lời chào: khách có cài riêng thì theo đúng số đó; không thì theo cài đặt chung (VIP thêm 3 giây,
+// khách thường được rút còn 6 giây khi có từ 2 khách trở lên đang chờ)
 function giayChao(i) {
+  const k = (window.__DS || [])[i];
+  if (k && k.giay) return k.giay;
   const vip = i < (window.__NV ?? 4) && window.__VIPFX !== false;
-  let g = C.props.giay ?? 6; if (vip) g += 3; else if ((C.hang || []).length >= 2) g = Math.min(g, 5);
+  let g = C.props.giay ?? 12; if (vip) g += 3; else if ((C.hang || []).length >= 2) g = Math.min(g, 6);
   return g;
 }
+window.__GIAY = giayChao;
 function phatNhacKhach(i) {
   dungNhacKhach(true);
   const k = (window.__DS || [])[i], cd = window.__CD || {};

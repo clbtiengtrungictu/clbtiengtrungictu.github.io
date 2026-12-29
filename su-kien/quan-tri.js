@@ -7,7 +7,7 @@ const NEN = [['le-hoi-do', 'Lễ hội đỏ', 'anh/nen-gemini.jpg'], ['rong-van
 const NHOM = ['Giảng viên', 'Đại biểu', 'Đối tác', 'Cựu thành viên'];
 const VT = { vip: 'Hàng VIP', trai: 'Dãy trái', phai: 'Dãy phải' };
 const THU = { vip: 0, trai: 1, phai: 2 };
-const COT = 'id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc,nhac,nhac_tu';
+const COT = 'id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc,nhac,nhac_tu,giay';
 const $ = s => document.getElementById(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
@@ -103,7 +103,7 @@ document.querySelector('#tab-dk .nut-luoi').addEventListener('click', async ev =
   const l = ev.target.closest('[data-l]')?.dataset.l; if (!l) return;
   if (l === 'tam') { await luuCD({ tam_dung: !cd.tam_dung }, cd.tam_dung ? 'Màn LED tiếp tục chào khách' : 'Đã tạm dừng. Khách check-in sẽ xếp hàng chờ.'); return; }
   if (l === 'chao_lai') return chonKhach('Chào lại một khách', k => lenhLed('chao_lai', k.id).then(ok => ok && bao(`Màn LED sẽ chào lại ${k.ten}`)));
-  if (l === 'huy') return chonKhach('Hoàn tác check-in nhầm', async k => { if (await xacNhan({ tieuDe: `Hoàn tác check-in của ${k.ten}?`, noiDung: 'Khách sẽ trở về "Chưa đến" và ô trên màn LED tắt sáng.', nut: 'Hoàn tác' }) && await lam(async () => kq(await sb.rpc('ck_huy', { p_id: k.id })))) { k.den_luc = null; veTat(); bao(`Đã hoàn tác ${k.ten}`); } });
+  if (l === 'huy') return chonKhach('Hoàn tác check-in nhầm', huyKh);
   const chu = { bo_qua: 'Đã bỏ qua khách đang chào', hien_ten: 'Màn LED đang hiện tên chương trình', hien_ds: 'Màn LED hiện danh sách trong 15 giây' };
   if (await lenhLed(l)) bao(chu[l]);
 });
@@ -118,7 +118,7 @@ function veKh() {
   const l = ds.filter(k => !q || bo(k.ten + ' ' + k.don_vi + ' ' + k.ten_chay).includes(q));
   $('bang').innerHTML = l.map(k => `<tr>
     <td>${anhSrc(k.logo) ? `<span class="anh">${anh(k)}</span>` : '<span class="thieu">Thiếu</span>'}</td>
-    <td><b>${e(k.ten)}</b>${k.nhac ? ' <span class="co-nhac" title="Có nhạc chào riêng">♪ Nhạc</span>' : ''}</td><td class="dv">${e(k.don_vi)}</td><td class="gon">${e(k.nhom)}</td>
+    <td><b>${e(k.ten)}</b>${k.nhac ? ' <span class="co-nhac" title="Có nhạc chào riêng">♪ Nhạc</span>' : ''}${k.giay ? ` <span class="co-giay" title="Thời gian chào riêng">${k.giay} giây</span>` : ''}</td><td class="dv">${e(k.don_vi)}</td><td class="gon">${e(k.nhom)}</td>
     <td class="gon">${VT[k.vi_tri]} · ${k.thu_tu}</td>
     <td class="gon">${k.den_luc ? '<span class="tt-o da">Đã đến</span>' : '<span class="tt-o">Chưa đến</span>'}</td>
     <td class="gon tac">${k.den_luc ? `<span class="da-luc" title="Check-in lúc ${gio(k.den_luc)}">${ICON_TICH}${gio(k.den_luc)}</span>` : `<button class="nut-ci" data-ci="${e(k.id)}">${ICON_CI}Check-in</button>`}</td>
@@ -138,6 +138,10 @@ $('bang').addEventListener('click', async ev => {
   }
   const m = ev.target.closest('[data-menu]'); if (m) moMenu(m);
 });
+async function huyKh(k) {
+  if (!k?.den_luc || !await xacNhan({ tieuDe: `Hoàn tác check-in của ${k.ten}?`, noiDung: 'Khách sẽ trở về "Chưa đến" và ô trên màn LED tắt sáng.', nut: 'Hoàn tác' })) return;
+  if (await lam(async () => kq(await sb.rpc('ck_huy', { p_id: k.id })))) { k.den_luc = null; veTat(); bao(`Đã hoàn tác ${k.ten}`); }
+}
 async function xoaKh(k) { if (k && await xacNhan({ tieuDe: `Xóa ${k.ten}?`, noiDung: 'Khách sẽ bị xóa khỏi danh sách và khỏi màn LED.', nut: 'Xóa khách', nguyHiem: true }) && await lam(async () => kq(await sb.from('ck_khach').delete().eq('id', k.id)), `Đã xóa ${k.ten}`)) { ds = ds.filter(y => y.id !== k.id); veTat(); } }
 // Menu "..." cho Sửa, Xóa
 let menuNut = null, menuLuc = 0;
@@ -146,13 +150,14 @@ function moMenu(nut) {
   const mo = menuNut === nut; dongMenu(); if (mo) return;
   const k = ds.find(y => y.id === nut.dataset.menu); if (!k) return;
   const m = document.createElement('div'); m.id = 'menu'; m.className = 'menu'; m.setAttribute('role', 'menu');
-  m.innerHTML = `<button role="menuitem" data-m="sua">Sửa thông tin</button><button role="menuitem" data-m="xoa" class="canh">Xóa khách</button>`;
+  m.innerHTML = (k.den_luc ? `<button role="menuitem" data-m="chao">Chào lại trên màn LED</button><button role="menuitem" data-m="huy">Hoàn tác check-in</button><hr>` : '')
+    + `<button role="menuitem" data-m="sua">Sửa thông tin</button><button role="menuitem" data-m="xoa" class="canh">Xóa khách</button>`;
   document.body.appendChild(m);
   const r = nut.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
   m.style.top = (r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
   menuNut = nut; menuLuc = Date.now(); nut.setAttribute('aria-expanded', 'true'); m.querySelector('button').focus({ preventScroll: true });
-  m.onclick = ev => { const a = ev.target.closest('[data-m]')?.dataset.m; if (!a) return; dongMenu(); if (a === 'sua') suaKh(k); else xoaKh(k); };
+  m.onclick = ev => { const a = ev.target.closest('[data-m]')?.dataset.m; if (!a) return; dongMenu(); if (a === 'sua') suaKh(k); else if (a === 'xoa') xoaKh(k); else if (a === 'huy') huyKh(k); else if (a === 'chao') lenhLed('chao_lai', k.id).then(ok => ok && bao(`Màn LED sẽ chào lại ${k.ten}`)); };
   m.onkeydown = ev => { const b = [...m.querySelectorAll('button')], i = b.indexOf(document.activeElement); if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); b[(i + (ev.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); } if (ev.key === 'Escape' || ev.key === 'Tab') { const n = menuNut; dongMenu(); n?.focus(); } };
 }
 document.addEventListener('click', ev => { if (menuNut && !ev.target.closest('#menu') && !ev.target.closest('[data-menu]')) dongMenu(); });
@@ -168,7 +173,8 @@ function suaKh(k) {
     <label class="truong"><span>Tên ngắn ở ô chạy hai bên</span><input id="kTc" maxlength="160" value="${e(g.ten_chay)}" placeholder="Bỏ trống thì dùng họ tên"></label>
     <div class="hai"><label class="truong"><span>Nhóm (quyết định câu chào)</span><select id="kNhom">${NHOM.map(n => `<option${n === g.nhom ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="truong"><span>Vị trí trên màn</span><select id="kVt">${Object.entries(VT).map(([v, t]) => `<option value="${v}"${v === g.vi_tri ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
-    <label class="truong"><span>Thứ tự trong dãy</span><input id="kTt" type="number" min="0" max="9999" value="${g.thu_tu}"><small>Số nhỏ đứng trước. Hàng VIP nên có tối đa 6 khách.</small></label>
+    <div class="hai"><label class="truong"><span>Thứ tự trong dãy</span><input id="kTt" type="number" min="0" max="9999" value="${g.thu_tu}"><small>Số nhỏ đứng trước. Hàng VIP nên có tối đa 6 khách.</small></label>
+    <label class="truong"><span>Thời gian chào riêng (giây)</span><input id="kGiay" type="number" min="3" max="60" value="${g.giay || ''}" placeholder="Theo cài đặt chung"><small id="kGiayGy"></small></label></div>
     <div class="truong"><span>Logo hoặc ảnh</span><div class="logo-o"><div class="c-anh" id="kAnh">${anh(g)}</div><div>
       <button class="nut be" id="kChon" type="button">Chọn ảnh</button> <button class="nut be canh" id="kBo" type="button"${g.logo ? '' : ' hidden'}>Bỏ ảnh</button>
       <p class="goi-y" style="margin:8px 0 0">Màu nền ô: <input type="color" id="kMau" value="${mau(g.logo_nen)}"> tự lấy theo màu góc ảnh.</p></div></div></div>
@@ -182,9 +188,11 @@ function suaKh(k) {
     <div class="nut-hang"><button class="nut nhe" data-dong>Hủy</button><button class="nut chinh" id="kLuu">${moi ? 'Thêm khách' : 'Lưu'}</button></div>`);
   const veAnh = () => { $('kAnh').innerHTML = blob ? `<img src="${URL.createObjectURL(blob)}" alt="" style="background:${mau($('kMau').value)}">` : anh({ ...g, logo_nen: $('kMau').value }); $('kBo').hidden = !(blob || g.logo); };
   $('kMau').oninput = veAnh;
-  const giayKhach = () => (cd?.giay || 6) + ($('kVt').value === 'vip' && cd?.vip_hieu_ung !== false ? 3 : 0);
-  const veGy = () => { $('kNhacGy').textContent = `Phát sau tiếng ding dong, to dần lên rồi nhỏ dần khi lời chào tắt. Dài khoảng ${giayKhach() + 1} giây, theo thời gian giữ lời chào trên màn LED${$('kVt').value === 'vip' ? ' (khách VIP thêm 3 giây)' : ''}.${cd?.nhac_khach_bat === false ? ' Lưu ý: nhạc chào riêng đang tắt trong mục Màn LED.' : ''}`; };
-  $('kVt').addEventListener('change', veGy); veGy();
+  const giayRieng = () => { const v = parseInt($('kGiay').value, 10); return v >= 3 && v <= 60 ? v : 0; };
+  const giayKhach = () => giayRieng() || (cd?.giay || 12) + ($('kVt').value === 'vip' && cd?.vip_hieu_ung !== false ? 3 : 0);
+  const veGy = () => { $('kNhacGy').textContent = `Phát sau tiếng ding dong, to dần lên rồi nhỏ dần khi lời chào tắt. Dài khoảng ${giayKhach() + 1} giây, theo thời gian giữ lời chào trên màn LED.${cd?.nhac_khach_bat === false ? ' Lưu ý: nhạc chào riêng đang tắt trong mục Màn LED.' : ''}`; };
+  const veGiay = () => { $('kGiayGy').textContent = giayRieng() ? `Màn LED giữ lời chào đúng ${giayRieng()} giây.` : `Bỏ trống thì theo cài đặt chung: ${giayKhach()} giây${$('kVt').value === 'vip' ? ' (đã cộng 3 giây VIP)' : ''}.`; veGy(); };
+  $('kVt').addEventListener('change', veGiay); $('kGiay').addEventListener('input', veGiay); veGiay();
   const dungThu = () => { if (thu) { clearInterval(thu._mo); thu.pause(); thu = null; } const n = $('kNhacNghe'); if (n) n.textContent = 'Nghe thử'; };
   const veNhac = () => { const co = !!(nhacF || nhacUrl); $('kNhacTen').textContent = nhacF ? nhacF.name : co ? 'Đã có nhạc' : 'Chưa có nhạc'; $('kNhacChon').textContent = co ? 'Đổi nhạc' : 'Chọn file nhạc'; $('kNhacNghe').hidden = $('kNhacBo').hidden = !co; };
   $('kNhacChon').onclick = async () => {
@@ -206,7 +214,9 @@ function suaKh(k) {
   $('kChon').onclick = async () => { const f = await chonFile('fAnh'); if (!f) return; try { const r = await xuLyLogo(f); blob = r.blob; $('kMau').value = r.nen; veAnh(); } catch (x) { bao(x.message, true); } };
   $('kBo').onclick = () => { blob = null; g.logo = ''; veAnh(); };
   $('kLuu').onclick = async ev => {
-    const v = { nhac: nhacUrl, nhac_tu: Math.max(0, Math.min(900, parseInt($('kNhacTu').value, 10) || 0)), ten: $('kTen').value.trim(), don_vi: $('kDv').value.trim(), ten_chay: $('kTc').value.trim(), nhom: $('kNhom').value, vi_tri: $('kVt').value, thu_tu: Math.max(0, Math.min(9999, parseInt($('kTt').value, 10) || 0)), logo_nen: mau($('kMau').value), logo: g.logo || '' };
+    const gR = $('kGiay').value.trim();
+    if (gR && !giayRieng()) { const l = $('kLoi'); l.hidden = false; l.textContent = 'Thời gian chào riêng phải từ 3 đến 60 giây, hoặc để trống.'; $('kGiay').focus(); return; }
+    const v = { giay: giayRieng() || null, nhac: nhacUrl, nhac_tu: Math.max(0, Math.min(900, parseInt($('kNhacTu').value, 10) || 0)), ten: $('kTen').value.trim(), don_vi: $('kDv').value.trim(), ten_chay: $('kTc').value.trim(), nhom: $('kNhom').value, vi_tri: $('kVt').value, thu_tu: Math.max(0, Math.min(9999, parseInt($('kTt').value, 10) || 0)), logo_nen: mau($('kMau').value), logo: g.logo || '' };
     if (!v.ten) { const l = $('kLoi'); l.hidden = false; l.textContent = 'Cần nhập họ tên hoặc tên CLB.'; $('kTen').focus(); return; }
     ev.target.disabled = true; ev.target.textContent = 'Đang lưu…';
     const r = await lam(async () => {
@@ -276,7 +286,7 @@ async function luuCD(v, xong) {
   if (r) cd = r; else cd = cu; veLed(); veDk(); return !!r;
 }
 document.querySelectorAll('[data-cd]').forEach(i => i.addEventListener('change', () => luuCD({ [i.dataset.cd]: i.checked }, 'Đã lưu, màn LED cập nhật ngay')));
-document.querySelector('.buoc').addEventListener('click', ev => { const b = ev.target.closest('[data-buoc]'); if (!b) return; const g = Math.max(5, Math.min(10, cd.giay + +b.dataset.buoc)); if (g !== cd.giay) luuCD({ giay: g }); });
+document.querySelector('.buoc').addEventListener('click', ev => { const b = ev.target.closest('[data-buoc]'); if (!b) return; const g = Math.max(3, Math.min(60, cd.giay + +b.dataset.buoc)); if (g !== cd.giay) luuCD({ giay: g }); });
 $('batDau').addEventListener('change', () => { const v = $('batDau').value; if (v) luuCD({ bat_dau: new Date(v).toISOString() }, 'Đã lưu giờ bắt đầu'); });
 $('amLuong').addEventListener('input', () => { $('amSo').textContent = $('amLuong').value; if (nghe) nghe.volume = $('amLuong').value / 100; });
 $('amLuong').addEventListener('change', () => luuCD({ am_luong: +$('amLuong').value }));
