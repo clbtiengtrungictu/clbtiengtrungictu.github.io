@@ -22,6 +22,8 @@ const anh = k => { const s = anhSrc(k.logo); return s ? `<img src="${e(s)}" alt=
 const choGui = id => hang.some(h => h.id === id);
 const apHang = () => { for (const h of hang) { const k = ds.find(x => x.id === h.id); if (k && !k.den_luc) k.den_luc = h.luc; } };
 
+const ICON_CI = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1"/><path d="M15.5 18.5l2 2 4-4"/></svg>';
+const ICON_TICH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 // ---------- Danh sách ----------
 function ve() {
   const q = bo($('o').value.trim());
@@ -35,8 +37,10 @@ function ve() {
   else if (loc === 'da') l = l.filter(k => k.den_luc).sort((a, b) => b.den_luc.localeCompare(a.den_luc));
   document.querySelectorAll('.loc button').forEach(b => { b.classList.toggle('chon', !q && b.dataset.loc === loc); b.setAttribute('aria-selected', !q && b.dataset.loc === loc); });
   $('ds').innerHTML = l.map(k => {
-    const nhan = choGui(k.id) ? '<span class="nhan cho">Chờ gửi</span>' : k.den_luc ? `<span class="nhan da">Đã đến ${gio(k.den_luc)}</span>` : k.vi_tri === 'vip' ? '<span class="nhan vip">VIP</span>' : '';
-    return `<li class="${k.den_luc ? 'da-den' : ''}"><button data-id="${e(k.id)}"><span class="anh">${anh(k)}</span><span class="ttin"><b>${e(k.ten)}</b><span>${e(k.don_vi || k.nhom)}</span></span>${nhan}</button></li>`;
+    const cho = choGui(k.id);
+    const tt = cho ? '<span class="tt-o cho">Chờ gửi</span>' : k.den_luc ? '<span class="tt-o da">Đã đến</span>' : '<span class="tt-o">Chưa đến</span>';
+    const tac = k.den_luc ? `<span class="da-luc">${ICON_TICH}${gio(k.den_luc)}</span>` : `<button class="nut-ci" data-ci="${e(k.id)}" aria-label="Check-in ${e(k.ten)}">${ICON_CI}Check-in</button>`;
+    return `<li class="${k.den_luc ? 'da-den' : ''}"><button class="chinh-o" data-id="${e(k.id)}"><span class="anh">${anh(k)}</span><span class="ttin"><b>${e(k.ten)}${k.vi_tri === 'vip' ? '<i>VIP</i>' : ''}</b><span>${e(k.don_vi || k.nhom)}</span></span></button>${tt}<span class="tac">${tac}</span></li>`;
   }).join('');
   const r = $('rong');
   r.hidden = l.length > 0;
@@ -154,7 +158,7 @@ function bao(chu, loi, nut, fn) {
   $('o').addEventListener('input', ve);
   $('xoaTim').onclick = () => { $('o').value = ''; ve(); $('o').focus(); };
   document.querySelector('.loc').addEventListener('click', ev => { const b = ev.target.closest('[data-loc]'); if (!b) return; loc = b.dataset.loc; $('o').value = ''; ve(); });
-  $('ds').addEventListener('click', ev => { const b = ev.target.closest('[data-id]'); if (b) moThe(b.dataset.id); });
+  $('ds').addEventListener('click', ev => { const c = ev.target.closest('[data-ci]'); if (c) { c.disabled = true; checkIn(c.dataset.ci).finally(() => { $('o').value = ''; ve(); }); return; } const b = ev.target.closest('[data-id]'); if (b) moThe(b.dataset.id); });
   $('cNut').addEventListener('click', ev => {
     const a = ev.target.closest('[data-a]')?.dataset.a, id = moId; if (!a) return;
     if (a === 'vao') { ev.target.disabled = true; checkIn(id).finally(() => { $('o').value = ''; ve(); }); }

@@ -108,6 +108,7 @@ $('hang').addEventListener('click', async ev => { const b = ev.target.closest('[
 
 // ---------- Khách mời ----------
 const ICON_CI = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1"/><path d="M15.5 18.5l2 2 4-4"/></svg>';
+const ICON_BA = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const ICON_TICH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function veKh() {
   const q = bo($('tim').value);
@@ -118,7 +119,7 @@ function veKh() {
     <td class="gon">${VT[k.vi_tri]} · ${k.thu_tu}</td>
     <td class="gon">${k.den_luc ? '<span class="tt-o da">Đã đến</span>' : '<span class="tt-o">Chưa đến</span>'}</td>
     <td class="gon tac">${k.den_luc ? `<span class="da-luc" title="Check-in lúc ${gio(k.den_luc)}">${ICON_TICH}${gio(k.den_luc)}</span>` : `<button class="nut-ci" data-ci="${e(k.id)}">${ICON_CI}Check-in</button>`}</td>
-    <td class="gon"><button class="nut be" data-sua="${e(k.id)}">Sửa</button> <button class="nut be canh" data-xoa="${e(k.id)}">Xóa</button></td></tr>`).join('')
+    <td class="gon"><button class="nut-ba" data-menu="${e(k.id)}" aria-label="Thao tác khác với ${e(k.ten)}" aria-haspopup="menu" aria-expanded="false">${ICON_BA}</button></td></tr>`).join('')
     || `<tr><td colspan="8" class="mo" style="text-align:center;padding:28px">${q ? 'Không thấy khách nào khớp.' : 'Danh sách trống. Bấm "Thêm khách" hoặc "Nhập từ Excel".'}</td></tr>`;
 }
 $('tim').addEventListener('input', veKh);
@@ -132,10 +133,27 @@ $('bang').addEventListener('click', async ev => {
     else { ci.disabled = false; ci.lastChild.textContent = 'Check-in'; }
     return;
   }
-  const s = ev.target.closest('[data-sua]'), x = ev.target.closest('[data-xoa]');
-  if (s) suaKh(ds.find(k => k.id === s.dataset.sua));
-  if (x) { const k = ds.find(y => y.id === x.dataset.xoa); if (k && confirm(`Xóa "${k.ten}" khỏi danh sách khách mời?`) && await lam(async () => kq(await sb.from('ck_khach').delete().eq('id', k.id)), `Đã xóa ${k.ten}`)) { ds = ds.filter(y => y.id !== k.id); veTat(); } }
+  const m = ev.target.closest('[data-menu]'); if (m) moMenu(m);
 });
+async function xoaKh(k) { if (k && confirm(`Xóa "${k.ten}" khỏi danh sách khách mời?`) && await lam(async () => kq(await sb.from('ck_khach').delete().eq('id', k.id)), `Đã xóa ${k.ten}`)) { ds = ds.filter(y => y.id !== k.id); veTat(); } }
+// Menu "..." cho Sửa, Xóa
+let menuNut = null, menuLuc = 0;
+function dongMenu() { const m = $('menu'); if (m) m.remove(); if (menuNut) { menuNut.setAttribute('aria-expanded', 'false'); menuNut = null; } }
+function moMenu(nut) {
+  const mo = menuNut === nut; dongMenu(); if (mo) return;
+  const k = ds.find(y => y.id === nut.dataset.menu); if (!k) return;
+  const m = document.createElement('div'); m.id = 'menu'; m.className = 'menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<button role="menuitem" data-m="sua">Sửa thông tin</button><button role="menuitem" data-m="xoa" class="canh">Xóa khách</button>`;
+  document.body.appendChild(m);
+  const r = nut.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+  m.style.top = (r.bottom + h + 8 > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+  menuNut = nut; menuLuc = Date.now(); nut.setAttribute('aria-expanded', 'true'); m.querySelector('button').focus({ preventScroll: true });
+  m.onclick = ev => { const a = ev.target.closest('[data-m]')?.dataset.m; if (!a) return; dongMenu(); if (a === 'sua') suaKh(k); else xoaKh(k); };
+  m.onkeydown = ev => { const b = [...m.querySelectorAll('button')], i = b.indexOf(document.activeElement); if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); b[(i + (ev.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); } if (ev.key === 'Escape' || ev.key === 'Tab') { const n = menuNut; dongMenu(); n?.focus(); } };
+}
+document.addEventListener('click', ev => { if (menuNut && !ev.target.closest('#menu') && !ev.target.closest('[data-menu]')) dongMenu(); });
+addEventListener('scroll', ev => { if (menuNut && Date.now() - menuLuc > 400 && !ev.target.closest?.('#menu')) dongMenu(); }, true); addEventListener('resize', dongMenu);
 $('themKh').onclick = () => suaKh(null);
 function suaKh(k) {
   const moi = !k, vtMd = 'phai';

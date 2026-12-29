@@ -25,8 +25,12 @@ main{max-width:860px;margin:0 auto;padding:16px 16px 120px}
 .loc button.chon{border-color:var(--do);background:var(--do);color:#fff}
 .loc button.chon i{background:rgba(255,255,255,.2)}
 .ds{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.ds button{width:100%;display:flex;align-items:center;gap:14px;padding:10px 14px 10px 10px;border:1px solid var(--vien);border-radius:14px;background:var(--giay);text-align:left;min-height:72px}
-.ds button:active{transform:scale(.99)}
+.ds li{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border:1px solid var(--vien);border-radius:14px;background:var(--giay);min-height:72px}
+.ds .chinh-o{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:2px;border:0;background:none;text-align:left;border-radius:10px}
+.ds .tt-o{flex:none}
+.ds .tac{flex:none;min-width:118px;text-align:right}
+.ttin b i{font-style:normal;font-size:11px;font-weight:800;color:#8a5a00;background:#fbefd2;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+@media (max-width:560px){.ds .tt-o{display:none}.ds .tac{min-width:0}}
 .anh{flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;overflow:hidden;border:1px solid var(--vien);font-weight:800;color:var(--do);background:#f6ead8;font-size:18px}
 .anh img{width:100%;height:100%;object-fit:contain;padding:3px}
 .ttin{flex:1;min-width:0}
@@ -36,7 +40,7 @@ main{max-width:860px;margin:0 auto;padding:16px 16px 120px}
 .nhan.vip{background:#fbefd2;color:#8a5a00}
 .nhan.da{background:#dff1e6;color:var(--xanh)}
 .nhan.cho{background:#fff1cf;color:#6b4a00}
-.ds li.da-den button{background:#f4f8f3}
+.ds li.da-den{background:#f6faf5}
 .rong{text-align:center;color:var(--mo);padding:32px 12px;font-size:16px}
 .chan{position:fixed;inset:0;z-index:20;background:rgba(30,10,8,.5);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .the-chan{width:100%;max-width:520px;background:var(--giay);border-radius:20px;padding:24px 22px calc(20px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:len .18s ease-out}
@@ -62,3 +66,14 @@ main{max-width:860px;margin:0 auto;padding:16px 16px 120px}
 .ngoai p{color:var(--mo);line-height:1.55;margin:0 0 18px}
 .ngoai a,.ngoai button{display:inline-block;margin:4px;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.the-chan{animation:none}}
+.tt-o{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:99px;font-size:14px;font-weight:500;color:#6f6157;background:#f4efe8;border:1px solid #e7ddd0}
+.tt-o::before{content:"";width:7px;height:7px;border-radius:50%;background:#a0928a}
+.tt-o.da{color:#2f6b47;background:#eaf4ec;border-color:#cfe5d5}
+.tt-o.da::before{background:#3e9a63}
+.nut-ci{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1.5px solid #e2b9bf;border-radius:10px;background:#fff;color:var(--do);font-weight:700;font-size:15px}
+.nut-ci:hover{background:#fbf1f2;border-color:var(--do2)}
+.nut-ci:disabled{opacity:.6;cursor:wait}
+.da-luc{display:inline-flex;align-items:center;gap:6px;color:#5f6b63;font-size:15px;font-variant-numeric:tabular-nums}
+.da-luc svg{color:#3e9a63}
+.tt-o.cho{color:#6b4a00;background:#fff4d6;border-color:#f0d58f}
+.tt-o.cho::before{background:#d9a21b}
