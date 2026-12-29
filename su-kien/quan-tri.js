@@ -7,7 +7,7 @@ const NEN = [['le-hoi-do', 'Lễ hội đỏ', 'anh/nen-gemini.jpg'], ['rong-van
 const NHOM = ['Giảng viên', 'Đại biểu', 'Đối tác', 'Cựu thành viên'];
 const VT = { vip: 'Hàng VIP', trai: 'Dãy trái', phai: 'Dãy phải' };
 const THU = { vip: 0, trai: 1, phai: 2 };
-const COT = 'id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc';
+const COT = 'id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc,nhac,nhac_tu';
 const $ = s => document.getElementById(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
@@ -34,7 +34,8 @@ async function lam(fn, xong) { try { const r = await fn(); if (xong) bao(xong); 
 
 // ---------- Hộp thoại ----------
 function moHop(h) { $('hop').innerHTML = h; $('chan').hidden = false; setTimeout(() => $('hop').querySelector('input,select,button')?.focus(), 30); }
-function dongHop() { $('chan').hidden = true; $('hop').innerHTML = ''; }
+let khiDong = null;
+function dongHop() { if (khiDong) { const f = khiDong; khiDong = null; f(); } $('chan').hidden = true; $('hop').innerHTML = ''; }
 $('chan').addEventListener('click', ev => { if (ev.target.id === 'chan' || ev.target.closest('[data-dong]')) dongHop(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('chan').hidden) dongHop(); });
 
@@ -115,7 +116,7 @@ function veKh() {
   const l = ds.filter(k => !q || bo(k.ten + ' ' + k.don_vi + ' ' + k.ten_chay).includes(q));
   $('bang').innerHTML = l.map(k => `<tr>
     <td>${anhSrc(k.logo) ? `<span class="anh">${anh(k)}</span>` : '<span class="thieu">Thiếu</span>'}</td>
-    <td><b>${e(k.ten)}</b></td><td class="dv">${e(k.don_vi)}</td><td class="gon">${e(k.nhom)}</td>
+    <td><b>${e(k.ten)}</b>${k.nhac ? ' <span class="co-nhac" title="Có nhạc chào riêng">♪ Nhạc</span>' : ''}</td><td class="dv">${e(k.don_vi)}</td><td class="gon">${e(k.nhom)}</td>
     <td class="gon">${VT[k.vi_tri]} · ${k.thu_tu}</td>
     <td class="gon">${k.den_luc ? '<span class="tt-o da">Đã đến</span>' : '<span class="tt-o">Chưa đến</span>'}</td>
     <td class="gon tac">${k.den_luc ? `<span class="da-luc" title="Check-in lúc ${gio(k.den_luc)}">${ICON_TICH}${gio(k.den_luc)}</span>` : `<button class="nut-ci" data-ci="${e(k.id)}">${ICON_CI}Check-in</button>`}</td>
@@ -158,7 +159,7 @@ $('themKh').onclick = () => suaKh(null);
 function suaKh(k) {
   const moi = !k, vtMd = 'phai';
   const g = k ? { ...k } : { ten: '', nhom: 'Đại biểu', don_vi: '', ten_chay: '', vi_tri: vtMd, thu_tu: Math.max(0, ...ds.filter(x => x.vi_tri === vtMd).map(x => x.thu_tu + 1)), logo: '', logo_nen: '#ffffff' };
-  let blob = null;
+  let blob = null, nhacF = null, nhacUrl = g.nhac || '', thu = null;
   moHop(`<h2>${moi ? 'Thêm khách mời' : 'Sửa khách mời'}</h2><p class="loi-o" id="kLoi" hidden></p>
     <label class="truong"><span>Họ tên hoặc tên CLB</span><input id="kTen" maxlength="120" value="${e(g.ten)}" placeholder="Ví dụ: TS. Nguyễn Văn A, CLB Tin học"></label>
     <label class="truong"><span>Đơn vị, chức vụ</span><input id="kDv" maxlength="200" value="${e(g.don_vi)}" placeholder="Ví dụ: Trường ĐH CNTT&TT"><small>Hiện dưới tên trong lời chào. Viết tắt "Trường ĐH CNTT&TT" sẽ tự hiện đầy đủ trên màn LED.</small></label>
@@ -169,17 +170,46 @@ function suaKh(k) {
     <div class="truong"><span>Logo hoặc ảnh</span><div class="logo-o"><div class="c-anh" id="kAnh">${anh(g)}</div><div>
       <button class="nut be" id="kChon" type="button">Chọn ảnh</button> <button class="nut be canh" id="kBo" type="button"${g.logo ? '' : ' hidden'}>Bỏ ảnh</button>
       <p class="goi-y" style="margin:8px 0 0">Màu nền ô: <input type="color" id="kMau" value="${mau(g.logo_nen)}"> tự lấy theo màu góc ảnh.</p></div></div></div>
+    <div class="truong"><span>Nhạc chào riêng</span>
+      <div class="nhac-o"><span id="kNhacTen" class="nhac-ten">${g.nhac ? 'Đã có nhạc' : 'Chưa có nhạc'}</span>
+        <button class="nut be" id="kNhacChon" type="button">${g.nhac ? 'Đổi nhạc' : 'Chọn file nhạc'}</button>
+        <button class="nut be" id="kNhacNghe" type="button"${g.nhac ? '' : ' hidden'}>Nghe thử</button>
+        <button class="nut be canh" id="kNhacBo" type="button"${g.nhac ? '' : ' hidden'}>Bỏ nhạc</button></div>
+      <label class="nhac-tu">Bắt đầu phát từ giây <input id="kNhacTu" type="number" min="0" max="900" value="${g.nhac_tu || 0}"></label>
+      <small id="kNhacGy"></small></div>
     <div class="nut-hang"><button class="nut nhe" data-dong>Hủy</button><button class="nut chinh" id="kLuu">${moi ? 'Thêm khách' : 'Lưu'}</button></div>`);
   const veAnh = () => { $('kAnh').innerHTML = blob ? `<img src="${URL.createObjectURL(blob)}" alt="" style="background:${mau($('kMau').value)}">` : anh({ ...g, logo_nen: $('kMau').value }); $('kBo').hidden = !(blob || g.logo); };
   $('kMau').oninput = veAnh;
+  const giayKhach = () => (cd?.giay || 6) + ($('kVt').value === 'vip' && cd?.vip_hieu_ung !== false ? 3 : 0);
+  const veGy = () => { $('kNhacGy').textContent = `Phát sau tiếng ding dong, to dần lên rồi nhỏ dần khi lời chào tắt. Dài khoảng ${giayKhach() + 1} giây, theo thời gian giữ lời chào trên màn LED${$('kVt').value === 'vip' ? ' (khách VIP thêm 3 giây)' : ''}.${cd?.nhac_khach_bat === false ? ' Lưu ý: nhạc chào riêng đang tắt trong mục Màn LED.' : ''}`; };
+  $('kVt').addEventListener('change', veGy); veGy();
+  const dungThu = () => { if (thu) { clearInterval(thu._mo); thu.pause(); thu = null; } const n = $('kNhacNghe'); if (n) n.textContent = 'Nghe thử'; };
+  const veNhac = () => { const co = !!(nhacF || nhacUrl); $('kNhacTen').textContent = nhacF ? nhacF.name : co ? 'Đã có nhạc' : 'Chưa có nhạc'; $('kNhacChon').textContent = co ? 'Đổi nhạc' : 'Chọn file nhạc'; $('kNhacNghe').hidden = $('kNhacBo').hidden = !co; };
+  $('kNhacChon').onclick = async () => {
+    const f = await chonFile('fNhac'); if (!f) return;
+    if (!/\.(mp3|m4a|ogg)$/i.test(f.name)) { bao('Chỉ nhận file nhạc MP3, M4A hoặc OGG.', true); return; }
+    if (f.size > 15e6) { bao('File nhạc lớn hơn 15MB. Hãy dùng bản nén nhỏ hơn.', true); return; }
+    dungThu(); nhacF = f; veNhac();
+  };
+  $('kNhacBo').onclick = () => { dungThu(); nhacF = null; nhacUrl = ''; veNhac(); };
+  // Nghe thử đúng như trên màn LED: bắt đầu từ giây đã chọn, to dần, giữ bằng thời gian lời chào, nhỏ dần
+  $('kNhacNghe').onclick = () => {
+    if (thu) return dungThu();
+    const a = new Audio(nhacF ? URL.createObjectURL(nhacF) : nhacUrl), am = (cd?.am_luong_khach ?? 80) / 100, tu = Math.max(0, +$('kNhacTu').value || 0), giu = giayKhach() * 1000;
+    thu = a; a.volume = 0;
+    const mo = (den, ms, xong) => { clearInterval(a._mo); const t0 = Date.now(), bd = a.volume; a._mo = setInterval(() => { const u = Math.min(1, (Date.now() - t0) / ms), x = u * u * (3 - 2 * u); a.volume = Math.max(0, Math.min(1, bd + (den - bd) * x)); if (u >= 1) { clearInterval(a._mo); if (xong) xong(); } }, 30); };
+    a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(tu, Math.max(0, a.duration - 1)); } catch {} a.play().then(() => { $('kNhacNghe').textContent = 'Dừng'; mo(am, 900); setTimeout(() => { if (thu === a) mo(0, 1500, dungThu); }, giu + 500); }).catch(() => { bao('Không phát được file nhạc này.', true); dungThu(); }); }, { once: true });
+  };
+  khiDong = dungThu;
   $('kChon').onclick = async () => { const f = await chonFile('fAnh'); if (!f) return; try { const r = await xuLyLogo(f); blob = r.blob; $('kMau').value = r.nen; veAnh(); } catch (x) { bao(x.message, true); } };
   $('kBo').onclick = () => { blob = null; g.logo = ''; veAnh(); };
   $('kLuu').onclick = async ev => {
-    const v = { ten: $('kTen').value.trim(), don_vi: $('kDv').value.trim(), ten_chay: $('kTc').value.trim(), nhom: $('kNhom').value, vi_tri: $('kVt').value, thu_tu: Math.max(0, Math.min(9999, parseInt($('kTt').value, 10) || 0)), logo_nen: mau($('kMau').value), logo: g.logo || '' };
+    const v = { nhac: nhacUrl, nhac_tu: Math.max(0, Math.min(900, parseInt($('kNhacTu').value, 10) || 0)), ten: $('kTen').value.trim(), don_vi: $('kDv').value.trim(), ten_chay: $('kTc').value.trim(), nhom: $('kNhom').value, vi_tri: $('kVt').value, thu_tu: Math.max(0, Math.min(9999, parseInt($('kTt').value, 10) || 0)), logo_nen: mau($('kMau').value), logo: g.logo || '' };
     if (!v.ten) { const l = $('kLoi'); l.hidden = false; l.textContent = 'Cần nhập họ tên hoặc tên CLB.'; $('kTen').focus(); return; }
     ev.target.disabled = true; ev.target.textContent = 'Đang lưu…';
     const r = await lam(async () => {
       if (blob) v.logo = await len(blob, 'webp', 'image/webp');
+      if (nhacF) { const d = /\.(mp3|m4a|ogg)$/i.exec(nhacF.name)[1].toLowerCase(); v.nhac = await len(nhacF, d, { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[d]); }
       return kq(moi ? await sb.from('ck_khach').insert(v).select(COT).single() : await sb.from('ck_khach').update(v).eq('id', k.id).select(COT).single());
     }, moi ? `Đã thêm ${v.ten}` : 'Đã lưu');
     if (!r) { ev.target.disabled = false; ev.target.textContent = moi ? 'Thêm khách' : 'Lưu'; return; }
@@ -231,6 +261,8 @@ function veLed() {
   $('giay').textContent = cd.giay;
   if (document.activeElement !== $('batDau')) $('batDau').value = isoSangO(cd.bat_dau);
   if (document.activeElement !== $('amLuong')) $('amLuong').value = cd.am_luong; $('amSo').textContent = cd.am_luong;
+  if (document.activeElement !== $('amKhach')) $('amKhach').value = cd.am_luong_khach ?? 80; $('amKhachSo').textContent = cd.am_luong_khach ?? 80;
+  $('soNhacKhach').textContent = `${ds.filter(k => k.nhac).length} / ${ds.length} khách đã có nhạc. Gắn nhạc trong mục Khách mời, bấm ⋯ rồi Sửa thông tin.`;
   $('tenNhac').textContent = cd.nhac ? 'Đã có file nhạc' : 'Chưa có file nhạc'; $('nghe').disabled = !cd.nhac;
   const tuy = cd.nen.startsWith(KHO);
   $('nen').innerHTML = NEN.map(([k, t, s]) => `<button data-nen="${k}" class="${cd.nen === k ? 'chon' : ''}"><img src="${s}" alt="" loading="lazy"><span>${t}</span></button>`).join('')
@@ -246,6 +278,8 @@ document.querySelector('.buoc').addEventListener('click', ev => { const b = ev.t
 $('batDau').addEventListener('change', () => { const v = $('batDau').value; if (v) luuCD({ bat_dau: new Date(v).toISOString() }, 'Đã lưu giờ bắt đầu'); });
 $('amLuong').addEventListener('input', () => { $('amSo').textContent = $('amLuong').value; if (nghe) nghe.volume = $('amLuong').value / 100; });
 $('amLuong').addEventListener('change', () => luuCD({ am_luong: +$('amLuong').value }));
+$('amKhach').addEventListener('input', () => { $('amKhachSo').textContent = $('amKhach').value; });
+$('amKhach').addEventListener('change', () => luuCD({ am_luong_khach: +$('amKhach').value }));
 $('nen').addEventListener('click', ev => { const b = ev.target.closest('[data-nen]'); if (b && b.dataset.nen !== cd.nen) luuCD({ nen: b.dataset.nen }, 'Đã đổi ảnh nền'); });
 $('taiNen').onclick = async () => {
   const f = await chonFile('fNen'); if (!f) return;

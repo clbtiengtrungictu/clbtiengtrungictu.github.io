@@ -23,7 +23,7 @@ function chao(i, lai) {
 
 // ---------- Danh sách khách ----------
 async function tai(lanDau) {
-  const { data, error } = await sb.from('ck_khach').select('id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc');
+  const { data, error } = await sb.from('ck_khach').select('id,ten,nhom,don_vi,ten_chay,vi_tri,thu_tu,logo,logo_nen,den_luc,nhac,nhac_tu');
   if (error) throw error;
   sapXep(data);
   const cu = window.__DS || [];
@@ -81,25 +81,70 @@ function datNhac(c) {
 }
 function amLuong() {
   if (!nhac || !window.__CD) return;
-  const goc = (window.__CD.am_luong ?? 60) / 100, dich = giam && window.__CD.tu_giam !== false ? goc * 0.25 : goc;
+  const goc = (window.__CD.am_luong ?? 60) / 100, dich = giamManh ? 0 : giam && window.__CD.tu_giam !== false ? goc * 0.25 : goc;
   const bd = nhac.volume, t0 = performance.now();
   const b = now => { const u = Math.min(1, (now - t0) / 600); nhac.volume = Math.max(0, Math.min(1, bd + (dich - bd) * u)); if (u < 1) requestAnimationFrame(b); };
   requestAnimationFrame(b);
 }
 function datGiam(v) { if (giam === v) return; giam = v; amLuong(); }
 
+// ---------- Nhạc chào riêng của từng khách ----------
+// Phát sau tiếng ding dong khi lời chào hiện ra, to dần lên, nhỏ dần khi lời chào tắt; dài đúng bằng thời gian giữ lời chào.
+const NHAC_KHACH = new Map();
+let giamManh = false, dangPhat = null;
+function napNhac(url) {
+  if (!url || !url.startsWith(KHO)) return null;
+  let a = NHAC_KHACH.get(url);
+  if (!a) { a = new Audio(); a.preload = 'auto'; a.src = url; NHAC_KHACH.set(url, a); }
+  return a;
+}
+function lamMo(a, tu, den, ms, xong) {
+  clearInterval(a._mo); const t0 = Date.now();
+  a._mo = setInterval(() => { const u = Math.min(1, (Date.now() - t0) / ms), x = u * u * (3 - 2 * u); a.volume = Math.max(0, Math.min(1, tu + (den - tu) * x)); if (u >= 1) { clearInterval(a._mo); if (xong) xong(); } }, 30);
+}
+function datGiamManh(v) { if (giamManh === v) return; giamManh = v; amLuong(); }
+function dungNhacKhach(nhanh) {
+  const p = dangPhat; if (!p) return; dangPhat = null;
+  p.hen.forEach(clearTimeout);
+  lamMo(p.a, p.a.volume, 0, nhanh ? 350 : 1500, () => p.a.pause());
+  setTimeout(() => { if (!dangPhat) datGiamManh(false); }, nhanh ? 0 : 900);
+}
+function giayChao(i) {
+  const vip = i < (window.__NV ?? 4) && window.__VIPFX !== false;
+  let g = C.props.giay ?? 6; if (vip) g += 3; else if ((C.hang || []).length >= 2) g = Math.min(g, 5);
+  return g;
+}
+function phatNhacKhach(i) {
+  dungNhacKhach(true);
+  const k = (window.__DS || [])[i], cd = window.__CD || {};
+  if (!k || cd.nhac_khach_bat === false || !window.__daBam) return;
+  const a = napNhac(k.nhac); if (!a) return;
+  const am = (cd.am_luong_khach ?? 80) / 100, giu = giayChao(i) * 1000;
+  const p = { a, hen: [] }; dangPhat = p;
+  // 2 giây đầu là tiếng ding dong và thẻ bay ra; lời chào bắt đầu tắt ở mốc 2,5 giây + thời gian giữ
+  p.hen.push(setTimeout(() => {
+    if (dangPhat !== p) return;
+    clearInterval(a._mo); a.volume = 0;
+    try { a.currentTime = k.nhac_tu || 0; } catch {}
+    datGiamManh(true);
+    a.play().then(() => { if (dangPhat === p) lamMo(a, 0, am, 900); }).catch(() => {});
+  }, 2000));
+  p.hen.push(setTimeout(() => { if (dangPhat === p) dungNhacKhach(false); }, 2500 + giu));
+}
+
 // Móc vào vòng chào của bản demo để giảm nhạc và báo trạng thái
-const _bat = C.batDau.bind(C); C.batDau = (i, gg) => { datGiam(true); _bat(i, gg); baoTT(); };
+const _bat = C.batDau.bind(C); C.batDau = (i, gg) => { datGiam(true); _bat(i, gg); phatNhacKhach(i); baoTT(); };
 const _tiep = C.tiep.bind(C);
 C.tiep = () => {
   _tiep(); baoTT();
   setTimeout(() => { if (!C.ban && !(C.hang || []).length) { datGiam(false); if (choCauTruc) tai(false).catch(() => {}); } }, 900);
 };
-const _vao = C.vao.bind(C); C.vao = (i, gg) => { _vao(i, gg); baoTT(); };
+const _vao = C.vao.bind(C); C.vao = (i, gg) => { napNhac((window.__DS || [])[i]?.nhac); _vao(i, gg); baoTT(); };
 
 // ---------- Lệnh từ trang quản trị và lễ tân ----------
 function boQua() {
   if (!C.ban) return;
+  dungNhacKhach(true);
   cancelAnimationFrame(C.raf);
   ['toi', 'may', 'chao', 'anh', 'bien'].forEach(k => { if (C[k]) C[k].style.opacity = 0; });
   if (C.bay) C.bay.style.visibility = 'hidden';

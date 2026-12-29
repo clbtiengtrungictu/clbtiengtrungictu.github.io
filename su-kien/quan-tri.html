@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=4">
-<link rel="stylesheet" href="quan-tri.css?v=3">
+<link rel="stylesheet" href="quan-tri.css?v=4">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -87,6 +87,8 @@
         <label class="cong"><input type="checkbox" data-cd="nhac_bat"><span><b>Phát nhạc nền trên màn LED</b><small>Màn LED cần được bấm "bắt đầu" một lần thì trình duyệt mới cho phát.</small></span></label>
         <label class="cong"><input type="checkbox" data-cd="tu_giam"><span><b>Tự giảm nhạc khi đang chào khách</b></span></label>
         <div class="dong"><span><b>Âm lượng nhạc</b></span><span class="am"><input type="range" min="0" max="100" step="5" id="amLuong"> <b id="amSo">60</b>%</span></div>
+        <label class="cong"><input type="checkbox" data-cd="nhac_khach_bat"><span><b>Phát nhạc chào riêng của từng khách</b><small id="soNhacKhach"></small></span></label>
+        <div class="dong"><span><b>Âm lượng nhạc chào</b><small>Khi nhạc chào phát, nhạc nền tự tắt hẳn rồi trở lại.</small></span><span class="am"><input type="range" min="0" max="100" step="5" id="amKhach"> <b id="amKhachSo">80</b>%</span></div>
       </div>
     </div>
     <div class="khoi">
@@ -107,5 +109,5 @@
 <script src="../thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
-<script src="quan-tri.js?v=4"></script>
+<script src="quan-tri.js?v=5"></script>
 </body></html>

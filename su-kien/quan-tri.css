@@ -90,3 +90,8 @@
 .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;font-weight:600;font-size:15px}
 .menu button:hover,.menu button:focus-visible{background:#f6efe5;outline:none}
 .menu button.canh{color:#8a1020}
+.co-nhac{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:#5b3d8a;background:#efe8fa;border-radius:6px;padding:2px 7px;vertical-align:1px}
+.nhac-o{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nhac-ten{flex:1;min-width:140px;font-size:14px;color:var(--chu);padding:8px 12px;border:1px dashed var(--vien);border-radius:10px;background:#fffdf9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nhac-tu{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mo);margin-top:4px}
+.truong .nhac-tu input{width:100px}
