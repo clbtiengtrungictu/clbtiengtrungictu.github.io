@@ -39,11 +39,22 @@ insert into public.ck_cai_dat (id) values (1) on conflict (id) do nothing;
 create table if not exists public.ck_luot (
   id bigint generated always as identity primary key,
   khach_id uuid references public.ck_khach(id) on delete cascade,
-  loai text not null check (loai in ('vao','chao_lai','huy','bo_qua','hien_ten','hien_ds')),
+  loai text not null,
   luc timestamptz not null default now(),
   boi uuid default auth.uid()
 );
 create index if not exists ck_luot_luc on public.ck_luot (luc desc);
+alter table public.ck_luot drop constraint if exists ck_luot_loai_check;
+alter table public.ck_luot drop constraint if exists ck_luot_loai;
+alter table public.ck_luot add constraint ck_luot_loai check (loai in ('vao','chao_lai','huy','bo_qua','hien_ten','hien_ds','len_dau','bo_hang'));
+
+-- Nhạc nền màn LED
+alter table public.ck_cai_dat add column if not exists nhac text not null default '';
+alter table public.ck_cai_dat add column if not exists nhac_bat boolean not null default false;
+alter table public.ck_cai_dat add column if not exists am_luong int not null default 60;
+alter table public.ck_cai_dat add column if not exists tu_giam boolean not null default true;
+alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_nhac;
+alter table public.ck_cai_dat add constraint ck_cai_dat_nhac check ((nhac = '' or nhac ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(mp3|m4a|ogg)$') and am_luong between 0 and 100);
 
 -- Quyền đọc: ai cũng đọc được danh sách khách (để màn LED chạy không cần đăng nhập), không lộ người bấm
 alter table public.ck_khach enable row level security;
@@ -53,7 +64,7 @@ revoke all on public.ck_khach, public.ck_cai_dat, public.ck_luot from public, an
 grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc) on public.ck_khach to anon, authenticated;
 grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen), delete on public.ck_khach to authenticated;
 grant select on public.ck_cai_dat to anon, authenticated;
-grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung) on public.ck_cai_dat to authenticated;
+grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;
 
 drop policy if exists doc on public.ck_khach; create policy doc on public.ck_khach for select to anon, authenticated using (true);
@@ -99,9 +110,9 @@ create or replace function public.ck_lenh(p_loai text, p_id uuid default null) r
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.co_quyen('su_kien') then raise exception 'Tài khoản chưa có quyền'; end if;
-  if p_loai not in ('chao_lai','bo_qua','hien_ten','hien_ds') then raise exception 'Lệnh không hợp lệ'; end if;
-  if p_loai = 'chao_lai' and not exists (select 1 from public.ck_khach where id = p_id and den_luc is not null) then raise exception 'Khách chưa check-in'; end if;
-  insert into public.ck_luot (khach_id, loai) values (case when p_loai = 'chao_lai' then p_id end, p_loai);
+  if p_loai not in ('chao_lai','bo_qua','hien_ten','hien_ds','len_dau','bo_hang') then raise exception 'Lệnh không hợp lệ'; end if;
+  if p_loai in ('chao_lai','len_dau','bo_hang') and not exists (select 1 from public.ck_khach where id = p_id and den_luc is not null) then raise exception 'Khách chưa check-in'; end if;
+  insert into public.ck_luot (khach_id, loai) values (case when p_loai in ('chao_lai','len_dau','bo_hang') then p_id end, p_loai);
 end $$;
 
 -- Xóa sạch dữ liệu điền trước (chỉ Chủ nhiệm)
@@ -142,11 +153,11 @@ end $$;
 
 -- Kho ảnh logo và nền
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('su-kien', 'su-kien', true, 3000000, array['image/jpeg','image/png','image/webp'])
-  on conflict (id) do update set public = true, file_size_limit = 3000000, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+  values ('su-kien', 'su-kien', true, 15000000, array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/ogg'])
+  on conflict (id) do update set public = true, file_size_limit = 15000000, allowed_mime_types = array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp4','audio/ogg'];
 drop policy if exists su_kien_them on storage.objects;
 create policy su_kien_them on storage.objects for insert to authenticated
-  with check (bucket_id = 'su-kien' and name ~ '^[0-9a-f-]{36}\.(jpg|png|webp)$' and (select public.co_quyen('su_kien')));
+  with check (bucket_id = 'su-kien' and name ~ '^[0-9a-f-]{36}\.(jpg|png|webp|mp3|m4a|ogg)$' and (select public.co_quyen('su_kien')));
 
 -- Danh sách điền trước (chỉ thêm khi bảng đang trống)
 insert into public.ck_khach (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen)
