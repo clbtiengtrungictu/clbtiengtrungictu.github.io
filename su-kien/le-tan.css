@@ -94,3 +94,21 @@ main{max-width:860px;margin:0 auto;padding:16px 16px 120px}
 .dau{padding-left:max(20px,2vw);padding-right:max(20px,2vw)}
 main{max-width:none;padding:18px max(16px,2vw) 120px}
 .ds{grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:10px}
+/* Điện thoại: tên khách đủ rộng, nút Check-in nằm dưới tên */
+@media (max-width:560px){
+  .dau{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px}
+  .tieu b{font-size:18px}.tieu span{font-size:12px;display:block}
+  .dem b{font-size:28px}
+  main{padding:12px 12px 110px}
+  .tim input{font-size:17px;padding:14px 48px 14px 14px}
+  .loc{gap:6px}
+  .loc button{white-space:nowrap;font-size:14px;padding:10px 4px}
+  .loc button i{min-width:0;margin-left:3px;padding:1px 6px;font-size:12px}
+  .ds li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;padding:10px 10px 10px 8px}
+  .ds .chinh-o{grid-column:1/-1}
+  .ds .tac{grid-column:2;grid-row:2;min-width:0}
+  .ds li::before{content:"";grid-column:1;grid-row:2}
+  .ttin b{font-size:16px}
+  .nut-ci{padding:7px 12px;font-size:14px}
+  .ds .chinh-o .anh{width:46px;height:46px}
+}

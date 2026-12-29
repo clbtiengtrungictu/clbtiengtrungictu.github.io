@@ -117,12 +117,12 @@ function veKh() {
   const q = bo($('tim').value);
   const l = ds.filter(k => !q || bo(k.ten + ' ' + k.don_vi + ' ' + k.ten_chay).includes(q));
   $('bang').innerHTML = l.map(k => `<tr>
-    <td>${anhSrc(k.logo) ? `<span class="anh">${anh(k)}</span>` : '<span class="thieu">Thiếu</span>'}</td>
-    <td><b>${e(k.ten)}</b>${k.nhac ? ' <span class="co-nhac" title="Có nhạc chào riêng">♪ Nhạc</span>' : ''}${k.giay ? ` <span class="co-giay" title="Thời gian chào riêng">${k.giay} giây</span>` : ''}</td><td class="dv">${e(k.don_vi)}</td><td class="gon">${e(k.nhom)}</td>
-    <td class="gon">${VT[k.vi_tri]} · ${k.thu_tu}</td>
-    <td class="gon">${k.den_luc ? '<span class="tt-o da">Đã đến</span>' : '<span class="tt-o">Chưa đến</span>'}</td>
-    <td class="gon tac">${k.den_luc ? `<span class="da-luc" title="Check-in lúc ${gio(k.den_luc)}">${ICON_TICH}${gio(k.den_luc)}</span>` : `<button class="nut-ci" data-ci="${e(k.id)}">${ICON_CI}Check-in</button>`}</td>
-    <td class="gon"><button class="nut-ba" data-menu="${e(k.id)}" aria-label="Thao tác khác với ${e(k.ten)}" aria-haspopup="menu" aria-expanded="false">${ICON_BA}</button></td></tr>`).join('')
+    <td class="c-logo">${anhSrc(k.logo) ? `<span class="anh">${anh(k)}</span>` : '<span class="thieu">Thiếu</span>'}</td>
+    <td class="c-ten"><b>${e(k.ten)}</b>${k.nhac ? ' <span class="co-nhac" title="Có nhạc chào riêng">♪ Nhạc</span>' : ''}${k.giay ? ` <span class="co-giay" title="Thời gian chào riêng">${k.giay} giây</span>` : ''}</td><td class="dv c-dv">${e(k.don_vi)}</td><td class="gon c-nhom">${e(k.nhom)}</td>
+    <td class="gon c-vt">${VT[k.vi_tri]} · ${k.thu_tu}</td>
+    <td class="gon c-tt">${k.den_luc ? '<span class="tt-o da">Đã đến</span>' : '<span class="tt-o">Chưa đến</span>'}</td>
+    <td class="gon tac c-tac">${k.den_luc ? `<span class="da-luc" title="Check-in lúc ${gio(k.den_luc)}">${ICON_TICH}${gio(k.den_luc)}</span>` : `<button class="nut-ci" data-ci="${e(k.id)}">${ICON_CI}Check-in</button>`}</td>
+    <td class="gon c-menu"><button class="nut-ba" data-menu="${e(k.id)}" aria-label="Thao tác khác với ${e(k.ten)}" aria-haspopup="menu" aria-expanded="false">${ICON_BA}</button></td></tr>`).join('')
     || `<tr><td colspan="8" class="mo" style="text-align:center;padding:28px">${q ? 'Không thấy khách nào khớp.' : 'Danh sách trống. Bấm "Thêm khách" hoặc "Nhập từ Excel".'}</td></tr>`;
 }
 $('tim').addEventListener('input', veKh);
