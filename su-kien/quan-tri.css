@@ -97,3 +97,9 @@
 .truong .nhac-tu input{width:100px}
 .co-giay{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:#1d5a7a;background:#e3f1f8;border-radius:6px;padding:2px 7px;vertical-align:1px}
 .menu hr{border:0;border-top:1px solid var(--vien);margin:6px 4px}
+/* Bung rộng theo màn hình */
+.qt main{max-width:none;padding:16px max(16px,2vw) 100px}
+.tab{max-width:none;padding:10px max(16px,2vw) 0}
+.bang td.dv{max-width:none}
+.bang td,.bang th{padding-left:16px;padding-right:16px}
+.luoi2{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}

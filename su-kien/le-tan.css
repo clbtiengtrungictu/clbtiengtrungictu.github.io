@@ -90,3 +90,7 @@ main{max-width:860px;margin:0 auto;padding:16px 16px 120px}
 .xn-nut .nut{padding:12px 20px;font-size:16px}
 .nut.nguy{background:#a3192b;border-color:#a3192b;color:#fff}
 .nut.nguy:disabled,.xn-nut .nut.chinh:disabled{opacity:.45;cursor:not-allowed}
+/* Bung rộng theo màn hình */
+.dau{padding-left:max(20px,2vw);padding-right:max(20px,2vw)}
+main{max-width:none;padding:18px max(16px,2vw) 120px}
+.ds{grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:10px}
