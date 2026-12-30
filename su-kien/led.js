@@ -240,7 +240,23 @@ function baoTT() {
   }, 150);
 }
 
-window.__LD = { datGiam: v => datGiam(v), baoTT: () => baoTT() };
+// Nhạc nền riêng của màn Lục Đại Gia Tộc: dùng chung đường phát nhạc chào khách (nhạc nền tắt hẳn rồi trở lại)
+function phatNhacLD(url, tu, giuMs) {
+  dungNhacKhach(true);
+  const cd = window.__CD || {};
+  if (!window.__daBam) return;
+  const a = napNhac(url); if (!a) return;
+  const am = (cd.am_luong_khach ?? 80) / 100, p = { a, hen: [] }; dangPhat = p;
+  p.hen.push(setTimeout(() => {
+    if (dangPhat !== p) return;
+    clearInterval(a._mo); a.volume = 0;
+    try { a.currentTime = tu || 0; } catch {}
+    datGiamManh(true);
+    a.play().then(() => { if (dangPhat === p) lamMo(a, 0, am, 1200); }).catch(() => {});
+  }, 900));
+  p.hen.push(setTimeout(() => { if (dangPhat === p) dungNhacKhach(false); }, Math.max(2000, giuMs - 1200)));
+}
+window.__LD = { datGiam: v => datGiam(v), baoTT: () => baoTT(), phatNhac: (u, t, g) => phatNhacLD(u, t, g), dungNhac: n => dungNhacKhach(n) };
 function datKetNoi(v) { ketNoi = v; den.classList.toggle('mat', !v); baoTT(); }
 
 // ---------- Khởi động ----------
@@ -305,28 +321,89 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
   requestAnimationFrame(buoc);
 })();
 
-// Lumi trên bảng check-in: chui lên từ mép bảng, thụt ra thụt vào, đứng vẫy cờ rồi lặn xuống.
-// Mỗi lượt đổi chỗ: trái → giữa → phải. Tính theo đồng hồ nên bảng vẽ lại cũng không bị giật.
-(function lumiChuyenDong() {
-  const CHU_KY = 13, VI_TRI = [34, 109, 184], AN = 112;
-  const ra = x => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2); // bật lên hơi quá rồi về
-  const vao = x => x * x * x;
-  function buoc() {
-    const l = document.querySelector('.bang-ci .lumi'), co = l && l.querySelector('.lumi-co');
-    if (l && co) {
-      const t = Date.now() / 1000, luot = Math.floor(t / CHU_KY), u = t - luot * CHU_KY;
-      const x = VI_TRI[luot % 3];
-      let y = AN, nghieng = 0, goc = 0;
-      if (u < 0.7) { y = AN * (1 - ra(u / 0.7)); nghieng = 6 * Math.sin(u / 0.7 * Math.PI); }
-      else if (u < 3.9) { const v = (u - 0.7) / 3.2; y = 58 * Math.pow(Math.abs(Math.sin(v * Math.PI * 3)), 1.6); nghieng = 3 * Math.sin(v * Math.PI * 6); }
-      else if (u < 9) {
-        const v = u - 3.9, bien = Math.min(1, v / 0.4, (5.1 - v) / 0.4);
-        y = 0; goc = 12 * bien * Math.sin(v * Math.PI * 2 * 2.1); nghieng = 2.5 * bien * Math.sin(v * Math.PI * 2.1);
-      }
-      else if (u < 9.7) y = AN * vao((u - 9) / 0.7);
-      l.style.transform = 'translate(' + x + 'px,' + y.toFixed(1) + 'px) rotate(' + nghieng.toFixed(2) + 'deg)';
-      co.style.transform = 'rotate(' + goc.toFixed(2) + 'deg)';
+// Lumi: nấp sau bảng check-in (ló lên từ mép trên) hoặc bảng thời gian (ló ra từ mép trái/phải, không che chữ),
+// chọn ngẫu nhiên mỗi lượt; ló đầu ra mỗi giây, đứng ra vẫy cờ, đi qua lại rồi nấp vào; chớp mắt ngẫu nhiên.
+(function lumi() {
+  const W = 76, LE = 44, CAO = 120, NGANG = 150;
+  const san = document.querySelector('#khung > div');
+  const lop = document.createElement('div'); lop.id = 'lumiLop'; lop.setAttribute('aria-hidden', 'true');
+  lop.innerHTML = '<div class="lm-khung"><div class="lm"><img src="anh/lumi-than.png?v=1" alt=""><img class="lm-mat" src="anh/lumi-mat.png?v=1" alt="">' +
+    '<img class="lm-co" src="anh/lumi-co.png?v=1" alt=""><img src="anh/lumi-tay.png?v=1" alt=""></div></div>';
+  san.insertBefore(lop, document.getElementById('B'));
+  const khung = lop.firstChild, lm = khung.firstChild, mat = lm.querySelector('.lm-mat'), co = lm.querySelector('.lm-co');
+  const CHO = [{ lay: () => document.querySelector('.bang-ci'), phia: ['tren'] }, { lay: () => document.querySelector('.o-gio'), phia: ['trai', 'phai'] }];
+  const ngau = (a, b) => a + Math.random() * (b - a);
+  const em = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+  function hien(el) {
+    if (!el || !el.isConnected || getComputedStyle(el).visibility === 'hidden') return false;
+    let o = 1; for (let e = el; e && e !== san; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+    return o > 0.6;
+  }
+  function vung(el) { const s = san.getBoundingClientRect(), k = s.width / 1920 || 1, r = el.getBoundingClientRect();
+    return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k }; }
+
+  let cho = -1, phia = 'tren', rong = 200, x = 0, ra = W, nay = 0, goc = 0, nghieng = 0, viec = [], dau = 0;
+  // x: vị trí dọc theo mép (mép trên) hoặc khoảng cách rời khỏi bảng (mép bên)
+  const xMax = () => phia === 'tren' ? Math.max(8, rong - W - 6) : 56;
+  const xMin = () => phia === 'tren' ? 6 : 0;
+  const xNgau = () => ngau(xMin(), xMax());
+  function luotMoi(now) {
+    const coThe = CHO.map((c, i) => hien(c.lay()) ? i : -1).filter(i => i >= 0);
+    dau = now;
+    if (!coThe.length) { cho = -1; viec = [{ l: 'cho', d: 1 }]; return; }
+    cho = coThe[Math.floor(Math.random() * coThe.length)];
+    const ps = CHO[cho].phia; phia = ps[Math.floor(Math.random() * ps.length)];
+    rong = vung(CHO[cho].lay()).w; x = phia === 'tren' ? xNgau() : 0;
+    viec = [{ l: 'cho', d: ngau(0.8, 2) }];
+    const n = 2 + Math.floor(Math.random() * 2);
+    for (let k = 0; k < n; k++) viec.push({ l: 'tho', d: 1, dx: k && phia === 'tren' ? ngau(-40, 40) : 0 });
+    viec.push({ l: 'len', d: 0.55 }, { l: 'vay', d: ngau(1.8, 2.6) }, { l: 'di' }, { l: 'vay', d: ngau(1.4, 2) }, { l: 'di' });
+    if (phia !== 'tren') viec.push({ l: 'di', ve: 1 });
+    if (Math.random() < 0.5) viec.push({ l: 'vay', d: 1.2 });
+    viec.push({ l: 'xuong', d: 0.45 });
+  }
+  let nhayLuc = 0, nhayHet = 0;
+  function buoc(now) {
+    now /= 1000;
+    if (!viec.length) luotMoi(now);
+    let v = viec[0], u = now - dau;
+    const el = cho >= 0 ? CHO[cho].lay() : null;
+    // Bảng biến mất (đổi sang tường khách...) thì nấp ngay rồi chọn lượt mới
+    if (cho >= 0 && !hien(el) && v.l !== 'an') { viec = [{ l: 'an', d: 0.35, r0: ra }]; v = viec[0]; dau = now; u = 0; }
+    if (v.l === 'di' && v.d == null) {
+      v.x0 = x; v.x1 = v.ve ? 0 : (Math.abs(xNgau() - x) < (phia === 'tren' ? 50 : 20) ? (x > (xMin() + xMax()) / 2 ? xMin() + 4 : xMax() - 4) : xNgau());
+      v.d = Math.max(0.9, Math.abs(v.x1 - v.x0) / 55);
     }
+    if (v.l === 'tho' && !v.batDau && (v.batDau = 1) && v.dx) x = Math.min(Math.max(xMin(), x + v.dx), xMax());
+    const p = v.d ? Math.min(1, u / v.d) : 1;
+    let gocMuc = 0; nghieng = 0; nay = 0;
+    switch (v.l) {
+      case 'cho': ra = W; break;
+      case 'an': ra = v.r0 + (W - v.r0) * em(p); break;
+      case 'tho': { const len = em(u / 0.25), xg = em((u - 0.62) / 0.25); ra = W - (W * 0.5) * (len - xg); nghieng = 4 * Math.sin(u * 9) * (len - xg); break; }
+      case 'len': ra = W * (1 - (1 + 2.6 * Math.pow(p - 1, 3) + 1.6 * Math.pow(p - 1, 2))); nghieng = 5 * Math.sin(p * Math.PI); break;
+      case 'vay': { const bien = Math.min(1, u / 0.3, (v.d - u) / 0.3); ra = 0; gocMuc = 13 * bien * Math.sin(u * Math.PI * 4.4); nghieng = 2.5 * bien * Math.sin(u * Math.PI * 2.2); break; }
+      case 'di': { x = v.x0 + (v.x1 - v.x0) * em(p); const b = Math.sin(u * Math.PI * 5); ra = 0; nay = -Math.abs(b) * 4; nghieng = 5 * b; gocMuc = 5 * b; break; }
+      case 'xuong': ra = W * p * p; break;
+    }
+    goc += (gocMuc - goc) * 0.35;
+    if (v.d != null && u >= v.d) { viec.shift(); dau = now; if (v.l === 'an') viec = []; }
+    if (now > nhayLuc) { nhayHet = now + 0.13; nhayLuc = now + (Math.random() < 0.25 ? 0.32 : ngau(2, 4.5)); }
+    mat.style.opacity = now < nhayHet ? 1 : 0;
+    if (el && el.isConnected) {
+      const r = vung(el); rong = r.w;
+      if (phia === 'tren') {
+        khung.style.cssText = 'left:' + (r.x - LE).toFixed(1) + 'px;top:' + (r.y - CAO + 3).toFixed(1) + 'px;width:' + (r.w + 2 * LE).toFixed(1) + 'px;height:' + CAO + 'px';
+        lm.style.left = (LE + x).toFixed(1) + 'px';
+        lm.style.transform = 'translate(0,' + (ra + nay).toFixed(1) + 'px) rotate(' + nghieng.toFixed(2) + 'deg)';
+      } else {
+        const trai = phia === 'trai', top = r.y + r.h - CAO + 3;
+        khung.style.cssText = 'left:' + (trai ? r.x - NGANG + 3 : r.x + r.w - 3).toFixed(1) + 'px;top:' + top.toFixed(1) + 'px;width:' + NGANG + 'px;height:' + CAO + 'px';
+        lm.style.left = (trai ? NGANG - W - x : x).toFixed(1) + 'px';
+        lm.style.transform = 'translate(' + ((trai ? 1 : -1) * ra).toFixed(1) + 'px,' + nay.toFixed(1) + 'px) rotate(' + nghieng.toFixed(2) + 'deg)';
+      }
+    }
+    co.style.transform = 'rotate(' + goc.toFixed(2) + 'deg)';
     requestAnimationFrame(buoc);
   }
   requestAnimationFrame(buoc);
@@ -343,7 +420,7 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
     { ma: 'SFL', khop: /ngoai ngu|sfl|3c/, anh: 'anh/hanngu-3c.jpg' },
     { ma: 'TNUT', khop: /ky thuat cong nghiep|tnut|\bhj\b/, anh: 'anh/tt-hj-tnut.jpg' },
   ];
-  const GIU = 14000, KHOA = 'ck-luc-dai-da';
+  const KHOA = 'ck-luc-dai-da'; let GIU = 14000;
   const bo = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
   // Tìm khách ứng với từng CLB: phải là CLB tiếng Trung / Hán ngữ, khớp tên trường
   function tim() {
@@ -376,6 +453,7 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
     if (!window.__LUC_DAI_DANG) return;
     hen.forEach(clearTimeout); hen = [];
     if (huyAm) { huyAm(); huyAm = null; }
+    window.__LD.dungNhac(false);
     lop.classList.remove('hien');
     window.__LUC_DAI_DANG = false;
     setTimeout(() => { C.ban = false; C.tiep(); }, 900);
@@ -386,8 +464,10 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
     try { window.__LD.datGiam(true); ve(ds); void lop.offsetWidth; lop.classList.add('hien'); }
     catch (e) { console.error(e); window.__LUC_DAI_DANG = false; C.ban = false; return; }
     const cd = window.__CD || {};
+    GIU = Math.max(8, Math.min(90, cd.ld_giay || 14)) * 1000;
     if (window.__daBam && cd.am !== false) { try { C.keng(true); } catch {} }
-    if (window.AmThanh && window.__daBam && cd.hieu_ung_am !== false) huyAm = AmThanh.chuoi(GIU / 1000 - 2, true);
+    if (cd.nhac_ld) window.__LD.phatNhac(cd.nhac_ld, cd.nhac_ld_tu, GIU);
+    if (window.AmThanh && window.__daBam && cd.hieu_ung_am !== false) huyAm = AmThanh.chuoi(Math.min(12, GIU / 1000 - 2), true);
     hen.push(setTimeout(xong, GIU));
     window.__LD.baoTT();
   }

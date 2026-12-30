@@ -115,6 +115,12 @@ alter table public.ck_cai_dat alter column giay set default 12;
 alter table public.ck_cai_dat add column if not exists am_luong_khach int not null default 80;
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_am_khach;
 alter table public.ck_cai_dat add constraint ck_cai_dat_am_khach check (am_luong_khach between 0 and 100);
+-- Lục Đại Gia Tộc: nhạc nền riêng, giây bắt đầu phát, thời gian hiện
+alter table public.ck_cai_dat add column if not exists nhac_ld text not null default '';
+alter table public.ck_cai_dat add column if not exists nhac_ld_tu int not null default 0;
+alter table public.ck_cai_dat add column if not exists ld_giay int not null default 14;
+alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_nhac_ld;
+alter table public.ck_cai_dat add constraint ck_cai_dat_nhac_ld check ((nhac_ld = '' or nhac_ld ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(mp3|m4a|ogg)$') and nhac_ld_tu between 0 and 900 and ld_giay between 8 and 90);
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_nhac;
 alter table public.ck_cai_dat add constraint ck_cai_dat_nhac check ((nhac = '' or nhac ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(mp3|m4a|ogg)$') and am_luong between 0 and 100);
 
@@ -126,7 +132,7 @@ revoke all on public.ck_khach, public.ck_cai_dat, public.ck_luot from public, an
 grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc, nhac, nhac_tu, giay) on public.ck_khach to anon, authenticated;
 grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), delete on public.ck_khach to authenticated;
 grant select on public.ck_cai_dat to anon, authenticated;
-grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay, logo_them, tai_tro_trai, tai_tro_phai, tieu_de_trai, tieu_de_phai) on public.ck_cai_dat to authenticated;
+grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay, logo_them, tai_tro_trai, tai_tro_phai, tieu_de_trai, tieu_de_phai, nhac_ld, nhac_ld_tu, ld_giay) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;
 
 drop policy if exists doc on public.ck_khach; create policy doc on public.ck_khach for select to anon, authenticated using (true);

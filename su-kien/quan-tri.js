@@ -278,6 +278,9 @@ function veLed() {
   if (document.activeElement !== $('amKhach')) $('amKhach').value = cd.am_luong_khach ?? 80; $('amKhachSo').textContent = cd.am_luong_khach ?? 80;
   $('soNhacKhach').textContent = `${ds.filter(k => k.nhac).length} / ${ds.length} khách đã có nhạc. Gắn nhạc trong mục Khách mời, bấm ⋯ rồi Sửa thông tin.`;
   $('tenNhac').textContent = cd.nhac ? 'Đã có file nhạc' : 'Chưa có file nhạc'; $('nghe').disabled = !cd.nhac;
+  $('tenNhacLD').textContent = cd.nhac_ld ? 'Đã có file nhạc' : 'Chưa có file nhạc'; $('ngheLD').disabled = $('boNhacLD').disabled = !cd.nhac_ld;
+  if (document.activeElement !== $('ldTu')) $('ldTu').value = cd.nhac_ld_tu ?? 0;
+  if (document.activeElement !== $('ldGiay')) $('ldGiay').value = cd.ld_giay ?? 14;
   const tuy = cd.nen.startsWith(KHO);
   $('nen').innerHTML = NEN.map(([k, t, s]) => `<button data-nen="${k}" class="${cd.nen === k ? 'chon' : ''}"><img src="${s}" alt="" loading="lazy"><span>${t}</span></button>`).join('')
     + (tuy ? `<button data-nen="${e(cd.nen)}" class="chon"><img src="${e(cd.nen)}" alt=""><span>Ảnh tải lên</span></button>` : '');
@@ -320,6 +323,40 @@ $('nghe').onclick = () => {
   nghe.play().then(() => { $('nghe').textContent = 'Dừng'; }).catch(() => bao('Không phát được file nhạc này.', true));
   nghe.onended = () => { $('nghe').textContent = 'Phát thử'; };
 };
+
+// ---------- Lục Đại Gia Tộc: nhạc nền riêng ----------
+let ngheLD = null;
+const dungNgheLD = () => { if (ngheLD) { ngheLD.pause(); clearTimeout(ngheLD._het); } $('ngheLD').textContent = 'Nghe thử'; };
+$('taiNhacLD').onclick = async () => {
+  const f = await chonFile('fNhacLD'); if (!f) return;
+  const duoi = (/\.(mp3|m4a|ogg)$/i.exec(f.name) || [])[1]?.toLowerCase();
+  if (!duoi) { bao('Chỉ nhận file nhạc MP3, M4A hoặc OGG.', true); return; }
+  if (f.size > 15e6) { bao('File nhạc lớn hơn 15MB. Hãy dùng bản nén nhỏ hơn.', true); return; }
+  bao('Đang tải nhạc lên…'); dungNgheLD();
+  const url = await lam(async () => len(f, duoi, { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[duoi]));
+  if (url) luuCD({ nhac_ld: url }, 'Đã tải nhạc Lục Đại Gia Tộc lên');
+};
+// Nghe thử đúng như trên màn LED: bắt đầu từ giây đã chọn, dài đúng thời gian hiện
+$('ngheLD').onclick = () => {
+  if (ngheLD && !ngheLD.paused) { dungNgheLD(); return; }
+  if (!cd.nhac_ld) return;
+  ngheLD = ngheLD && ngheLD.src === cd.nhac_ld ? ngheLD : new Audio(cd.nhac_ld);
+  ngheLD.volume = (cd.am_luong_khach ?? 80) / 100;
+  try { ngheLD.currentTime = cd.nhac_ld_tu || 0; } catch {}
+  ngheLD.play().then(() => { $('ngheLD').textContent = 'Dừng'; ngheLD._het = setTimeout(dungNgheLD, (cd.ld_giay || 14) * 1000); })
+    .catch(() => bao('Không phát được file nhạc này.', true));
+  ngheLD.onended = dungNgheLD;
+};
+$('boNhacLD').onclick = async () => {
+  if (!(await xacNhan('Bỏ nhạc nền của màn Lục Đại Gia Tộc?', 'Bỏ nhạc'))) return;
+  dungNgheLD(); luuCD({ nhac_ld: '' }, 'Đã bỏ nhạc Lục Đại Gia Tộc');
+};
+const luuSoLD = (id, cot, min, max) => { const o = $(id);
+  const luu = () => { const v = Math.round(+o.value); if (!Number.isFinite(v) || o.value === '') { veLed(); return; }
+    const g = Math.max(min, Math.min(max, v)); o.value = g; if (g !== cd[cot]) luuCD({ [cot]: g }, 'Đã lưu'); };
+  o.addEventListener('change', luu); o.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); o.blur(); } }); };
+luuSoLD('ldTu', 'nhac_ld_tu', 0, 900);
+luuSoLD('ldGiay', 'ld_giay', 8, 90);
 
 // ---------- Màn hình chương trình: nội dung + song ngữ ----------
 const LOGO0 = ['anh/logo-truong.jpg', 'anh/logo-hoi.png', 'anh/logo-clb.png'];

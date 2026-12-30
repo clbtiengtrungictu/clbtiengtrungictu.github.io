@@ -166,6 +166,7 @@
 .nd-tu .cong{flex:1;min-width:260px;border-top:0}
 .nd-giay{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .nd-giay input{width:80px;font:inherit;padding:8px 10px;border:2px solid var(--vien);border-radius:10px;background:#fff;text-align:center}
+.so-nho{width:80px;font:inherit;font-weight:600;padding:8px 10px;border:2px solid var(--vien);border-radius:10px;background:#fff;text-align:center}
 .nd-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;border-top:1px solid #f0e8dc;padding-top:14px}
 .nd-cot h3{margin:0 0 10px;font-size:15px;color:var(--do)}
 .nd-bang{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:center;margin-bottom:10px}

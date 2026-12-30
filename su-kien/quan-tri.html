@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=7">
-<link rel="stylesheet" href="quan-tri.css?v=14">
+<link rel="stylesheet" href="quan-tri.css?v=15">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -124,6 +124,14 @@
         <label class="cong"><input type="checkbox" data-cd="nhac_khach_bat"><span><b>Phát nhạc chào riêng của từng khách</b><small id="soNhacKhach"></small></span></label>
         <div class="dong"><span><b>Âm lượng nhạc chào</b><small>Khi nhạc chào phát, nhạc nền tự tắt hẳn rồi trở lại.</small></span><span class="am"><input type="range" min="0" max="100" step="5" id="amKhach"> <b id="amKhachSo">80</b>%</span></div>
       </div>
+      <div class="khoi">
+        <h2>Lục Đại Gia Tộc</h2>
+        <p class="goi-y">Màn chào chung hiện khi đủ 6 CLB tiếng Trung (ICHI, TUEBA, ICTU, TNUS, SFL, TNUT) đã được chào.</p>
+        <div class="dong"><span><b>Nhạc nền riêng</b><small id="tenNhacLD">Chưa có file nhạc</small></span>
+          <span><button class="nut" id="taiNhacLD">Tải file nhạc lên</button> <button class="nut" id="ngheLD">Nghe thử</button> <button class="nut canh" id="boNhacLD">Bỏ nhạc</button></span></div>
+        <div class="dong"><span><b>Phát từ giây</b><small>Bỏ qua đoạn đầu bài, bắt đầu ngay vào đoạn hay.</small></span><span><input type="number" id="ldTu" min="0" max="900" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+        <div class="dong"><span><b>Thời gian hiện</b><small>Từ 8 đến 90 giây. Nhạc nhỏ dần rồi tắt khi màn chào kết thúc.</small></span><span><input type="number" id="ldGiay" min="8" max="90" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+      </div>
     </div>
     <div class="khoi">
       <h2>Ảnh nền</h2>
@@ -139,10 +147,11 @@
 <input type="file" id="fAnh" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNen" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNhac" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
+<input type="file" id="fNhacLD" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
 <input type="file" id="fXl" accept=".xlsx,.xls,.csv" hidden>
 <script src="../thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
-<script src="quan-tri.js?v=14"></script>
+<script src="quan-tri.js?v=15"></script>
 </body></html>
