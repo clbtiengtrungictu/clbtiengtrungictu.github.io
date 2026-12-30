@@ -104,7 +104,7 @@ body.an-chuot,body.an-chuot *{cursor:none !important}
 </div>
 </div>
 </template>
-<template id="tB"><div data-toi="1" style="{{toiKieu}};position:absolute;inset:0;opacity:0;pointer-events:none"></div>
+<template id="tB"><div data-toi="1" style="{{toiKieu}};position:absolute;inset:0;opacity:0;pointer-events:none;backdrop-filter:blur(14px) saturate(.75);-webkit-backdrop-filter:blur(14px) saturate(.75)"></div>
 <svg data-may="1" aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;inset:0;opacity:0;pointer-events:none"></svg>
 <div data-chao="1" style="position:absolute;inset:0;opacity:0;pointer-events:none">
 <div style="position:absolute;left:80px;top:0;bottom:0;width:1000px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px">
@@ -228,11 +228,11 @@ class Component extends DCLogic {
     const tat = t => bo(t).split(' ').slice(-2).map(w => w[0]).join('');
     const tenThe = t => /^(TS\.|ThS\.|Ông|Bà)/.test(t) ? t : bo(t);
     const da = this.state.da;
-    const DO = 'radial-gradient(circle at 70% 46%,rgba(220,60,40,.35),rgba(90,6,16,.72) 60%,rgba(50,3,10,.8))';
+    const DO = 'radial-gradient(circle at 70% 46%,rgba(150,30,24,.62),rgba(70,4,12,.9) 58%,rgba(36,2,8,.95))';
     const NEN = [
       { ten: 'Lễ hội đỏ', src: 'anh/nen-gemini.jpg', phu: 'none', toi: DO, khung: 'rgba(70,4,14,.78)', mo: .38, sau: 'rgba(0,0,0,0)', the: 'linear-gradient(90deg,#8d1425,#c92835,#8d1425)', theNen: '#2a0c14', theGoc: 'linear-gradient(#3a1a22,#2a0c14)' },
-      { ten: 'Rồng vàng', src: 'anh/nen-rong.jpg', phu: 'none', toi: 'radial-gradient(circle at 70% 46%,rgba(120,80,20,.3),rgba(20,12,4,.78) 60%,rgba(8,5,2,.88))', khung: 'rgba(34,22,8,.82)', mo: .42, sau: 'rgba(0,0,0,0)', the: 'linear-gradient(90deg,#6b4a12,#a8781f,#6b4a12)', theNen: '#1c140a', theGoc: 'linear-gradient(#2e2414,#1a1208)' },
-      { ten: 'Tranh cuộn sơn thủy', src: 'anh/nen-cuon4.jpg', phu: 'none', toi: 'radial-gradient(circle at 70% 46%,rgba(40,110,150,.3),rgba(6,20,36,.8) 60%,rgba(3,10,20,.9))', khung: 'rgba(6,30,52,.82)', mo: .72, sau: 'rgba(6,16,30,.78)', the: 'linear-gradient(90deg,#0d4466,#1c7aa6,#0d4466)', theNen: '#0a1e30', theGoc: 'linear-gradient(#163248,#0a1a2a)' }
+      { ten: 'Rồng vàng', src: 'anh/nen-rong.jpg', phu: 'none', toi: 'radial-gradient(circle at 70% 46%,rgba(90,60,16,.6),rgba(18,11,4,.9) 58%,rgba(6,4,2,.95))', khung: 'rgba(34,22,8,.82)', mo: .42, sau: 'rgba(0,0,0,0)', the: 'linear-gradient(90deg,#6b4a12,#a8781f,#6b4a12)', theNen: '#1c140a', theGoc: 'linear-gradient(#2e2414,#1a1208)' },
+      { ten: 'Tranh cuộn sơn thủy', src: 'anh/nen-cuon4.jpg', phu: 'none', toi: 'radial-gradient(circle at 70% 46%,rgba(24,80,118,.62),rgba(5,18,34,.9) 58%,rgba(2,8,18,.95))', khung: 'rgba(6,30,52,.82)', mo: .72, sau: 'rgba(6,16,30,.78)', the: 'linear-gradient(90deg,#0d4466,#1c7aa6,#0d4466)', theNen: '#0a1e30', theGoc: 'linear-gradient(#163248,#0a1a2a)' }
     ];
     const TM = NEN[this.state.nen];
     const LNEN = {"anh/nganh-nntq.jpg": "#fdfdfd", "anh/tuan-kiet.jpg": "#ffffff", "anh/tinh-nguyen-tt.jpg": "#ffffff", "anh/hien-mau.jpg": "#ffffff", "anh/logo-dientu.jpg": "#000000", "anh/sv5t.jpg": "#000c60", "anh/nckh.jpg": "#ffffff", "anh/qtkds.jpg": "#dcefeb", "anh/attt.jpg": "#ffffff", "anh/tt-hj-tnut.jpg": "#ad1d1d", "anh/tt-tnus.jpg": "#ffffff", "anh/hanngu-3c.jpg": "#d50e07", "anh/tt-tueba.jpg": "#fdfdfb", "anh/svtn.jpg": "#ffffff", "anh/tt-khoaqt.jpg": "#ffffff", "anh/vnxk.jpg": "#f9322b", "anh/vo-tu-ve2.jpg": "#fefefe", "anh/sach-hd.jpg": "#ffffff", "anh/phat-thanh.jpg": "#f5f8fd", "anh/co.jpg": "#ffffff", "anh/tieng-anh.jpg": "#531e3c", "anh/tin-hoc.jpg": "#ffffff", "anh/am-nhac.jpg": "#ffffff", "anh/vovinam.jpg": "#ffffff", "anh/bong-ro.jpg": "#000000", "anh/taekwondo.jpg": "#fefefe", "anh/bong-chuyen.jpg": "#fefefe", "anh/vo-co-truyen.jpg": "#ffffff", "anh/dien-tu.jpg": "#e6e5ea"};
