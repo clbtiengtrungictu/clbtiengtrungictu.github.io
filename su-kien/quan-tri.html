@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=7">
-<link rel="stylesheet" href="quan-tri.css?v=11">
+<link rel="stylesheet" href="quan-tri.css?v=12">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -70,7 +70,7 @@
   <section id="tab-led" hidden>
     <div class="khoi" id="khoiND">
       <div class="nd-dau"><h2>Màn hình chương trình</h2>
-        <div class="nd-nn"><span>Tiêu đề đang hiện</span><div class="seg" role="group" aria-label="Ngôn ngữ tiêu đề"><button data-nn="vi">VIE</button><button data-nn="zh">CN</button></div></div></div>
+        <div class="nd-nn"><span id="nnNhan">Tiêu đề đang hiện</span><div class="seg" role="group" aria-label="Ngôn ngữ tiêu đề"><button data-nn="vi">VIE</button><button data-nn="zh">CN</button></div></div></div>
       <div class="nd-tu"><label class="cong"><input type="checkbox" data-cd="tu_doi"><span><b>Tự động đổi Việt ⇄ Trung</b><small>Tiêu đề lớn và ngày tháng tự đổi qua lại, có hiệu ứng chuyển mượt.</small></span></label>
         <label class="nd-giay">Mỗi <input type="number" id="doiGiay" min="3" max="120"> giây</label></div>
       <div class="nd-luoi">
@@ -90,6 +90,11 @@
           <p class="goi-y">Ngày, tháng và giờ trong ô thời gian lấy theo <b>Giờ bắt đầu</b> bên dưới, tự hiện tiếng Trung khi đổi sang CN.</p>
           <div class="nut-hang" style="justify-content:flex-start;margin-top:8px"><button class="nut chinh" id="luuND">Lưu nội dung</button><button class="nut nhe" id="hoanND">Hoàn tác thay đổi</button></div>
         </div>
+      </div>
+      <div class="nd-tt">
+        <h3>Đơn vị tài trợ, đồng hành</h3>
+        <p class="goi-y">Logo hiện ở hai góc trên màn LED, chữ bên dưới logo. Chưa thêm thì không hiện. Tối đa 3 logo mỗi bên.</p>
+        <div class="nd-tt-luoi"><div><b>Bên trái</b><div class="tt-ds" id="ttTrai"></div></div><div><b>Bên phải</b><div class="tt-ds" id="ttPhai"></div></div></div>
       </div>
     </div>
     <div class="luoi2">
@@ -136,5 +141,5 @@
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
-<script src="quan-tri.js?v=11"></script>
+<script src="quan-tri.js?v=12"></script>
 </body></html>

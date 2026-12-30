@@ -77,6 +77,7 @@ function veDk() {
   veLedTT();
 }
 function veLedTT() {
+  try { veNN(); } catch {}
   const p = $('ttLed'), cu = led ? (Date.now() - led.nhan) / 1000 : Infinity;
   p.className = 'tt-led';
   if (!led || cu > 30) { p.classList.add('loi'); p.textContent = led ? `Mất tín hiệu từ màn LED ${Math.round(cu)} giây. Kiểm tra máy chiếu LED và wifi.` : 'Chưa thấy màn LED nào đang mở. Mở trang màn LED trên máy nối với LED.'; }
@@ -329,13 +330,72 @@ function veND(epBuoc) {
   document.querySelectorAll('[data-nn]').forEach(b => b.classList.toggle('chon', (cd.ngon_ngu || 'vi') === b.dataset.nn));
   if (document.activeElement !== $('doiGiay')) $('doiGiay').value = cd.doi_giay ?? 8;
   if (!ndSua || epBuoc) { for (const [id, k] of Object.entries(ND_O)) $(id).value = cd[k] ?? ''; ndSua = false; }
-  $('ndLogo').innerHTML = [1, 2, 3].map(n => { const u = anhSrc(cd['logo_' + n]) || LOGO0[n - 1]; return `<figure><img src="${e(u)}" alt="Logo ${n}"><div><button class="nut be" data-lg="${n}">Đổi</button>${cd['logo_' + n] ? `<button class="nut be nhe" data-lg0="${n}">Mặc định</button>` : ''}</div></figure>`; }).join('');
+  const them = Array.isArray(cd.logo_them) ? cd.logo_them : [];
+  $('ndLogo').innerHTML = [1, 2, 3].map(n => { const u = anhSrc(cd['logo_' + n]) || LOGO0[n - 1]; return `<figure><img src="${e(u)}" alt="Logo ${n}"><div><button class="nut be" data-lg="${n}">Đổi</button>${cd['logo_' + n] ? `<button class="nut be nhe" data-lg0="${n}">Mặc định</button>` : ''}</div></figure>`; }).join('')
+    + them.map((u, i) => `<figure><img src="${e(anhSrc(u))}" alt="Logo thêm ${i + 1}"><div><button class="nut be" data-lt="${i}">Đổi</button><button class="nut be canh" data-ltx="${i}">Xóa</button></div></figure>`).join('')
+    + (them.length < 4 ? `<figure class="them"><button class="nut-them" data-lt="moi" aria-label="Thêm logo ở giữa">+</button><small>Thêm logo</small></figure>` : '');
+  veTT('tai_tro_trai', 'ttTrai'); veTT('tai_tro_phai', 'ttPhai');
+  veNN();
 }
+// Nút VIE | CN: khi đang tự đổi thì sáng theo ngôn ngữ màn LED đang hiện
+function veNN() {
+  if (!cd) return;
+  const songLed = led && Date.now() - led.nhan < 30000 && led.nn;
+  const theo = cd.tu_doi && songLed, nn = theo ? led.nn : (cd.ngon_ngu || 'vi');
+  const seg = document.querySelector('#khoiND .seg');
+  seg.classList.toggle('theo', !!theo);
+  document.querySelectorAll('[data-nn]').forEach(b => b.classList.toggle('chon', nn === b.dataset.nn));
+  $('nnNhan').textContent = theo ? 'Màn LED đang hiện' : 'Tiêu đề đang hiện';
+}
+function veTT(k, id) {
+  const ds = Array.isArray(cd[k]) ? cd[k] : [], hop = $(id), ky = JSON.stringify(ds.map(t => t.logo));
+  // Danh sách logo không đổi: chỉ cập nhật chữ ở ô không đang gõ, để không mất chữ đang nhập dở
+  if (hop.dataset.ky === ky) {
+    hop.querySelectorAll('[data-ttten]').forEach((o, j) => { if (document.activeElement !== o && !henTen[k] && ds[j]) o.value = ds[j].ten || ''; });
+    return;
+  }
+  hop.dataset.ky = ky;
+  hop.innerHTML = ds.map((t, i) => `<figure><img src="${e(anhSrc(t.logo))}" alt=""><input data-ttten="${k}|${i}" value="${e(t.ten || '')}" maxlength="60" placeholder="Tên đơn vị"><div><button class="nut be" data-ttdoi="${k}|${i}">Đổi</button><button class="nut be canh" data-ttxoa="${k}|${i}">Xóa</button></div></figure>`).join('')
+    + (ds.length < 3 ? `<figure><button class="nut-them" data-ttmoi="${k}" aria-label="Thêm logo tài trợ">+</button><small class="goi-y" style="margin:0">Thêm đơn vị</small></figure>` : '');
+}
+const henTen = {};
+async function taiLogo() { const f = await chonFile('fAnh'); if (!f) return null; bao('Đang tải logo lên…'); return lam(async () => { const r = await xuLyLogo(f); return len(r.blob, 'webp', 'image/webp'); }); }
+$('ndLogo').addEventListener('click', async ev => {
+  const x = ev.target.closest('[data-ltx]'); const t = ev.target.closest('[data-lt]');
+  if (x) { const ds = [...(cd.logo_them || [])]; ds.splice(+x.dataset.ltx, 1); luuCD({ logo_them: ds }, 'Đã bỏ logo'); return; }
+  if (!t) return;
+  const url = await taiLogo(); if (!url) return;
+  const ds = [...(cd.logo_them || [])]; if (t.dataset.lt === 'moi') ds.push(url); else ds[+t.dataset.lt] = url;
+  luuCD({ logo_them: ds }, t.dataset.lt === 'moi' ? 'Đã thêm logo, màn LED tự căn giữa' : 'Đã đổi logo');
+});
+document.querySelector('.nd-tt-luoi').addEventListener('click', async ev => {
+  const m = ev.target.closest('[data-ttmoi]'), d = ev.target.closest('[data-ttdoi]'), x = ev.target.closest('[data-ttxoa]');
+  if (x) { const [k, i] = x.dataset.ttxoa.split('|'); const ds = [...cd[k]]; ds.splice(+i, 1); luuCD({ [k]: ds }, 'Đã bỏ đơn vị'); return; }
+  if (!m && !d) return;
+  const url = await taiLogo(); if (!url) return;
+  if (m) { const k = m.dataset.ttmoi; luuCD({ [k]: [...(cd[k] || []), { logo: url, ten: '' }] }, 'Đã thêm logo. Điền tên đơn vị bên dưới logo.').then(() => { const o = document.querySelectorAll(`[data-ttten^="${k}|"]`); o[o.length - 1]?.focus(); }); }
+  else { const [k, i] = d.dataset.ttdoi.split('|'); const ds = cd[k].map(t => ({ ...t })); ds[+i].logo = url; luuCD({ [k]: ds }, 'Đã đổi logo'); }
+});
+document.querySelector('.nd-tt-luoi').addEventListener('input', ev => {
+  const o = ev.target.closest('[data-ttten]'); if (!o) return;
+  const [k] = o.dataset.ttten.split('|');
+  clearTimeout(henTen[k]); henTen[k] = setTimeout(() => {
+    henTen[k] = 0;
+    const o2 = [...document.querySelectorAll(`[data-ttten^="${k}|"]`)];
+    const ds = cd[k].map((t, j) => ({ ...t, ten: (o2[j] ? o2[j].value : t.ten || '').trim().slice(0, 60) }));
+    luuCD({ [k]: ds }, 'Đã lưu tên đơn vị');
+  }, 700);
+});
 Object.keys(ND_O).forEach(id => $(id).addEventListener('input', () => { ndSua = true; }));
 document.querySelector('#khoiND .seg').addEventListener('click', ev => { const b = ev.target.closest('[data-nn]'); if (b && b.dataset.nn !== cd.ngon_ngu) luuCD({ ngon_ngu: b.dataset.nn }, b.dataset.nn === 'zh' ? 'Màn LED chuyển tiêu đề sang tiếng Trung' : 'Màn LED chuyển tiêu đề sang tiếng Việt'); });
-$('doiGiay').addEventListener('change', () => { const g = Math.max(3, Math.min(120, parseInt($('doiGiay').value, 10) || 8)); $('doiGiay').value = g; luuCD({ doi_giay: g }, `Đổi ngôn ngữ mỗi ${g} giây`); });
+let henGiay = 0;
+const luuGiay = () => { clearTimeout(henGiay); const g = Math.max(3, Math.min(120, parseInt($('doiGiay').value, 10) || 8)); if (g === cd.doi_giay) return; luuCD({ doi_giay: g }, `Màn LED đổi ngôn ngữ mỗi ${g} giây`); };
+$('doiGiay').addEventListener('input', () => { clearTimeout(henGiay); if (parseInt($('doiGiay').value, 10) >= 3) henGiay = setTimeout(luuGiay, 800); });
+$('doiGiay').addEventListener('change', luuGiay);
+$('doiGiay').addEventListener('keydown', ev => { if (ev.key === 'Enter') luuGiay(); });
 $('luuND').onclick = async () => {
   const v = {}; for (const [id, k] of Object.entries(ND_O)) { const t = $(id).value.trim(); if (!t) { bao('Chưa điền đủ các dòng. Ô trống sẽ làm màn LED thiếu chữ.', true); $(id).focus(); return; } v[k] = t; }
+  v.doi_giay = Math.max(3, Math.min(120, parseInt($('doiGiay').value, 10) || 8)); clearTimeout(henGiay);
   ndSua = false; await luuCD(v, 'Đã lưu, màn LED cập nhật ngay'); veND(true);
 };
 $('hoanND').onclick = () => veND(true);

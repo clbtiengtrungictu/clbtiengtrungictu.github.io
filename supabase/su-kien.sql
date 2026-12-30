@@ -80,6 +80,22 @@ alter table public.ck_cai_dat add column if not exists khau_hieu text not null d
 alter table public.ck_cai_dat add column if not exists ngon_ngu text not null default 'vi';
 alter table public.ck_cai_dat add column if not exists tu_doi boolean not null default false;
 alter table public.ck_cai_dat add column if not exists doi_giay int not null default 8;
+-- Logo thêm ở giữa (tối đa 4) và logo đơn vị tài trợ, đồng hành hai bên (tối đa 3 mỗi bên, có chữ bên dưới)
+alter table public.ck_cai_dat add column if not exists logo_them jsonb not null default '[]';
+alter table public.ck_cai_dat add column if not exists tai_tro_trai jsonb not null default '[]';
+alter table public.ck_cai_dat add column if not exists tai_tro_phai jsonb not null default '[]';
+create or replace function public.ck_anh_hop_le(u text) returns boolean language sql immutable set search_path = '' as $$
+  select u ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(jpg|png|webp)$' $$;
+create or replace function public.ck_logo_them_hop_le(j jsonb) returns boolean language sql immutable set search_path = '' as $$
+  select jsonb_typeof(j) = 'array' and jsonb_array_length(j) <= 4
+    and not exists (select 1 from jsonb_array_elements(j) x where jsonb_typeof(x) <> 'string' or not public.ck_anh_hop_le(x #>> '{}')) $$;
+create or replace function public.ck_tai_tro_hop_le(j jsonb) returns boolean language sql immutable set search_path = '' as $$
+  select jsonb_typeof(j) = 'array' and jsonb_array_length(j) <= 3
+    and not exists (select 1 from jsonb_array_elements(j) x where jsonb_typeof(x) <> 'object'
+      or not public.ck_anh_hop_le(coalesce(x->>'logo', '')) or length(coalesce(x->>'ten', '')) > 60
+      or exists (select 1 from jsonb_object_keys(x) k where k not in ('logo', 'ten'))) $$;
+alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_logo_tai_tro;
+alter table public.ck_cai_dat add constraint ck_cai_dat_logo_tai_tro check (public.ck_logo_them_hop_le(logo_them) and public.ck_tai_tro_hop_le(tai_tro_trai) and public.ck_tai_tro_hop_le(tai_tro_phai));
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_noi_dung;
 alter table public.ck_cai_dat add constraint ck_cai_dat_noi_dung check (
   length(dau_1) <= 120 and length(dau_2) <= 80 and length(ct_1_vi) <= 60 and length(ct_2_vi) <= 80 and length(ct_3_vi) <= 80
@@ -106,7 +122,7 @@ revoke all on public.ck_khach, public.ck_cai_dat, public.ck_luot from public, an
 grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc, nhac, nhac_tu, giay) on public.ck_khach to anon, authenticated;
 grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), delete on public.ck_khach to authenticated;
 grant select on public.ck_cai_dat to anon, authenticated;
-grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay) on public.ck_cai_dat to authenticated;
+grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay, logo_them, tai_tro_trai, tai_tro_phai) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;
 
 drop policy if exists doc on public.ck_khach; create policy doc on public.ck_khach for select to anon, authenticated using (true);

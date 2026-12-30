@@ -53,9 +53,11 @@ body.an-chuot,body.an-chuot *{cursor:none !important}
 <div style="text-align:center">
 <div style="font-size:19px;font-weight:600;letter-spacing:.04em;margin-bottom:6px;color:#fff3dc;text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 4px rgba(0,0,0,.8)">{{nd.dau1}}</div>
 <div class="tt" style="font-size:46px;letter-spacing:.06em;line-height:1.2">{{nd.dau2}}</div>
-<div style="display:flex;justify-content:center;gap:18px;margin-top:8px"><img src="{{nd.logo1}}" alt="Logo 1" style="width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid #E8B85A;box-sizing:border-box;object-fit:contain;padding:3px;box-shadow:0 3px 10px rgba(40,0,6,.5)"><img src="{{nd.logo2}}" alt="Logo 2" style="width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid #E8B85A;box-sizing:border-box;object-fit:contain;padding:3px;box-shadow:0 3px 10px rgba(40,0,6,.5)"><img src="{{nd.logo3}}" alt="Logo 3" style="width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid #E8B85A;box-sizing:border-box;object-fit:contain;padding:3px;box-shadow:0 3px 10px rgba(40,0,6,.5)"></div>
+<div style="display:flex;justify-content:center;gap:18px;margin-top:8px"><sc-for list="{{logosGiua}}" as="lg" hint-placeholder-count="3"><img src="{{lg.src}}" alt="" style="width:56px;height:56px;border-radius:50%;background:#fff;border:2px solid #E8B85A;box-sizing:border-box;object-fit:contain;padding:3px;box-shadow:0 3px 10px rgba(40,0,6,.5)"></sc-for></div>
 </div>
 </header>
+<div aria-label="Đơn vị đồng hành bên trái" style="position:absolute;left:84px;top:122px;width:300px;display:flex;justify-content:center;align-items:flex-start;gap:12px;padding:10px 0;background:radial-gradient(ellipse 60% 62% at 50% 50%,rgba(4,12,24,.55),rgba(4,12,24,0) 100%)"><sc-for list="{{ttTrai}}" as="t" hint-placeholder-count="0"><figure style="margin:0;width:100px;display:flex;flex-direction:column;align-items:center;gap:7px"><img src="{{t.logo}}" alt="" style="width:76px;height:76px;border-radius:50%;background:#fff;border:2px solid #E8B85A;box-sizing:border-box;object-fit:contain;padding:4px;box-shadow:0 3px 12px rgba(40,0,6,.55)"><figcaption style="font-size:14px;font-weight:700;line-height:1.25;text-align:center;color:#fff3dc;text-shadow:0 0 6px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{t.ten}}</figcaption></figure></sc-for></div>
+<div aria-label="Đơn vị đồng hành bên phải" style="position:absolute;right:84px;top:122px;width:300px;display:flex;justify-content:center;align-items:flex-start;gap:12px;padding:10px 0;background:radial-gradient(ellipse 60% 62% at 50% 50%,rgba(4,12,24,.55),rgba(4,12,24,0) 100%)"><sc-for list="{{ttPhai}}" as="t" hint-placeholder-count="0"><figure style="margin:0;width:100px;display:flex;flex-direction:column;align-items:center;gap:7px"><img src="{{t.logo}}" alt="" style="width:76px;height:76px;border-radius:50%;background:#fff;border:2px solid #E8B85A;box-sizing:border-box;object-fit:contain;padding:4px;box-shadow:0 3px 12px rgba(40,0,6,.55)"><figcaption style="font-size:14px;font-weight:700;line-height:1.25;text-align:center;color:#fff3dc;text-shadow:0 0 6px rgba(0,0,0,.95),0 2px 4px rgba(0,0,0,.85);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{t.ten}}</figcaption></figure></sc-for></div>
 <main data-luoi="1" style="{{luoiKieu}};position:absolute;left:300px;right:300px;top:254px;height:706px;display:flex;flex-direction:column;gap:14px">
 <div role="group" aria-label="Đại biểu khách mời" style="flex:1;min-height:0;display:flex;justify-content:center;gap:14px">
 <sc-for list="{{vip}}" as="k" hint-placeholder-count="4">
@@ -288,7 +290,7 @@ class Component extends DCLogic {
     const NV = window.__NV ?? 4, NT = window.__NT ?? 13;
     const hienLuoi = this.state.ds || this.state.tam;
     return {
-      nd, khach, vip: khach.slice(0, NV), trai: khach.slice(NV, NV + NT), phai: khach.slice(NV + NT), rowsT: 'repeat(' + Math.max(4, Math.ceil(NT / 5)) + ',minmax(0,1fr))', rowsP: 'repeat(' + Math.max(4, Math.ceil((khach.length - NV - NT) / 5)) + ',minmax(0,1fr))', den: Object.keys(da).length, tong: ds.length,
+      nd, logosGiua: [nd.logo1, nd.logo2, nd.logo3, ...(Array.isArray(window.__LOGO_THEM) ? window.__LOGO_THEM : [])].filter(Boolean).map(src => ({ src })), ttTrai: Array.isArray(window.__TT_TRAI) ? window.__TT_TRAI : [], ttPhai: Array.isArray(window.__TT_PHAI) ? window.__TT_PHAI : [], khach, vip: khach.slice(0, NV), trai: khach.slice(NV, NV + NT), phai: khach.slice(NV + NT), rowsT: 'repeat(' + Math.max(4, Math.ceil(NT / 5)) + ',minmax(0,1fr))', rowsP: 'repeat(' + Math.max(4, Math.ceil((khach.length - NV - NT) / 5)) + ',minmax(0,1fr))', den: Object.keys(da).length, tong: ds.length,
       luoiKieu: 'transition:opacity .8s;opacity:' + (hienLuoi ? 1 : 0),
       ctKieu: 'transition:opacity .8s;opacity:' + (hienLuoi ? 0 : 1),
       dvBat: this.state.dv && !hienLuoi, dvTrai: lay(nh * 2), dvPhai: lay(nh * 2 + 1),
@@ -351,5 +353,5 @@ addEventListener('resize',co);co();
 ve();if(C.componentDidMount)C.componentDidMount();
 </script>
 <script src="am-thanh.js?v=1"></script>
-<script src="led.js?v=6"></script>
+<script src="led.js?v=7"></script>
 </body></html>

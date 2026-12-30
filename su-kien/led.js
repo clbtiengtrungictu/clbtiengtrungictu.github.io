@@ -59,6 +59,7 @@ function doiSang(l, hieuUng) {
   ngonNgu = l;
   if (hieuUng) { khung.classList.remove('doi'); void khung.offsetWidth; khung.classList.add('doi'); khoaVe = Date.now() + 1700; setTimeout(() => khung.classList.remove('doi'), 1750); }
   khung.classList.toggle('zh', l === 'zh');
+  if (typeof baoTT === 'function') baoTT();
 }
 function datNgonNgu(c) {
   const l = c.ngon_ngu === 'zh' ? 'zh' : 'vi', giay = Math.max(3, Math.min(120, c.doi_giay || 8));
@@ -85,6 +86,10 @@ function apCaiDat(c) {
   C.props.giay = c.giay || 12;
   window.__ND = { dau1: c.dau_1, dau2: c.dau_2, logo1: anhHop(c.logo_1), logo2: anhHop(c.logo_2), logo3: anhHop(c.logo_3),
     v1: c.ct_1_vi, v2: c.ct_2_vi, v3: c.ct_3_vi, z1: c.ct_1_zh, z2: c.ct_2_zh, z3: c.ct_3_zh, kh: c.khau_hieu };
+  const dsLogo = (x, n) => (Array.isArray(x) ? x : []).slice(0, n);
+  window.__LOGO_THEM = dsLogo(c.logo_them, 4).map(anhHop).filter(Boolean);
+  window.__TT_TRAI = dsLogo(c.tai_tro_trai, 3).filter(t => t && anhHop(t.logo)).map(t => ({ logo: t.logo, ten: String(t.ten || '') }));
+  window.__TT_PHAI = dsLogo(c.tai_tro_phai, 3).filter(t => t && anhHop(t.logo)).map(t => ({ logo: t.logo, ten: String(t.ten || '') }));
   datNgonNgu(c);
   const u = { dv: c.chay_dv, am: c.am, demBat: c.dem_bat, nen: url ? 2 : (NEN_MA[c.nen] ?? 2) };
   if (c.hien_ds !== C.state.ds) { clearTimeout(C.hen); u.ds = c.hien_ds; u.tam = false; }
@@ -228,7 +233,7 @@ function baoTT() {
     kenhTT.send({ type: 'broadcast', event: 'tt', payload: {
       dang: C.ban && C.dang != null ? ds[C.dang]?.id : null,
       hang: (C.hang || []).map(h => ds[h.i]?.id).filter(Boolean),
-      ket_noi: ketNoi, da_bam: !!window.__daBam, luc: Date.now()
+      ket_noi: ketNoi, da_bam: !!window.__daBam, nn: typeof ngonNgu === 'string' ? ngonNgu : 'vi', luc: Date.now()
     } }).catch(() => {});
   }, 150);
 }
