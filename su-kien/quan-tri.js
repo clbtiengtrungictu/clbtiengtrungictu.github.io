@@ -116,10 +116,12 @@ async function catChanDung(i) {
   // Mặt sát mép ảnh: dịch khung vào trong ảnh (mặt lệch giữa một chút) thay vì bù dải màu nền
   if (canh <= W) sx = Math.max(0, Math.min(W - canh, sx));
   if (canh <= H) sy = Math.max(0, Math.min(H - canh, sy));
-  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  // Giữ chất lượng ảnh gốc: lưu đúng cỡ vùng cắt (512–1024px), nén nhẹ
+  const S = Math.round(Math.max(512, Math.min(1024, canh))), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
   x.fillStyle = nen; x.fillRect(0, 0, S, S);
   x.drawImage(i, X0 + sx, Y0 + sy, canh, canh, 0, 0, S, S);
-  const blob = await new Promise(r => c.toBlob(r, 'image/webp', .92));
+  const blob = await new Promise(r => c.toBlob(r, 'image/webp', .95));
   blob.chanDung = true;
   return { blob, nen };
 }
