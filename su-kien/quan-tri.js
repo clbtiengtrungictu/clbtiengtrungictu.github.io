@@ -41,8 +41,8 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('chan
 
 // ---------- Tải ảnh, nhạc lên kho ----------
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
-async function len(blob, duoi, loai) {
-  const ten = uuid() + '.' + duoi;
+async function len(blob, duoi, loai, dau) {
+  const ten = (dau ? dau + uuid().slice(4) : uuid()) + '.' + duoi;
   // Gói lại với đúng loại file: Windows hay ghi M4A là audio/x-m4a, MP3 là audio/mp3, kho chỉ nhận loại chuẩn
   const goi = blob.type === loai ? blob : new Blob([blob], { type: loai });
   kq(await sb.storage.from('su-kien').upload(ten, goi, { contentType: loai, cacheControl: '31536000', upsert: false }));
@@ -61,6 +61,83 @@ async function xuLyLogo(f) {
   const blob = await new Promise(r => c.toBlob(r, 'image/webp', .9));
   return { blob, nen };
 }
+// ---------- Ảnh chân dung: tìm khuôn mặt, cắt khung vuông đầu–vai, khuôn mặt nằm giữa ----------
+// Bộ nhận diện khuôn mặt (face-api, MIT) chỉ tải khi cần. Ảnh đã căn được lưu với tên bắt đầu bằng "fac3".
+let faceSan = null;
+function napFace() {
+  if (!faceSan) faceSan = new Promise((ok, loi) => {
+    const s = document.createElement('script'); s.src = '../thu-vien/face-api-1.7.15.js';
+    s.onload = async () => { try { await faceapi.nets.tinyFaceDetector.loadFromUri('../thu-vien/face-api-model'); ok(faceapi); } catch (x) { faceSan = null; loi(x); } };
+    s.onerror = () => { faceSan = null; loi(new Error('Không tải được bộ nhận diện khuôn mặt')); };
+    document.head.appendChild(s);
+  });
+  return faceSan;
+}
+async function catChanDung(i) {
+  const fa = await napFace();
+  // Dò ở nhiều cỡ rồi gộp: mỗi khuôn mặt lấy điểm cao nhất (một cỡ dò đơn lẻ hay bỏ sót mặt to hoặc mặt nhỏ)
+  const mat = [];
+  const iou = (p, q) => { const x = Math.max(0, Math.min(p.x + p.width, q.x + q.width) - Math.max(p.x, q.x)), y = Math.max(0, Math.min(p.y + p.height, q.y + q.height) - Math.max(p.y, q.y));
+    return x * y / (p.width * p.height + q.width * q.height - x * y); };
+  for (const co of [320, 416, 512]) for (const dd of await fa.detectAllFaces(i, new fa.TinyFaceDetectorOptions({ inputSize: co, scoreThreshold: 0.3 }))) {
+    const cu = mat.find(m => iou(m.box, dd.box) > 0.35);
+    if (!cu) mat.push({ box: dd.box, score: dd.score }); else if (dd.score > cu.score) { cu.box = dd.box; cu.score = dd.score; }
+  }
+  if (!mat.length) return null;
+  // Bỏ khung giả: điểm thấp hơn nhiều so với khuôn mặt rõ nhất
+  const cao = Math.max(...mat.map(m => m.score));
+  for (let k = mat.length - 1; k >= 0; k--) if (mat[k].score < cao * 0.55) mat.splice(k, 1);
+  // Chọn khuôn mặt chính: to, rõ và NÉT (mặt mờ ở tiền cảnh ảnh chụp đám đông bị loại)
+  const net = bx => { const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d');
+    g.drawImage(i, bx.x, bx.y, bx.width, bx.height, 0, 0, 48, 48); const v = g.getImageData(0, 0, 48, 48).data, L = [];
+    for (let q = 0; q < v.length; q += 4) L.push(v[q] * .3 + v[q + 1] * .59 + v[q + 2] * .11);
+    let t = 0; for (let y = 1; y < 47; y++) for (let x = 1; x < 47; x++) { const k = y * 48 + x; t += Math.abs(4 * L[k] - L[k - 1] - L[k + 1] - L[k - 48] - L[k + 48]); }
+    return t / (46 * 46); };
+  const b = mat.map(dd => ({ bx: dd.box, d: Math.sqrt(dd.box.width * dd.box.height) * net(dd.box) * dd.score })).sort((p, q) => q.d - p.d)[0].bx;
+  const W0 = i.naturalWidth, H0 = i.naturalHeight;
+  const t = document.createElement('canvas'); t.width = W0; t.height = H0; const tx = t.getContext('2d'); tx.drawImage(i, 0, 0);
+  const d = tx.getImageData(0, 0, W0, H0).data, p = [d[0], d[1], d[2]], nen = '#' + p.map(v => v.toString(16).padStart(2, '0')).join('');
+  // Bỏ viền màu trơn do lần tải trước đã đệm vào (cả hàng/cột cùng đúng một màu với góc ảnh)
+  const tron = (x, y) => { const q = (y * W0 + x) * 4; return Math.abs(d[q] - p[0]) + Math.abs(d[q + 1] - p[1]) + Math.abs(d[q + 2] - p[2]) <= 14; };
+  const hangTron = y => { for (let x = 0; x < W0; x += 2) if (!tron(x, y)) return false; return true; };
+  const cotTron = (x, y0, y1) => { for (let y = y0; y < y1; y += 2) if (!tron(x, y)) return false; return true; };
+  let X0 = 0, Y0 = 0, X1 = W0, Y1 = H0;
+  while (Y0 < Y1 - 1 && hangTron(Y0)) Y0++;
+  while (Y1 - 1 > Y0 && hangTron(Y1 - 1)) Y1--;
+  while (X0 < X1 - 1 && cotTron(X0, Y0, Y1)) X0++;
+  while (X1 - 1 > X0 && cotTron(X1 - 1, Y0, Y1)) X1--;
+  const W = X1 - X0, H = Y1 - Y0, cx = b.x + b.width / 2 - X0, cy = b.y + b.height / 2 - Y0, fh = Math.max(b.width, b.height);
+  // Khung muốn có: cao gấp 3,2 lần khuôn mặt, mặt ở giữa ngang, cách mép trên 40%
+  let canh = fh * 3.2;
+  // Thu nhỏ khung để không phải bù nền (vẫn giữ mặt ở giữa), nhưng không nhỏ hơn 1,7 lần khuôn mặt
+  const vua = Math.min(2 * cx, 2 * (W - cx), cy / 0.4, (H - cy) / 0.6);
+  canh = Math.max(fh * 1.7, Math.min(canh, vua));
+  let sx = cx - canh / 2, sy = cy - canh * 0.4;
+  // Mặt sát mép ảnh: dịch khung vào trong ảnh (mặt lệch giữa một chút) thay vì bù dải màu nền
+  if (canh <= W) sx = Math.max(0, Math.min(W - canh, sx));
+  if (canh <= H) sy = Math.max(0, Math.min(H - canh, sy));
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  x.fillStyle = nen; x.fillRect(0, 0, S, S);
+  x.drawImage(i, X0 + sx, Y0 + sy, canh, canh, 0, 0, S, S);
+  const blob = await new Promise(r => c.toBlob(r, 'image/webp', .92));
+  blob.chanDung = true;
+  return { blob, nen };
+}
+window.__catChanDung = catChanDung;
+// Căn lại ảnh của mọi khách là người đã tải lên trước đây (chạy một lần, bỏ qua ảnh đã căn)
+window.__canMatTatCa = async () => {
+  const kq2 = [];
+  for (const k of ds.filter(k => k.logo && CK_LA_NGUOI(k) && !/\/fac3[0-9a-f]{4}-/.test(k.logo))) {
+    try {
+      const b = await (await fetch(k.logo, { cache: 'no-store' })).blob(), i = await docAnh(b), r = await catChanDung(i);
+      if (!r) { kq2.push(k.ten + ': không thấy khuôn mặt'); continue; }
+      const url = await len(r.blob, 'webp', 'image/webp', 'fac3');
+      const n = kq(await sb.from('ck_khach').update({ logo: url, logo_nen: r.nen }).eq('id', k.id).select(COT).single());
+      Object.assign(k, n); kq2.push(k.ten + ': đã căn');
+    } catch (x) { kq2.push(k.ten + ': lỗi ' + x.message); }
+  }
+  veTat(); return kq2;
+};
 async function xuLyNen(f) {
   const i = await docAnh(f), k = Math.min(1, 2560 / i.naturalWidth), c = document.createElement('canvas');
   c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
@@ -212,7 +289,16 @@ function suaKh(k) {
     a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(tu, Math.max(0, a.duration - 1)); } catch {} a.play().then(() => { $('kNhacNghe').textContent = 'Dừng'; mo(am, 900); setTimeout(() => { if (thu === a) mo(0, 1500, dungThu); }, giu + 500); }).catch(() => { bao('Không phát được file nhạc này.', true); dungThu(); }); }, { once: true });
   };
   khiDong = dungThu;
-  $('kChon').onclick = async () => { const f = await chonFile('fAnh'); if (!f) return; try { const r = await xuLyLogo(f); blob = r.blob; $('kMau').value = r.nen; veAnh(); } catch (x) { bao(x.message, true); } };
+  $('kChon').onclick = async () => {
+    const f = await chonFile('fAnh'); if (!f) return;
+    try {
+      // Khách là người: thử căn giữa khuôn mặt; không thấy mặt thì xử lý như logo
+      let r = null;
+      if (CK_LA_NGUOI({ ten: $('kTen').value, nhom: $('kNhom').value })) { bao('Đang tìm khuôn mặt để căn giữa ảnh…'); try { r = await catChanDung(await docAnh(f)); } catch {} if (!r) bao('Không thấy khuôn mặt rõ, ảnh được giữ nguyên khung.'); else bao('Đã căn giữa khuôn mặt.'); }
+      if (!r) r = await xuLyLogo(f);
+      blob = r.blob; $('kMau').value = r.nen; veAnh();
+    } catch (x) { bao(x.message, true); }
+  };
   $('kBo').onclick = () => { blob = null; g.logo = ''; veAnh(); };
   $('kLuu').onclick = async ev => {
     const gR = $('kGiay').value.trim();
@@ -221,7 +307,7 @@ function suaKh(k) {
     if (!v.ten) { const l = $('kLoi'); l.hidden = false; l.textContent = 'Cần nhập họ tên hoặc tên CLB.'; $('kTen').focus(); return; }
     ev.target.disabled = true; ev.target.textContent = 'Đang lưu…';
     const r = await lam(async () => {
-      if (blob) v.logo = await len(blob, 'webp', 'image/webp');
+      if (blob) v.logo = await len(blob, 'webp', 'image/webp', blob.chanDung ? 'fac3' : '');
       if (nhacF) { const d = /\.(mp3|m4a|ogg)$/i.exec(nhacF.name)[1].toLowerCase(); v.nhac = await len(nhacF, d, { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[d]); }
       return kq(moi ? await sb.from('ck_khach').insert(v).select(COT).single() : await sb.from('ck_khach').update(v).eq('id', k.id).select(COT).single());
     }, moi ? `Đã thêm ${v.ten}` : 'Đã lưu');

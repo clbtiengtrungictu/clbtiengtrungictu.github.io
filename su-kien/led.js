@@ -53,7 +53,9 @@ async function tai(lanDau) {
 // Là ảnh người khi: khách là người (Giảng viên, Cựu thành viên, hoặc tên bắt đầu bằng Ông/Bà/Anh/Chị/TS./ThS....)
 // thì ảnh luôn lấp đầy khung (chân dung kín khung hoặc ảnh chụp nền trơn). Xử lý một lần cho mỗi ảnh, giữ trong bộ nhớ của màn LED.
 const ANH_NGUOI = new Map();
-const laNguoi = k => ['Giảng viên', 'Cựu thành viên'].includes(k.nhom) || /^\s*(ông|bà|anh|chị|thầy|cô|ts|ths|pgs|gs|ncs|bs)(\.|\s)/i.test(k.ten || '');
+const laNguoi = k => window.CK_LA_NGUOI(k);
+// Ảnh đã được trang quản trị căn giữa khuôn mặt (tên file bắt đầu bằng fac3): hiện nguyên, lấp đầy khung
+const daCanMat = u => /\/fac3[0-9a-f]{4}-/.test(u || '');
 function xuLyAnhNguoi(url, nen) {
   return new Promise((ok, loi) => {
     const im = new Image(); im.crossOrigin = 'anonymous';
@@ -94,6 +96,7 @@ function apAnhNguoi() {
   (window.__DS || []).forEach(k => {
     k.logo_hien = ''; k.anh_nguoi = 0;
     if (!k.logo || !laNguoi(k)) return;
+    if (daCanMat(k.logo)) { k.anh_nguoi = 1; return; }
     const v = ANH_NGUOI.get(k.logo);
     if (typeof v === 'string') { k.logo_hien = v; k.anh_nguoi = 1; }
     else if (v === undefined) {

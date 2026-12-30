@@ -23,5 +23,7 @@
     ds.forEach((k, i) => { if (laCLB(bo(k.ten)) && /cntt|ictu|cong nghe thong tin/.test(bo([k.don_vi, k.ten_chay].join(' ')))) r.push({ ma: k.ten, i }); });
     return r;
   }
+  // Khách là người: Giảng viên, Cựu thành viên, hoặc tên bắt đầu bằng Ông/Bà/Anh/Chị/Thầy/Cô/TS./ThS....
+  window.CK_LA_NGUOI = k => ['Giảng viên', 'Cựu thành viên'].includes(k.nhom) || /^\s*(ông|bà|anh|chị|thầy|cô|ts|ths|pgs|gs|ncs|bs)(\.|\s)/i.test(k.ten || '');
   window.CK_DOAN = { lucDai, daiGiaDinh };
 })();
