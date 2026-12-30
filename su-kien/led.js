@@ -463,7 +463,7 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
           return '<div class="dg-o" style="--n:' + n + ';left:' + (X - co / 2).toFixed(0) + 'px;top:' + (Y - co / 2).toFixed(0) + 'px;width:' + co + 'px;height:' + co + 'px;background:' + e(k.logo_nen || '#fff') + '">' + ruot + '</div>'; }).join('');
         return '<div class="dg-zh">ICTU 社团大家庭 · 欢聚一堂</div><div class="dg-tt">ĐẠI GIA ĐÌNH CÁC CLB ICTU</div>' +
           '<div class="dg-vong" style="--tong:' + N + '">' + vong + '</div>' +
-          '<div class="dg-giua"><div class="dg-hao"></div><div class="dg-tron"><img src="' + LOGO_CHU_NHA + '" alt=""></div><div class="dg-bang">CLB TIẾNG TRUNG ICTU</div></div>' +
+          '<div class="dg-giua"><div class="dg-hao"></div><div class="dg-tron"><img src="' + LOGO_CHU_NHA + '" alt=""></div></div>' +
           '<div class="dg-co">ĐÃ CÓ MẶT</div>';
       } },
   ];
