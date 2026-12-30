@@ -283,3 +283,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && wi
 let henChuot = 0;
 addEventListener('mousemove', () => { document.body.classList.remove('an-chuot'); clearTimeout(henChuot); henChuot = setTimeout(() => document.body.classList.add('an-chuot'), 2500); });
 })();
+
+// Bảng "Đơn vị đã check-in": tự cuộn lên liên tục, lặp vòng khi danh sách dài hơn khung.
+// Vị trí tính theo đồng hồ nên #A vẽ lại cũng không bị giật về đầu.
+(function cuonBang() {
+  const TOC_DO = 26; // px mỗi giây
+  function buoc(now) {
+    const vp = document.querySelector('.bang-ci .bang-vp');
+    if (vp) {
+      const ds = vp.querySelector('.bang-ds'), sao = vp.querySelector('.bang-ds.ban-sao'), cuon = vp.querySelector('.bang-cuon');
+      if (ds && sao && cuon) {
+        const h = ds.offsetHeight, can = h > vp.clientHeight + 2;
+        sao.style.display = can ? '' : 'none';
+        cuon.style.transform = can ? 'translateY(' + (-((now / 1000 * TOC_DO) % h)).toFixed(1) + 'px)' : '';
+      }
+    }
+    requestAnimationFrame(buoc);
+  }
+  requestAnimationFrame(buoc);
+})();
