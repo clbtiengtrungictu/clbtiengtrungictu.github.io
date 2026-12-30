@@ -335,6 +335,7 @@ function veND(epBuoc) {
     + them.map((u, i) => `<figure><img src="${e(anhSrc(u))}" alt="Logo thêm ${i + 1}"><div><button class="nut be" data-lt="${i}">Đổi</button><button class="nut be canh" data-ltx="${i}">Xóa</button></div></figure>`).join('')
     + (them.length < 4 ? `<figure class="them"><button class="nut-them" data-lt="moi" aria-label="Thêm logo ở giữa">+</button><small>Thêm logo</small></figure>` : '');
   veTT('tai_tro_trai', 'ttTrai'); veTT('tai_tro_phai', 'ttPhai');
+  ['tdTrai', 'tdPhai'].forEach(id => { const o = $(id); if (document.activeElement !== o && !henTD[o.dataset.td]) o.value = cd[o.dataset.td] || ''; });
   veNN();
 }
 // Nút VIE | CN: khi đang tự đổi thì sáng theo ngôn ngữ màn LED đang hiện
@@ -355,7 +356,7 @@ function veTT(k, id) {
     return;
   }
   hop.dataset.ky = ky;
-  hop.innerHTML = ds.map((t, i) => `<figure><img src="${e(anhSrc(t.logo))}" alt=""><input data-ttten="${k}|${i}" value="${e(t.ten || '')}" maxlength="60" placeholder="Tên đơn vị"><div><button class="nut be" data-ttdoi="${k}|${i}">Đổi</button><button class="nut be canh" data-ttxoa="${k}|${i}">Xóa</button></div></figure>`).join('')
+  hop.innerHTML = ds.map((t, i) => `<figure><img src="${e(anhSrc(t.logo))}" alt=""><textarea data-ttten="${k}|${i}" rows="${Math.max(1, (t.ten || '').split('\n').length)}" maxlength="60" placeholder="Tên đơn vị" title="Ctrl + Enter để xuống dòng">${e(t.ten || '')}</textarea><div><button class="nut be" data-ttdoi="${k}|${i}">Đổi</button><button class="nut be canh" data-ttxoa="${k}|${i}">Xóa</button></div></figure>`).join('')
     + (ds.length < 3 ? `<figure><button class="nut-them" data-ttmoi="${k}" aria-label="Thêm logo tài trợ">+</button><small class="goi-y" style="margin:0">Thêm đơn vị</small></figure>` : '');
 }
 const henTen = {};
@@ -376,8 +377,18 @@ document.querySelector('.nd-tt-luoi').addEventListener('click', async ev => {
   if (m) { const k = m.dataset.ttmoi; luuCD({ [k]: [...(cd[k] || []), { logo: url, ten: '' }] }, 'Đã thêm logo. Điền tên đơn vị bên dưới logo.').then(() => { const o = document.querySelectorAll(`[data-ttten^="${k}|"]`); o[o.length - 1]?.focus(); }); }
   else { const [k, i] = d.dataset.ttdoi.split('|'); const ds = cd[k].map(t => ({ ...t })); ds[+i].logo = url; luuCD({ [k]: ds }, 'Đã đổi logo'); }
 });
+document.querySelector('.nd-tt-luoi').addEventListener('keydown', ev => {
+  const o = ev.target.closest('[data-ttten]'); if (!o || ev.key !== 'Enter') return;
+  ev.preventDefault();
+  if (ev.ctrlKey || ev.metaKey) { const a = o.selectionStart, b = o.selectionEnd; o.value = o.value.slice(0, a) + '\n' + o.value.slice(b); o.selectionStart = o.selectionEnd = a + 1; o.rows = o.value.split('\n').length; o.dispatchEvent(new Event('input', { bubbles: true })); }
+  else o.blur();
+});
+// Tiêu đề phía trên mỗi bên
+const henTD = {};
+document.querySelectorAll('[data-td]').forEach(o => o.addEventListener('input', () => { const k = o.dataset.td, v = o.value.trim().slice(0, 60); clearTimeout(henTD[k]); henTD[k] = setTimeout(() => { henTD[k] = 0; luuCD({ [k]: v }, 'Đã lưu tiêu đề'); }, 700); }));
 document.querySelector('.nd-tt-luoi').addEventListener('input', ev => {
   const o = ev.target.closest('[data-ttten]'); if (!o) return;
+  o.rows = Math.max(1, o.value.split('\n').length);
   const [k] = o.dataset.ttten.split('|');
   clearTimeout(henTen[k]); henTen[k] = setTimeout(() => {
     henTen[k] = 0;

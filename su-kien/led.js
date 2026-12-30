@@ -89,6 +89,7 @@ function apCaiDat(c) {
   const dsLogo = (x, n) => (Array.isArray(x) ? x : []).slice(0, n);
   window.__LOGO_THEM = dsLogo(c.logo_them, 4).map(anhHop).filter(Boolean);
   window.__TT_TRAI = dsLogo(c.tai_tro_trai, 3).filter(t => t && anhHop(t.logo)).map(t => ({ logo: t.logo, ten: String(t.ten || '') }));
+  window.__TD_TRAI = String(c.tieu_de_trai || ''); window.__TD_PHAI = String(c.tieu_de_phai || '');
   window.__TT_PHAI = dsLogo(c.tai_tro_phai, 3).filter(t => t && anhHop(t.logo)).map(t => ({ logo: t.logo, ten: String(t.ten || '') }));
   datNgonNgu(c);
   const u = { dv: c.chay_dv, am: c.am, demBat: c.dem_bat, nen: url ? 2 : (NEN_MA[c.nen] ?? 2) };

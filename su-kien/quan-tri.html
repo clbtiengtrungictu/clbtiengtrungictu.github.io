@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=7">
-<link rel="stylesheet" href="quan-tri.css?v=12">
+<link rel="stylesheet" href="quan-tri.css?v=14">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -94,7 +94,10 @@
       <div class="nd-tt">
         <h3>Đơn vị tài trợ, đồng hành</h3>
         <p class="goi-y">Logo hiện ở hai góc trên màn LED, chữ bên dưới logo. Chưa thêm thì không hiện. Tối đa 3 logo mỗi bên.</p>
-        <div class="nd-tt-luoi"><div><b>Bên trái</b><div class="tt-ds" id="ttTrai"></div></div><div><b>Bên phải</b><div class="tt-ds" id="ttPhai"></div></div></div>
+        <div class="nd-tt-luoi">
+          <div><b>Bên trái</b><input class="tt-td" id="tdTrai" data-td="tieu_de_trai" maxlength="60" placeholder="Tiêu đề phía trên, VD: ĐƠN VỊ TÀI TRỢ"><div class="tt-ds" id="ttTrai"></div></div>
+          <div><b>Bên phải</b><input class="tt-td" id="tdPhai" data-td="tieu_de_phai" maxlength="60" placeholder="Tiêu đề phía trên, VD: ĐƠN VỊ ĐỒNG HÀNH"><div class="tt-ds" id="ttPhai"></div></div></div>
+        <p class="goi-y" style="margin-top:8px">Tên đơn vị hiện đúng như gõ, không tự xuống dòng. Muốn xuống dòng thì bấm <b>Ctrl + Enter</b>.</p>
       </div>
     </div>
     <div class="luoi2">
@@ -141,5 +144,5 @@
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
-<script src="quan-tri.js?v=12"></script>
+<script src="quan-tri.js?v=14"></script>
 </body></html>

@@ -197,3 +197,8 @@
 .tt-ds .trong{align-self:center;color:var(--mo);font-size:13px}
 .seg.theo button.chon{animation:nn-nhay .5s ease}
 @keyframes nn-nhay{from{transform:scale(.92)}to{transform:none}}
+
+.tt-td{display:block;width:100%;font:inherit;font-weight:700;letter-spacing:.06em;text-align:center;padding:9px 12px;margin-bottom:8px;border:2px solid var(--vien);border-radius:10px;background:#fff}
+.tt-ds figure{width:auto;min-width:130px}
+.tt-ds textarea{font:inherit;font-size:13px;font-weight:600;text-align:center;width:100%;min-width:170px;padding:6px 8px;border:1.5px solid var(--vien);border-radius:8px;background:#fff;resize:none;overflow:hidden;line-height:1.35;white-space:pre;overflow-x:auto}
+.tt-ds textarea{field-sizing:content;min-width:170px;max-width:340px}

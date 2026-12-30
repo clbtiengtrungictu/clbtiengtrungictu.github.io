@@ -84,6 +84,10 @@ alter table public.ck_cai_dat add column if not exists doi_giay int not null def
 alter table public.ck_cai_dat add column if not exists logo_them jsonb not null default '[]';
 alter table public.ck_cai_dat add column if not exists tai_tro_trai jsonb not null default '[]';
 alter table public.ck_cai_dat add column if not exists tai_tro_phai jsonb not null default '[]';
+alter table public.ck_cai_dat add column if not exists tieu_de_trai text not null default '';
+alter table public.ck_cai_dat add column if not exists tieu_de_phai text not null default '';
+alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_tieu_de_tt;
+alter table public.ck_cai_dat add constraint ck_cai_dat_tieu_de_tt check (length(tieu_de_trai) <= 60 and length(tieu_de_phai) <= 60);
 create or replace function public.ck_anh_hop_le(u text) returns boolean language sql immutable set search_path = '' as $$
   select u ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(jpg|png|webp)$' $$;
 create or replace function public.ck_logo_them_hop_le(j jsonb) returns boolean language sql immutable set search_path = '' as $$
@@ -122,7 +126,7 @@ revoke all on public.ck_khach, public.ck_cai_dat, public.ck_luot from public, an
 grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc, nhac, nhac_tu, giay) on public.ck_khach to anon, authenticated;
 grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), delete on public.ck_khach to authenticated;
 grant select on public.ck_cai_dat to anon, authenticated;
-grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay, logo_them, tai_tro_trai, tai_tro_phai) on public.ck_cai_dat to authenticated;
+grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay, logo_them, tai_tro_trai, tai_tro_phai, tieu_de_trai, tieu_de_phai) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;
 
 drop policy if exists doc on public.ck_khach; create policy doc on public.ck_khach for select to anon, authenticated using (true);
