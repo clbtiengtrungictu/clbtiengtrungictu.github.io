@@ -50,6 +50,27 @@ async function tai(lanDau) {
 }
 const taiSau = () => { clearTimeout(henTai); henTai = setTimeout(() => tai(false).catch(() => {}), 300); };
 
+// ---------- Nội dung và ngôn ngữ màn chương trình ----------
+const anhHop = u => (typeof u === 'string' && u.startsWith(KHO)) ? u : '';
+const khung = document.getElementById('khung');
+let ngonNgu = 'vi', henDoi = 0, khoaVe = 0, henVe = 0, khoaDoi = '';
+function doiSang(l, hieuUng) {
+  if (l === ngonNgu && khung.classList.contains('zh') === (l === 'zh')) return;
+  ngonNgu = l;
+  if (hieuUng) { khung.classList.remove('doi'); void khung.offsetWidth; khung.classList.add('doi'); khoaVe = Date.now() + 1700; setTimeout(() => khung.classList.remove('doi'), 1750); }
+  khung.classList.toggle('zh', l === 'zh');
+}
+function datNgonNgu(c) {
+  const l = c.ngon_ngu === 'zh' ? 'zh' : 'vi', giay = Math.max(3, Math.min(120, c.doi_giay || 8));
+  const khoa = l + '|' + !!c.tu_doi + '|' + giay;
+  if (khoa === khoaDoi) return; khoaDoi = khoa;
+  doiSang(l, true);
+  clearInterval(henDoi);
+  if (c.tu_doi) henDoi = setInterval(() => doiSang(ngonNgu === 'zh' ? 'vi' : 'zh', true), giay * 1000);
+}
+// Trong lúc chuyển ngôn ngữ, hoãn vẽ lại phần tĩnh để hiệu ứng không bị cắt ngang (không ảnh hưởng lời chào)
+{ const _ve = window.ve; window.ve = function () { const con = khoaVe - Date.now(); if (con > 0 && !C.ban) { clearTimeout(henVe); henVe = setTimeout(window.ve, con + 20); return; } return _ve.apply(this, arguments); }; }
+
 // ---------- Cài đặt ----------
 function gioVN(t) { return new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }); }
 function apCaiDat(c) {
@@ -62,6 +83,9 @@ function apCaiDat(c) {
   window.__NENURL = url;
   const tamCu = window.__TAM; window.__TAM = !!c.tam_dung;
   C.props.giay = c.giay || 12;
+  window.__ND = { dau1: c.dau_1, dau2: c.dau_2, logo1: anhHop(c.logo_1), logo2: anhHop(c.logo_2), logo3: anhHop(c.logo_3),
+    v1: c.ct_1_vi, v2: c.ct_2_vi, v3: c.ct_3_vi, z1: c.ct_1_zh, z2: c.ct_2_zh, z3: c.ct_3_zh, kh: c.khau_hieu };
+  datNgonNgu(c);
   const u = { dv: c.chay_dv, am: c.am, demBat: c.dem_bat, nen: url ? 2 : (NEN_MA[c.nen] ?? 2) };
   if (c.hien_ds !== C.state.ds) { clearTimeout(C.hen); u.ds = c.hien_ds; u.tam = false; }
   C.setState(u);

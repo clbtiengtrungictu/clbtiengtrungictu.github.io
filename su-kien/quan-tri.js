@@ -269,6 +269,7 @@ $('xoaHet').onclick = async () => {
 const isoSangO = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 function veLed() {
   if (!cd) return;
+  veND();
   document.querySelectorAll('[data-cd]').forEach(i => { i.checked = !!cd[i.dataset.cd]; });
   $('giay').textContent = cd.giay;
   if (document.activeElement !== $('batDau')) $('batDau').value = isoSangO(cd.bat_dau);
@@ -318,6 +319,34 @@ $('nghe').onclick = () => {
   nghe.play().then(() => { $('nghe').textContent = 'Dừng'; }).catch(() => bao('Không phát được file nhạc này.', true));
   nghe.onended = () => { $('nghe').textContent = 'Phát thử'; };
 };
+
+// ---------- Màn hình chương trình: nội dung + song ngữ ----------
+const LOGO0 = ['anh/logo-truong.jpg', 'anh/logo-hoi.png', 'anh/logo-clb.png'];
+const ND_O = { ndDau1: 'dau_1', ndDau2: 'dau_2', ndKh: 'khau_hieu', ndV1: 'ct_1_vi', ndV2: 'ct_2_vi', ndV3: 'ct_3_vi', ndZ1: 'ct_1_zh', ndZ2: 'ct_2_zh', ndZ3: 'ct_3_zh' };
+let ndSua = false;
+function veND(epBuoc) {
+  if (!cd) return;
+  document.querySelectorAll('[data-nn]').forEach(b => b.classList.toggle('chon', (cd.ngon_ngu || 'vi') === b.dataset.nn));
+  if (document.activeElement !== $('doiGiay')) $('doiGiay').value = cd.doi_giay ?? 8;
+  if (!ndSua || epBuoc) { for (const [id, k] of Object.entries(ND_O)) $(id).value = cd[k] ?? ''; ndSua = false; }
+  $('ndLogo').innerHTML = [1, 2, 3].map(n => { const u = anhSrc(cd['logo_' + n]) || LOGO0[n - 1]; return `<figure><img src="${e(u)}" alt="Logo ${n}"><div><button class="nut be" data-lg="${n}">Đổi</button>${cd['logo_' + n] ? `<button class="nut be nhe" data-lg0="${n}">Mặc định</button>` : ''}</div></figure>`; }).join('');
+}
+Object.keys(ND_O).forEach(id => $(id).addEventListener('input', () => { ndSua = true; }));
+document.querySelector('#khoiND .seg').addEventListener('click', ev => { const b = ev.target.closest('[data-nn]'); if (b && b.dataset.nn !== cd.ngon_ngu) luuCD({ ngon_ngu: b.dataset.nn }, b.dataset.nn === 'zh' ? 'Màn LED chuyển tiêu đề sang tiếng Trung' : 'Màn LED chuyển tiêu đề sang tiếng Việt'); });
+$('doiGiay').addEventListener('change', () => { const g = Math.max(3, Math.min(120, parseInt($('doiGiay').value, 10) || 8)); $('doiGiay').value = g; luuCD({ doi_giay: g }, `Đổi ngôn ngữ mỗi ${g} giây`); });
+$('luuND').onclick = async () => {
+  const v = {}; for (const [id, k] of Object.entries(ND_O)) { const t = $(id).value.trim(); if (!t) { bao('Chưa điền đủ các dòng. Ô trống sẽ làm màn LED thiếu chữ.', true); $(id).focus(); return; } v[k] = t; }
+  ndSua = false; await luuCD(v, 'Đã lưu, màn LED cập nhật ngay'); veND(true);
+};
+$('hoanND').onclick = () => veND(true);
+$('ndLogo').addEventListener('click', async ev => {
+  const d = ev.target.closest('[data-lg0]'); if (d) { luuCD({ ['logo_' + d.dataset.lg0]: '' }, 'Đã dùng lại logo mặc định'); return; }
+  const b = ev.target.closest('[data-lg]'); if (!b) return;
+  const f = await chonFile('fAnh'); if (!f) return;
+  bao('Đang tải logo lên…');
+  const url = await lam(async () => { const r = await xuLyLogo(f); return len(r.blob, 'webp', 'image/webp'); });
+  if (url) luuCD({ ['logo_' + b.dataset.lg]: url }, 'Đã đổi logo trên màn LED');
+});
 
 // ---------- Tab, đồng bộ ----------
 function veTat() { veDk(); veKh(); veLed(); }

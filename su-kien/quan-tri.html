@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=7">
-<link rel="stylesheet" href="quan-tri.css?v=10">
+<link rel="stylesheet" href="quan-tri.css?v=11">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -68,6 +68,30 @@
   </section>
 
   <section id="tab-led" hidden>
+    <div class="khoi" id="khoiND">
+      <div class="nd-dau"><h2>Màn hình chương trình</h2>
+        <div class="nd-nn"><span>Tiêu đề đang hiện</span><div class="seg" role="group" aria-label="Ngôn ngữ tiêu đề"><button data-nn="vi">VIE</button><button data-nn="zh">CN</button></div></div></div>
+      <div class="nd-tu"><label class="cong"><input type="checkbox" data-cd="tu_doi"><span><b>Tự động đổi Việt ⇄ Trung</b><small>Tiêu đề lớn và ngày tháng tự đổi qua lại, có hiệu ứng chuyển mượt.</small></span></label>
+        <label class="nd-giay">Mỗi <input type="number" id="doiGiay" min="3" max="120"> giây</label></div>
+      <div class="nd-luoi">
+        <div class="nd-cot">
+          <h3>Phần trên cùng</h3>
+          <label class="truong"><span>Dòng nhỏ</span><input id="ndDau1" maxlength="120"></label>
+          <label class="truong"><span>Dòng lớn</span><input id="ndDau2" maxlength="80"></label>
+          <div class="truong"><span>3 logo</span><div class="nd-logo" id="ndLogo"></div></div>
+          <label class="truong"><span>Khẩu hiệu</span><input id="ndKh" maxlength="60"></label>
+        </div>
+        <div class="nd-cot">
+          <h3>Tiêu đề lớn song ngữ</h3>
+          <div class="nd-bang"><span></span><b>Tiếng Việt</b><b>Tiếng Trung</b>
+            <span>Dòng 1</span><input id="ndV1" maxlength="60"><input id="ndZ1" maxlength="30" lang="zh">
+            <span>Dòng 2</span><input id="ndV2" maxlength="80"><input id="ndZ2" maxlength="40" lang="zh">
+            <span>Dòng 3</span><input id="ndV3" maxlength="80"><input id="ndZ3" maxlength="40" lang="zh"></div>
+          <p class="goi-y">Ngày, tháng và giờ trong ô thời gian lấy theo <b>Giờ bắt đầu</b> bên dưới, tự hiện tiếng Trung khi đổi sang CN.</p>
+          <div class="nut-hang" style="justify-content:flex-start;margin-top:8px"><button class="nut chinh" id="luuND">Lưu nội dung</button><button class="nut nhe" id="hoanND">Hoàn tác thay đổi</button></div>
+        </div>
+      </div>
+    </div>
     <div class="luoi2">
       <div class="khoi">
         <h2>Hiển thị</h2>
@@ -112,5 +136,5 @@
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
-<script src="quan-tri.js?v=10"></script>
+<script src="quan-tri.js?v=11"></script>
 </body></html>

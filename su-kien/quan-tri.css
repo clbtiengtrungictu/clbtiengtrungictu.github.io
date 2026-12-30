@@ -154,3 +154,28 @@
   .cong-nghe>span{display:flex;gap:8px;width:100%}.cong-nghe .nut{flex:1}
   .nen{grid-template-columns:1fr 1fr}
 }
+
+/* Màn hình chương trình */
+.nd-dau{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.nd-dau h2{margin:0}
+.nd-nn{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mo);font-weight:600}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:#efe6d8;gap:2px}
+.seg button{border:0;background:none;padding:8px 18px;border-radius:9px;font-weight:800;font-size:15px;letter-spacing:.06em;color:var(--mo);transition:background .2s,color .2s,box-shadow .2s}
+.seg button.chon{background:var(--do);color:#fff;box-shadow:0 2px 8px rgba(122,15,28,.3)}
+.nd-tu{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid #f0e8dc;margin-top:6px}
+.nd-tu .cong{flex:1;min-width:260px;border-top:0}
+.nd-giay{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.nd-giay input{width:80px;font:inherit;padding:8px 10px;border:2px solid var(--vien);border-radius:10px;background:#fff;text-align:center}
+.nd-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;border-top:1px solid #f0e8dc;padding-top:14px}
+.nd-cot h3{margin:0 0 10px;font-size:15px;color:var(--do)}
+.nd-bang{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:center;margin-bottom:10px}
+.nd-bang b{font-size:13px;color:var(--mo)}
+.nd-bang span{font-size:13px;color:var(--mo);font-weight:600}
+.nd-bang input,.nd-cot .truong input{font:inherit;padding:10px 12px;border:2px solid var(--vien);border-radius:10px;background:#fff;width:100%;min-width:0}
+.nd-bang input[lang=zh]{font-family:"Noto Serif SC","Noto Sans SC",serif}
+.nd-logo{display:flex;gap:14px;flex-wrap:wrap}
+.nd-logo figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.nd-logo img{width:64px;height:64px;border-radius:50%;background:#fff;border:2px solid var(--vang);object-fit:contain;padding:3px}
+.nd-logo div{display:flex;gap:4px}
+.nd-logo .nut{padding:5px 9px;font-size:12px;border-width:1px}
+@media (max-width:720px){.nd-bang{grid-template-columns:1fr 1fr}.nd-bang span{grid-column:1/-1;margin-top:4px}.nd-bang>span:first-child{display:none}}

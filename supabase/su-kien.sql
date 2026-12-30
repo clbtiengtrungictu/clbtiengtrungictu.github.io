@@ -64,6 +64,30 @@ alter table public.ck_cai_dat add column if not exists am_luong int not null def
 alter table public.ck_cai_dat add column if not exists tu_giam boolean not null default true;
 alter table public.ck_cai_dat add column if not exists nhac_khach_bat boolean not null default true;
 alter table public.ck_cai_dat add column if not exists hieu_ung_am boolean not null default true;
+-- Nội dung màn hình chương trình (sửa được ở trang quản trị) và tiêu đề song ngữ Việt / Trung
+alter table public.ck_cai_dat add column if not exists dau_1 text not null default 'HỘI SINH VIÊN TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG';
+alter table public.ck_cai_dat add column if not exists dau_2 text not null default 'CÂU LẠC BỘ TIẾNG TRUNG';
+alter table public.ck_cai_dat add column if not exists logo_1 text not null default '';
+alter table public.ck_cai_dat add column if not exists logo_2 text not null default '';
+alter table public.ck_cai_dat add column if not exists logo_3 text not null default '';
+alter table public.ck_cai_dat add column if not exists ct_1_vi text not null default 'CHƯƠNG TRÌNH';
+alter table public.ck_cai_dat add column if not exists ct_2_vi text not null default 'KỶ NIỆM 3 NĂM THÀNH LẬP';
+alter table public.ck_cai_dat add column if not exists ct_3_vi text not null default 'CÂU LẠC BỘ TIẾNG TRUNG';
+alter table public.ck_cai_dat add column if not exists ct_1_zh text not null default '庆典活动';
+alter table public.ck_cai_dat add column if not exists ct_2_zh text not null default '成立三周年纪念';
+alter table public.ck_cai_dat add column if not exists ct_3_zh text not null default '中文俱乐部';
+alter table public.ck_cai_dat add column if not exists khau_hieu text not null default '共同发展，共创辉煌';
+alter table public.ck_cai_dat add column if not exists ngon_ngu text not null default 'vi';
+alter table public.ck_cai_dat add column if not exists tu_doi boolean not null default false;
+alter table public.ck_cai_dat add column if not exists doi_giay int not null default 8;
+alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_noi_dung;
+alter table public.ck_cai_dat add constraint ck_cai_dat_noi_dung check (
+  length(dau_1) <= 120 and length(dau_2) <= 80 and length(ct_1_vi) <= 60 and length(ct_2_vi) <= 80 and length(ct_3_vi) <= 80
+  and length(ct_1_zh) <= 30 and length(ct_2_zh) <= 40 and length(ct_3_zh) <= 40 and length(khau_hieu) <= 60
+  and ngon_ngu in ('vi','zh') and doi_giay between 3 and 120
+  and (logo_1 = '' or logo_1 ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(jpg|png|webp)$')
+  and (logo_2 = '' or logo_2 ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(jpg|png|webp)$')
+  and (logo_3 = '' or logo_3 ~ '^https://tbmauxgqwnqffuoqpclm\.supabase\.co/storage/v1/object/public/su-kien/[0-9a-f-]{36}\.(jpg|png|webp)$'));
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_giay_check;
 alter table public.ck_cai_dat drop constraint if exists ck_cai_dat_giay;
 alter table public.ck_cai_dat add constraint ck_cai_dat_giay check (giay between 3 and 60);
@@ -82,7 +106,7 @@ revoke all on public.ck_khach, public.ck_cai_dat, public.ck_luot from public, an
 grant select (id, ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, den_luc, nhac, nhac_tu, giay) on public.ck_khach to anon, authenticated;
 grant insert (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), update (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen, nhac, nhac_tu, giay), delete on public.ck_khach to authenticated;
 grant select on public.ck_cai_dat to anon, authenticated;
-grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am) on public.ck_cai_dat to authenticated;
+grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;
 
 drop policy if exists doc on public.ck_khach; create policy doc on public.ck_khach for select to anon, authenticated using (true);
