@@ -37,6 +37,7 @@ async function tai(lanDau) {
     window.__NT = data.filter(k => k.vi_tri === 'trai').length;
     C.state.da = da; choCauTruc = false;
   } else data.forEach((k, i) => Object.assign(cu[i], k));
+  apAnhNguoi();
   // Đối chiếu: ai bị hoàn tác thì bỏ khỏi ô; ai đến lúc màn đang rớt mạng thì chào bù theo thứ tự giờ đến
   const da = { ...C.state.da }; let doi = false;
   window.__DS.forEach((k, i) => {
@@ -47,6 +48,53 @@ async function tai(lanDau) {
   if (!lanDau) window.__DS.map((k, i) => [k, i]).filter(([k, i]) => k.den_luc && !C.state.da[i] && C.dang !== i)
     .sort((a, b) => a[0].den_luc.localeCompare(b[0].den_luc)).forEach(([, i]) => chao(i));
   baoTT();
+}
+// ---------- Ảnh chân dung: cắt viền thừa rồi lấp đầy khung tròn (logo đơn vị giữ nguyên) ----------
+// Là ảnh người khi: khách là người (Giảng viên, Cựu thành viên, hoặc tên bắt đầu bằng Ông/Bà/Anh/Chị/TS./ThS....)
+// và ảnh trông như ảnh chụp (gần như không còn khoảng nền bên trong). Xử lý một lần cho mỗi ảnh, giữ trong bộ nhớ của màn LED.
+const ANH_NGUOI = new Map();
+const laNguoi = k => ['Giảng viên', 'Cựu thành viên'].includes(k.nhom) || /^\s*(ông|bà|anh|chị|thầy|cô|ts|ths|pgs|gs|ncs|bs)\b\.?\s/i.test(k.ten || '');
+function xuLyAnhNguoi(url, nen) {
+  return new Promise((ok, loi) => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, W, H).data;
+        const m = /^#([0-9a-f]{6})$/i.exec(nen || ''), n = m ? [0, 2, 4].map(j => parseInt(m[1].slice(j, j + 2), 16)) : [d[0], d[1], d[2]];
+        // Vùng nội dung: bỏ các viền cùng màu nền do lúc tải lên đã đệm thêm
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const p = (y * W + X) * 4;
+          if (d[p + 3] > 20 && Math.abs(d[p] - n[0]) + Math.abs(d[p + 1] - n[1]) + Math.abs(d[p + 2] - n[2]) > 36) { if (X < x0) x0 = X; if (X > x1) x1 = X; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+        if (x1 < 0) return ok(null);
+        const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+        // Logo thường còn nhiều khoảng nền bên trong vùng nội dung; ảnh chụp thì gần như không có
+        let nenTrong = 0;
+        for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) { const p = (y * W + X) * 4;
+          if (d[p + 3] <= 20 || Math.abs(d[p] - n[0]) + Math.abs(d[p + 1] - n[1]) + Math.abs(d[p + 2] - n[2]) <= 36) nenTrong++; }
+        if (nenTrong / (bw * bh) > 0.06) return ok(null);
+        // Cắt vuông lấp đầy, ảnh dọc thì lấy lệch lên trên để giữ khuôn mặt
+        const canh = Math.min(bw, bh), sx = x0 + (bw - canh) / 2, sy = y0 + (bh - canh) * 0.2;
+        const o = document.createElement('canvas'); o.width = o.height = 512;
+        o.getContext('2d').drawImage(c, sx, sy, canh, canh, 0, 0, 512, 512);
+        ok(o.toDataURL('image/webp', 0.9));
+      } catch (e) { loi(e); }
+    };
+    im.onerror = loi; im.src = url;
+  });
+}
+window.__ANH = { xuLy: (u, n) => xuLyAnhNguoi(u, n), ds: ANH_NGUOI };
+function apAnhNguoi() {
+  (window.__DS || []).forEach(k => {
+    k.logo_hien = ''; k.anh_nguoi = 0;
+    if (!k.logo || !laNguoi(k)) return;
+    const v = ANH_NGUOI.get(k.logo);
+    if (typeof v === 'string') { k.logo_hien = v; k.anh_nguoi = 1; }
+    else if (v === undefined) {
+      const url = k.logo; ANH_NGUOI.set(url, 0);
+      xuLyAnhNguoi(url, k.logo_nen).then(r => { ANH_NGUOI.set(url, r); if (r) { apAnhNguoi(); ve(); } }).catch(() => ANH_NGUOI.set(url, null));
+    }
+  });
 }
 const taiSau = () => { clearTimeout(henTai); henTai = setTimeout(() => tai(false).catch(() => {}), 300); };
 
