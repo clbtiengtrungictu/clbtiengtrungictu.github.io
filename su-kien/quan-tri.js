@@ -431,7 +431,7 @@ function veLed() {
   if (document.activeElement !== $('amLuong')) $('amLuong').value = cd.am_luong; $('amSo').textContent = cd.am_luong;
   if (document.activeElement !== $('amKhach')) $('amKhach').value = cd.am_luong_khach ?? 80; $('amKhachSo').textContent = cd.am_luong_khach ?? 80;
   $('soNhacKhach').textContent = `${ds.filter(k => k.nhac).length} / ${ds.length} khách đã có nhạc. Gắn nhạc trong mục Khách mời, bấm ⋯ rồi Sửa thông tin.`;
-  $('tenNhac').textContent = cd.nhac ? 'Đã có file nhạc' : 'Chưa có file nhạc'; $('nghe').disabled = !cd.nhac;
+  veDsNhac();
   (KHOI_DOAN || []).forEach(k => k.ve());
   const tuy = cd.nen.startsWith(KHO);
   $('nen').innerHTML = NEN.map(([k, t, s]) => `<button data-nen="${k}" class="${cd.nen === k ? 'chon' : ''}"><img src="${s}" alt="" loading="lazy"><span>${t}</span></button>`).join('')
@@ -445,7 +445,7 @@ async function luuCD(v, xong) {
 document.querySelectorAll('[data-cd]').forEach(i => i.addEventListener('change', () => luuCD({ [i.dataset.cd]: i.checked }, 'Đã lưu, màn LED cập nhật ngay')));
 document.querySelector('.buoc').addEventListener('click', ev => { const b = ev.target.closest('[data-buoc]'); if (!b) return; const g = Math.max(3, Math.min(60, cd.giay + +b.dataset.buoc)); if (g !== cd.giay) luuCD({ giay: g }); });
 $('batDau').addEventListener('change', () => { const v = $('batDau').value; if (v) luuCD({ bat_dau: new Date(v).toISOString() }, 'Đã lưu giờ bắt đầu'); });
-$('amLuong').addEventListener('input', () => { $('amSo').textContent = $('amLuong').value; if (nghe) nghe.volume = $('amLuong').value / 100; });
+$('amLuong').addEventListener('input', () => { $('amSo').textContent = $('amLuong').value; if (nghe) nghe.volume = $('amLuong').value / 100; if (ngheBai) ngheBai.a.volume = $('amLuong').value / 100; });
 $('amLuong').addEventListener('change', () => luuCD({ am_luong: +$('amLuong').value }));
 let huyNghe = null;
 const ngheHU = vip => { if (huyNghe) huyNghe(); AmThanh.mo(); huyNghe = AmThanh.chuoi(Math.min(cd?.giay || 12, 6), vip); };
@@ -460,21 +460,74 @@ $('taiNen').onclick = async () => {
   const url = await lam(async () => len(await xuLyNen(f), 'jpg', 'image/jpeg'));
   if (url) luuCD({ nen: url }, 'Đã đổi sang ảnh nền mới');
 };
+// ---------- Nhạc nền nhiều bài: phát lần lượt 1 → 2 → … → cuối → lại 1; mỗi bài chọn phát từ giây – đến giây ----------
+const DAI = new Map();
+const phut = g => Math.floor(g / 60) + ':' + String(Math.floor(g % 60)).padStart(2, '0');
+const layDsNhac = () => (Array.isArray(cd.nhac_ds) ? cd.nhac_ds : []).map(b => ({ ...b }));
+let ngheBai = null;
+function dungNgheBai() { if (ngheBai) { ngheBai.a.pause(); ngheBai = null; } document.querySelectorAll('#dsNhac [data-nghe]').forEach(b => { b.textContent = 'Nghe'; }); }
+function veDsNhac() {
+  if (!cd) return;
+  const l = layDsNhac(), o = $('dsNhac');
+  $('tenNhac').textContent = l.length ? `${l.length} bài, phát lần lượt từ trên xuống rồi lặp lại` : 'Chưa có bài nào';
+  const ky = JSON.stringify(l);
+  if (o.dataset.ky === ky) return;
+  if (o.contains(document.activeElement) && o.dataset.ky) return;
+  o.dataset.ky = ky; dungNgheBai();
+  o.innerHTML = l.map((b, n) => `<li data-i="${n}"><span class="so">${n + 1}</span>
+    <span class="ten-bai"><b title="${e(b.ten || '')}">${e(b.ten || 'Bài ' + (n + 1))}</b><small data-dai>${DAI.has(b.url) ? 'Dài ' + phut(DAI.get(b.url)) : ''}</small></span>
+    <label>Từ <input type="number" min="0" max="3600" step="1" inputmode="numeric" data-tu value="${+b.tu || 0}"> giây</label>
+    <label>Đến <input type="number" min="1" max="7200" step="1" inputmode="numeric" data-den value="${b.den || ''}" placeholder="hết bài"> giây</label>
+    <span class="nut-bai"><button class="nut be" type="button" data-len ${n ? '' : 'disabled'} aria-label="Đưa bài ${n + 1} lên">▲</button><button class="nut be" type="button" data-xuong ${n < l.length - 1 ? '' : 'disabled'} aria-label="Đưa bài ${n + 1} xuống">▼</button>
+    <button class="nut be" type="button" data-nghe>Nghe</button><button class="nut be canh" type="button" data-xoa>Xóa</button></span></li>`).join('');
+  // Lấy độ dài từng bài để hiện ra (chỉ tải phần đầu file)
+  l.forEach((b, n) => { if (DAI.has(b.url)) return; const a = new Audio(); a.preload = 'metadata'; a.src = b.url;
+    a.onloadedmetadata = () => { DAI.set(b.url, a.duration); const x = o.querySelector(`li[data-i="${n}"] [data-dai]`); if (x) x.textContent = 'Dài ' + phut(a.duration); }; });
+}
+const luuDsNhac = (l, msg) => luuCD({ nhac_ds: l }, msg || 'Đã lưu nhạc nền');
 $('taiNhac').onclick = async () => {
-  const f = await chonFile('fNhac'); if (!f) return;
-  const duoi = (/\.(mp3|m4a|ogg)$/i.exec(f.name) || [])[1]?.toLowerCase();
-  if (!duoi) { bao('Chỉ nhận file nhạc MP3, M4A hoặc OGG.', true); return; }
-  if (f.size > 15e6) { bao('File nhạc lớn hơn 15MB. Hãy dùng bản nén nhỏ hơn.', true); return; }
-  bao('Đang tải nhạc lên…');
-  const url = await lam(async () => len(f, duoi, { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[duoi]));
-  if (url) luuCD({ nhac: url }, 'Đã tải nhạc lên');
+  const o = $('fNhacNen'); o.value = '';
+  const fs = await new Promise(ok => { o.onchange = () => ok([...o.files]); o.click(); });
+  if (!fs.length) return;
+  const l = layDsNhac();
+  if (l.length + fs.length > 30) { bao('Tối đa 30 bài nhạc nền.', true); return; }
+  for (const f of fs) {
+    const duoi = (/\.(mp3|m4a|ogg)$/i.exec(f.name) || [])[1]?.toLowerCase();
+    if (!duoi) { bao(`Bỏ qua ${f.name}: chỉ nhận MP3, M4A hoặc OGG.`, true); continue; }
+    if (f.size > 15e6) { bao(`Bỏ qua ${f.name}: lớn hơn 15MB.`, true); continue; }
+    bao(`Đang tải ${f.name}…`);
+    const url = await lam(async () => len(f, duoi, { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[duoi]));
+    if (url) l.push({ url, ten: f.name.replace(/\.[^.]+$/, '').slice(0, 120), tu: 0 });
+  }
+  luuDsNhac(l, `Đã thêm ${fs.length} bài nhạc nền`);
 };
-$('nghe').onclick = () => {
-  if (nghe && !nghe.paused) { nghe.pause(); $('nghe').textContent = 'Phát thử'; return; }
-  nghe = nghe && nghe.src === cd.nhac ? nghe : new Audio(cd.nhac); nghe.loop = true; nghe.volume = cd.am_luong / 100;
-  nghe.play().then(() => { $('nghe').textContent = 'Dừng'; }).catch(() => bao('Không phát được file nhạc này.', true));
-  nghe.onended = () => { $('nghe').textContent = 'Phát thử'; };
-};
+$('dsNhac').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const n = +b.closest('li').dataset.i, l = layDsNhac();
+  if (b.hasAttribute('data-len') && n > 0) { [l[n - 1], l[n]] = [l[n], l[n - 1]]; luuDsNhac(l); }
+  else if (b.hasAttribute('data-xuong') && n < l.length - 1) { [l[n + 1], l[n]] = [l[n], l[n + 1]]; luuDsNhac(l); }
+  else if (b.hasAttribute('data-xoa')) { if (await xacNhan(`Xóa bài "${l[n].ten || 'Bài ' + (n + 1)}" khỏi nhạc nền?`, 'Xóa bài')) { l.splice(n, 1); luuDsNhac(l, 'Đã xóa bài'); } }
+  else if (b.hasAttribute('data-nghe')) {
+    // Nghe thử đúng đoạn sẽ phát trên màn LED: từ giây đã chọn đến giây kết thúc
+    if (ngheBai && ngheBai.n === n) { dungNgheBai(); return; }
+    dungNgheBai();
+    const bai = l[n], a = new Audio(bai.url); a.volume = (cd.am_luong ?? 60) / 100; ngheBai = { a, n };
+    a.addEventListener('loadedmetadata', () => { try { a.currentTime = +bai.tu || 0; } catch {} a.play().then(() => { b.textContent = 'Dừng'; }).catch(() => { bao('Không phát được bài này.', true); dungNgheBai(); }); }, { once: true });
+    a.addEventListener('timeupdate', () => { if (bai.den && a.currentTime >= bai.den) dungNgheBai(); });
+    a.addEventListener('ended', dungNgheBai);
+  }
+});
+$('dsNhac').addEventListener('change', ev => {
+  const o = ev.target; if (!o.matches('[data-tu],[data-den]')) return;
+  const n = +o.closest('li').dataset.i, l = layDsNhac(), bai = l[n]; if (!bai) return;
+  const dai = DAI.get(bai.url);
+  if (o.matches('[data-tu]')) { let v = Math.round(+o.value || 0); v = Math.max(0, Math.min(dai ? Math.floor(dai) - 1 : 3600, v)); bai.tu = v; o.value = v; }
+  else { if (o.value === '') delete bai.den; else { let v = Math.round(+o.value); v = Math.min(dai ? Math.floor(dai) : 7200, Math.max((bai.tu || 0) + 3, v)); bai.den = v; o.value = v; } }
+  if (bai.den && bai.den <= (bai.tu || 0)) delete bai.den;
+  $('dsNhac').dataset.ky = '';
+  luuDsNhac(l);
+});
+$('dsNhac').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); ev.target.blur(); } });
 
 // ---------- Màn chào chung theo đoàn (Lục Đại Gia Tộc, Đại gia đình CLB ICTU): nhạc nền riêng ----------
 function khoiDoan(sfx, cNhac, cTu, cGiay, mac, ten, lenhThu, tim) {

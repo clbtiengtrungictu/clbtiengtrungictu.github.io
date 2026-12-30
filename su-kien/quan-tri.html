@@ -7,7 +7,7 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=7">
-<link rel="stylesheet" href="quan-tri.css?v=16">
+<link rel="stylesheet" href="quan-tri.css?v=17">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -116,8 +116,9 @@
         <label class="cong"><input type="checkbox" data-cd="am"><span><b>Tiếng "ding dong" khi khách check-in</b></span></label>
         <div class="dong cong-nghe"><label class="cong"><input type="checkbox" data-cd="hieu_ung_am"><span><b>Hiệu ứng âm thanh khi chào</b><small>Tiếng vút khi thẻ bay ra, tiếng bùng và chuông lấp lánh khi lời chào hiện, pháo hoa lách tách cho khách VIP, tiếng vút nhẹ khi thẻ bay về.</small></span></label>
           <span><button class="nut" id="ngheHU">Nghe thử</button> <button class="nut" id="ngheVIP">Nghe thử VIP</button></span></div>
-        <div class="dong"><span><b>Nhạc nền</b><small id="tenNhac">Chưa có file nhạc</small></span>
-          <span><button class="nut" id="taiNhac">Tải file nhạc lên</button> <button class="nut" id="nghe">Phát thử</button></span></div>
+        <div class="dong"><span><b>Nhạc nền</b><small id="tenNhac">Chưa có bài nào</small></span>
+          <span><button class="nut" id="taiNhac">Thêm bài</button></span></div>
+        <ol class="ds-nhac" id="dsNhac" aria-label="Danh sách nhạc nền, phát lần lượt rồi lặp lại"></ol>
         <label class="cong"><input type="checkbox" data-cd="nhac_bat"><span><b>Phát nhạc nền trên màn LED</b><small>Màn LED cần được bấm "bắt đầu" một lần thì trình duyệt mới cho phát.</small></span></label>
         <label class="cong"><input type="checkbox" data-cd="tu_giam"><span><b>Tự giảm nhạc khi đang chào khách</b></span></label>
         <div class="dong"><span><b>Âm lượng nhạc</b></span><span class="am"><input type="range" min="0" max="100" step="5" id="amLuong"> <b id="amSo">60</b>%</span></div>
@@ -157,6 +158,7 @@
 <input type="file" id="fAnh" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNen" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNhac" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
+<input type="file" id="fNhacNen" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" multiple hidden>
 <input type="file" id="fNhacDG" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
 <input type="file" id="fNhacLD" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
 <input type="file" id="fXl" accept=".xlsx,.xls,.csv" hidden>
@@ -165,5 +167,5 @@
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
 <script src="doan.js?v=3"></script>
-<script src="quan-tri.js?v=21"></script>
+<script src="quan-tri.js?v=22"></script>
 </body></html>

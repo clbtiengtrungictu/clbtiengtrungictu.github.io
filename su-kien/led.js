@@ -158,21 +158,48 @@ function apCaiDat(c) {
 async function taiCaiDat() { const { data, error } = await sb.from('ck_cai_dat').select('*').eq('id', 1).single(); if (error) throw error; apCaiDat(data); }
 
 // ---------- Nhạc nền ----------
-const canPhatNen = () => !!(nhac && window.__daBam && window.__CD?.nhac_bat && window.__CD?.nhac);
+// ---------- Nhạc nền: nhiều bài, phát lần lượt 1 → 2 → … → bài cuối → lại bài 1 ----------
+// Mỗi bài có thể đặt phát từ giây (tu) đến giây (den, bỏ trống = hết bài). Chuyển bài: bài cũ nhỏ dần, bài mới to dần.
+let dsNhac = [], viTri = 0, khoaDs = '', dangChuyen = false;
+const layDs = c => {
+  const l = Array.isArray(c.nhac_ds) ? c.nhac_ds.filter(b => b && typeof b.url === 'string' && b.url.startsWith(KHO)) : [];
+  if (!l.length && c.nhac && c.nhac.startsWith(KHO)) l.push({ url: c.nhac, tu: 0 });
+  return l;
+};
+const canPhatNen = () => !!(nhac && window.__daBam && window.__CD?.nhac_bat && dsNhac.length);
 // Kiểm tra mỗi 5 giây: nhạc nền đang bật mà bị dừng thì phát lại
-setInterval(() => { if (canPhatNen() && nhac.paused) nhac.play().catch(() => {}); }, 5000);
+setInterval(() => { if (canPhatNen() && nhac.paused && !dangChuyen) nhac.play().catch(() => {}); }, 5000);
+function vaoBai(k) {
+  if (!dsNhac.length) return;
+  viTri = ((k % dsNhac.length) + dsNhac.length) % dsNhac.length;
+  const b = dsNhac[viTri];
+  clearInterval(nhac._mo); nhac.volume = 0;
+  const batDau = () => { dangChuyen = false; try { nhac.currentTime = Math.max(0, +b.tu || 0); } catch {} if (canPhatNen()) nhac.play().then(() => amLuong()).catch(() => {}); };
+  if (nhac.src !== b.url) { nhac.src = b.url; nhac.addEventListener('loadedmetadata', batDau, { once: true }); nhac.load(); } else batDau();
+}
+function sangBaiSau() {
+  if (dangChuyen || !dsNhac.length) return;
+  dangChuyen = true;
+  lamMo(nhac, nhac.volume, 0, 1200, () => vaoBai(viTri + 1));
+}
 function datNhac(c) {
-  const src = c.nhac && c.nhac.startsWith(KHO) ? c.nhac : '';
-  if (!src || !c.nhac_bat) { if (nhac) { nhac.pause(); } return; }
+  dsNhac = layDs(c);
+  if (!dsNhac.length || !c.nhac_bat) { if (nhac) nhac.pause(); khoaDs = ''; return; }
   if (!nhac) {
-    nhac = new Audio(); nhac.loop = true; nhac.preload = 'auto';
-    // Dự phòng: hết bài thì tự phát lại từ đầu, lỗi tải thì thử lại sau 3 giây
-    nhac.addEventListener('ended', () => { if (canPhatNen()) { nhac.currentTime = 0; nhac.play().catch(() => {}); } });
-    nhac.addEventListener('error', () => setTimeout(() => { if (canPhatNen()) { const u = nhac.src; nhac.src = u; nhac.play().catch(() => {}); } }, 3000));
+    nhac = new Audio(); nhac.preload = 'auto';
+    nhac.addEventListener('ended', () => { if (!dangChuyen) vaoBai(viTri + 1); });
+    nhac.addEventListener('timeupdate', () => { const b = dsNhac[viTri]; if (b && b.den && !nhac.paused && nhac.currentTime >= b.den - 1.2) sangBaiSau(); });
+    // Lỗi tải bài nào thì 3 giây sau chuyển sang bài kế tiếp
+    nhac.addEventListener('error', () => setTimeout(() => { if (canPhatNen()) { dangChuyen = false; vaoBai(viTri + 1); } }, 3000));
   }
-  if (nhac.src !== src) nhac.src = src;
+  const khoa = JSON.stringify(dsNhac);
+  if (khoa !== khoaDs) {
+    khoaDs = khoa;
+    const dang = dsNhac.findIndex(b => b.url === nhac.src);
+    if (dang >= 0 && nhac.src) viTri = dang; else { vaoBai(0); return; }
+  }
   amLuong();
-  if (window.__daBam && nhac.paused) nhac.play().catch(() => {});
+  if (window.__daBam && nhac.paused && !dangChuyen) nhac.play().catch(() => {});
 }
 function amLuong() {
   if (!nhac || !window.__CD) return;
@@ -348,7 +375,7 @@ function batDau() {
   window.__daBam = true; cham.remove();
   try { const A = C.ac || (C.ac = new (window.AudioContext || window.webkitAudioContext)()); A.resume(); } catch {}
   const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {});
-  if (nhac && window.__CD?.nhac_bat) nhac.play().catch(() => {});
+  if (nhac && window.__CD?.nhac_bat) nhac.play().then(() => amLuong()).catch(() => {});
   giuSang(); baoTT();
 }
 cham.addEventListener('click', batDau);
