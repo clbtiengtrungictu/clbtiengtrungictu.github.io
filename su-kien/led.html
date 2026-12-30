@@ -39,7 +39,7 @@ body.an-chuot,body.an-chuot *{cursor:none !important}
 #khung.doi .ct-dt::after{animation:ct-quet 1.5s cubic-bezier(.4,.1,.2,1) .2s}
 @keyframes ct-quet{0%{opacity:0;transform:translateX(-115%) skewX(-14deg)}25%{opacity:1}100%{opacity:0;transform:translateX(115%) skewX(-14deg)}}
 /* Lumi đứng trên bảng check-in: nhún nhẹ, nghiêng đầu; vẫy mạnh hơn khi có đơn vị mới */
-.bang-ci .lumi{transform-origin:50% 92%;animation:lumi-nhun 3.4s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+.bang-ci .lumi{transform-origin:50% 100%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));will-change:transform}.bang-ci .lumi-co{will-change:transform}
 @keyframes lumi-nhun{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-2.5deg)}60%{transform:translateY(-2px) rotate(2deg)}}
 @keyframes bang-moi{0%{opacity:0;transform:translateX(-14px);background:rgba(255,215,120,.25)}60%{background:rgba(255,215,120,.18)}100%{opacity:1;transform:none;background:transparent}}
 @media (prefers-reduced-motion:reduce){.ct-l>*{transition:opacity .3s!important;transform:none!important;filter:none!important}#khung.doi .ct-dt::after{animation:none}}
@@ -119,7 +119,7 @@ body.an-chuot,body.an-chuot *{cursor:none !important}
 </section>
 <sc-if value="{{mat}}" hint-placeholder-val="{{false}}"><div role="status" style="position:absolute;right:120px;top:30px;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:99px;background:rgba(20,6,6,.85);border:1px solid #e2a03a;color:#ffe3b0;font-size:16px;z-index:6"><span style="width:10px;height:10px;border-radius:50%;background:#f0a030"></span>Mất kết nối, đang thử lại · {{q}} check-in đang chờ</div></sc-if>
 <aside class="bang-ci" aria-label="Đơn vị đã check-in" style="{{bangKieu}};position:absolute;left:40px;bottom:48px;width:262px;padding:13px 16px 10px;box-sizing:border-box;border-radius:16px;background:{{khungNen}};border:1px solid rgba(232,184,90,.75);box-shadow:0 10px 28px rgba(0,0,0,.45)">
-<img class="lumi" src="anh/lumi.png?v=2" alt="" style="position:absolute;left:50%;bottom:100%;width:104px;margin-left:-47px;margin-bottom:-8px;pointer-events:none">
+<div class="lumi-o" aria-hidden="true" style="position:absolute;left:-30px;right:-30px;bottom:100%;height:150px;overflow:hidden;pointer-events:none"><div class="lumi" style="position:absolute;left:0;bottom:-4px;width:104px;height:104px;transform:translate(109px,112px)"><img src="anh/lumi-than.png?v=1" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%"><img class="lumi-co" src="anh/lumi-co.png?v=1" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:26.9% 40.6%"><img src="anh/lumi-tay.png?v=1" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%"></div></div>
 <div style="position:relative;font-size:12px;font-weight:700;letter-spacing:.16em;padding-left:.16em;color:#ffd98a;text-align:center;padding-bottom:8px;border-bottom:1px solid rgba(232,184,90,.45)">ĐƠN VỊ ĐÃ CHECK-IN</div>
 <div class="bang-vp" style="position:relative;max-height:212px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent 0,#000 9%,#000 86%,transparent);mask-image:linear-gradient(transparent 0,#000 9%,#000 86%,transparent)"><div class="bang-cuon" style="will-change:transform"><ol class="bang-ds" style="list-style:none;margin:0;padding:0"><sc-for list="{{dvMoi}}" as="d" hint-placeholder-count="5"><li style="{{d.kieu}};display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid rgba(232,184,90,.16);font-size:15.5px;font-weight:700;line-height:1.25"><span style="flex:none;align-self:flex-start;margin-top:6px;width:7px;height:7px;border-radius:50%;background:{{d.cham}}"></span><span>{{d.ten}}</span></li></sc-for></ol><ol class="bang-ds ban-sao" aria-hidden="true" style="list-style:none;margin:0;padding:0;display:none"><sc-for list="{{dvMoi}}" as="d" hint-placeholder-count="5"><li style="{{d.kieu}};display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid rgba(232,184,90,.16);font-size:15.5px;font-weight:700;line-height:1.25"><span style="flex:none;align-self:flex-start;margin-top:6px;width:7px;height:7px;border-radius:50%;background:{{d.cham}}"></span><span>{{d.ten}}</span></li></sc-for></ol></div></div>
 <sc-if value="{{dvTrong}}" hint-placeholder-val="{{false}}"><div style="padding:14px 0 8px;text-align:center;color:#d9c39a;font-size:15px;font-weight:600">Đang chờ khách</div></sc-if>
@@ -359,5 +359,5 @@ addEventListener('resize',co);co();
 ve();if(C.componentDidMount)C.componentDidMount();
 </script>
 <script src="am-thanh.js?v=1"></script>
-<script src="led.js?v=9"></script>
+<script src="led.js?v=10"></script>
 </body></html>

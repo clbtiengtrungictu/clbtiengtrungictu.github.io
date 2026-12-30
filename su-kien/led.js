@@ -302,3 +302,30 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
   }
   requestAnimationFrame(buoc);
 })();
+
+// Lumi trên bảng check-in: chui lên từ mép bảng, thụt ra thụt vào, đứng vẫy cờ rồi lặn xuống.
+// Mỗi lượt đổi chỗ: trái → giữa → phải. Tính theo đồng hồ nên bảng vẽ lại cũng không bị giật.
+(function lumiChuyenDong() {
+  const CHU_KY = 13, VI_TRI = [34, 109, 184], AN = 112;
+  const ra = x => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2); // bật lên hơi quá rồi về
+  const vao = x => x * x * x;
+  function buoc() {
+    const l = document.querySelector('.bang-ci .lumi'), co = l && l.querySelector('.lumi-co');
+    if (l && co) {
+      const t = Date.now() / 1000, luot = Math.floor(t / CHU_KY), u = t - luot * CHU_KY;
+      const x = VI_TRI[luot % 3];
+      let y = AN, nghieng = 0, goc = 0;
+      if (u < 0.7) { y = AN * (1 - ra(u / 0.7)); nghieng = 6 * Math.sin(u / 0.7 * Math.PI); }
+      else if (u < 3.9) { const v = (u - 0.7) / 3.2; y = 58 * Math.pow(Math.abs(Math.sin(v * Math.PI * 3)), 1.6); nghieng = 3 * Math.sin(v * Math.PI * 6); }
+      else if (u < 9) {
+        const v = u - 3.9, bien = Math.min(1, v / 0.4, (5.1 - v) / 0.4);
+        y = 0; goc = 12 * bien * Math.sin(v * Math.PI * 2 * 2.1); nghieng = 2.5 * bien * Math.sin(v * Math.PI * 2.1);
+      }
+      else if (u < 9.7) y = AN * vao((u - 9) / 0.7);
+      l.style.transform = 'translate(' + x + 'px,' + y.toFixed(1) + 'px) rotate(' + nghieng.toFixed(2) + 'deg)';
+      co.style.transform = 'rotate(' + goc.toFixed(2) + 'deg)';
+    }
+    requestAnimationFrame(buoc);
+  }
+  requestAnimationFrame(buoc);
+})();
