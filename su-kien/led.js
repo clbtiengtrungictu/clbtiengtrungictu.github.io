@@ -186,6 +186,7 @@ function hieuUng(i) {
 const _bat = C.batDau.bind(C); C.batDau = (i, gg) => { datGiam(true); _bat(i, gg); hieuUng(i); phatNhacKhach(i); baoTT(); };
 const _tiep = C.tiep.bind(C);
 C.tiep = () => {
+  if (window.__LUC_DAI_THU && window.__LUC_DAI_THU()) return;
   _tiep(); baoTT();
   setTimeout(() => { if (!C.ban && !(C.hang || []).length) { datGiam(false); if (choCauTruc) tai(false).catch(() => {}); } }, 900);
 };
@@ -215,7 +216,7 @@ function lenh(l) {
       window.__DS[i].den_luc = window.__DS[i].den_luc || l.luc; chao(i); break;
     case 'chao_lai': if (i >= 0) chao(i, true); break;
     case 'huy': taiSau(); break;
-    case 'bo_qua': boQua(); break;
+    case 'bo_qua': if (window.__LUC_DAI_DANG) window.__LUC_DAI_XONG(); else boQua(); break;
     case 'hien_ten': clearTimeout(C.hen); C.setState({ ds: false, tam: false }); break;
     case 'hien_ds': clearTimeout(C.hen); C.setState({ tam: true }); if (!C.state.ds) C.hen = setTimeout(() => C.setState({ tam: false }), 15000); break;
     case 'len_dau': if (C.hang && i >= 0) { const k = C.hang.findIndex(h => h.i === i); if (k > 0) C.hang.unshift(C.hang.splice(k, 1)[0]); } break;
@@ -239,6 +240,7 @@ function baoTT() {
   }, 150);
 }
 
+window.__LD = { datGiam: v => datGiam(v), baoTT: () => baoTT() };
 function datKetNoi(v) { ketNoi = v; den.classList.toggle('mat', !v); baoTT(); }
 
 // ---------- Khởi động ----------
@@ -328,4 +330,76 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
     requestAnimationFrame(buoc);
   }
   requestAnimationFrame(buoc);
+})();
+
+
+// ---------- "Lục Đại Gia Tộc": đủ 6 CLB tiếng Trung (ICTU là chủ nhà) thì chào chung một lần ----------
+(function lucDaiGiaToc() {
+  const THU_TU = [
+    { ma: 'ICHI', khop: /quoc te|ichi/, anh: 'anh/tt-khoaqt.jpg' },
+    { ma: 'TUEBA', khop: /kinh te|tueba/, anh: 'anh/tt-tueba.jpg' },
+    { ma: 'ICTU', chuNha: true, anh: 'anh/logo-clb.png' },
+    { ma: 'TNUS', khop: /khoa hoc|tnus/, anh: 'anh/tt-tnus.jpg' },
+    { ma: 'SFL', khop: /ngoai ngu|sfl|3c/, anh: 'anh/hanngu-3c.jpg' },
+    { ma: 'TNUT', khop: /ky thuat cong nghiep|tnut|\bhj\b/, anh: 'anh/tt-hj-tnut.jpg' },
+  ];
+  const GIU = 14000, KHOA = 'ck-luc-dai-da';
+  const bo = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+  // Tìm khách ứng với từng CLB: phải là CLB tiếng Trung / Hán ngữ, khớp tên trường
+  function tim() {
+    const ds = window.__DS || [];
+    return THU_TU.map(c => {
+      if (c.chuNha) return { c, i: -1 };
+      const i = ds.findIndex(k => { const t = bo([k.ten, k.don_vi, k.ten_chay].join(' '));
+        return /\b(clb|cau lac bo|club)\b/.test(t) && /tieng trung|han ngu|chinese/.test(t) && c.khop.test(t); });
+      return { c, i };
+    });
+  }
+  const daDu = ds => ds.every(x => x.c.chuNha || (x.i >= 0 && C.state.da[x.i]));
+  const kyHieu = ds => ds.filter(x => x.i >= 0).map(x => (window.__DS[x.i] || {}).id).join(',');
+  const daChao = k => { try { return localStorage.getItem(KHOA) === k; } catch { return false; } };
+  const ghi = k => { try { k ? localStorage.setItem(KHOA, k) : localStorage.removeItem(KHOA); } catch {} };
+
+  const san = document.querySelector('#khung > div');
+  const lop = document.createElement('div'); lop.id = 'lucDai'; lop.setAttribute('aria-live', 'polite'); san.appendChild(lop);
+  let hen = [], huyAm = null;
+
+  function ve(ds) {
+    lop.innerHTML = '<div class="ld-nen"></div><div class="ld-quet"></div>' +
+      '<div class="ld-noi"><div class="ld-zh">六大家族 · 齐聚一堂</div><div class="ld-tt">LỤC ĐẠI GIA TỘC</div>' +
+      '<div class="ld-hang">' + ds.map((x, n) => { const k = (window.__DS || [])[x.i] || {};
+        const src = (!x.c.chuNha && k.logo) || x.c.anh, nen = (!x.c.chuNha && k.logo_nen) || '#fff';
+        return '<figure class="ld-o" style="--n:' + n + '"><div class="ld-tron" style="background:' + nen + '"><img src="' + src + '" alt=""></div><figcaption>' + x.c.ma + '</figcaption></figure>'; }).join('') +
+      '</div><div class="ld-co">ĐÃ CÓ MẶT</div></div>';
+  }
+  function xong() {
+    if (!window.__LUC_DAI_DANG) return;
+    hen.forEach(clearTimeout); hen = [];
+    if (huyAm) { huyAm(); huyAm = null; }
+    lop.classList.remove('hien');
+    window.__LUC_DAI_DANG = false;
+    setTimeout(() => { C.ban = false; C.tiep(); }, 900);
+  }
+  function chay(ds) {
+    window.__LUC_DAI_DANG = true; ghi(kyHieu(ds));
+    C.ban = true; C.dang = null;
+    try { window.__LD.datGiam(true); ve(ds); void lop.offsetWidth; lop.classList.add('hien'); }
+    catch (e) { console.error(e); window.__LUC_DAI_DANG = false; C.ban = false; return; }
+    const cd = window.__CD || {};
+    if (window.__daBam && cd.am !== false) { try { C.keng(true); } catch {} }
+    if (window.AmThanh && window.__daBam && cd.hieu_ung_am !== false) huyAm = AmThanh.chuoi(GIU / 1000 - 2, true);
+    hen.push(setTimeout(xong, GIU));
+    window.__LD.baoTT();
+  }
+  // Gọi từ C.tiep (ngay sau lượt chào CLB cuối cùng) và định kỳ khi màn rảnh
+  function thu() {
+    if (window.__LUC_DAI_DANG) return true;
+    if (window.__TAM || C.state.mat) return false;
+    const ds = tim();
+    if (!daDu(ds)) { if (ds.every(x => x.c.chuNha || x.i >= 0) && daChao(kyHieu(ds))) ghi(''); return false; }
+    if (daChao(kyHieu(ds))) return false;
+    chay(ds); return true;
+  }
+  window.__LUC_DAI_THU = thu; window.__LUC_DAI_XONG = xong;
+  setInterval(() => { if (!C.ban && !(C.hang || []).length) thu(); }, 1500);
 })();
