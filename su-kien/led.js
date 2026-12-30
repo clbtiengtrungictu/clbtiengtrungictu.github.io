@@ -71,10 +71,18 @@ function apCaiDat(c) {
 async function taiCaiDat() { const { data, error } = await sb.from('ck_cai_dat').select('*').eq('id', 1).single(); if (error) throw error; apCaiDat(data); }
 
 // ---------- Nhạc nền ----------
+const canPhatNen = () => !!(nhac && window.__daBam && window.__CD?.nhac_bat && window.__CD?.nhac);
+// Kiểm tra mỗi 5 giây: nhạc nền đang bật mà bị dừng thì phát lại
+setInterval(() => { if (canPhatNen() && nhac.paused) nhac.play().catch(() => {}); }, 5000);
 function datNhac(c) {
   const src = c.nhac && c.nhac.startsWith(KHO) ? c.nhac : '';
   if (!src || !c.nhac_bat) { if (nhac) { nhac.pause(); } return; }
-  if (!nhac) { nhac = new Audio(); nhac.loop = true; nhac.preload = 'auto'; }
+  if (!nhac) {
+    nhac = new Audio(); nhac.loop = true; nhac.preload = 'auto';
+    // Dự phòng: hết bài thì tự phát lại từ đầu, lỗi tải thì thử lại sau 3 giây
+    nhac.addEventListener('ended', () => { if (canPhatNen()) { nhac.currentTime = 0; nhac.play().catch(() => {}); } });
+    nhac.addEventListener('error', () => setTimeout(() => { if (canPhatNen()) { const u = nhac.src; nhac.src = u; nhac.play().catch(() => {}); } }, 3000));
+  }
   if (nhac.src !== src) nhac.src = src;
   amLuong();
   if (window.__daBam && nhac.paused) nhac.play().catch(() => {});

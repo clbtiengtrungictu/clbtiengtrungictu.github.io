@@ -314,7 +314,7 @@ $('taiNhac').onclick = async () => {
 };
 $('nghe').onclick = () => {
   if (nghe && !nghe.paused) { nghe.pause(); $('nghe').textContent = 'Phát thử'; return; }
-  nghe = nghe && nghe.src === cd.nhac ? nghe : new Audio(cd.nhac); nghe.volume = cd.am_luong / 100;
+  nghe = nghe && nghe.src === cd.nhac ? nghe : new Audio(cd.nhac); nghe.loop = true; nghe.volume = cd.am_luong / 100;
   nghe.play().then(() => { $('nghe').textContent = 'Dừng'; }).catch(() => bao('Không phát được file nhạc này.', true));
   nghe.onended = () => { $('nghe').textContent = 'Phát thử'; };
 };
