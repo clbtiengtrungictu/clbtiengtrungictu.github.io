@@ -112,10 +112,12 @@ async function catChanDung(i) {
   // Thu nhỏ khung để không phải bù nền (vẫn giữ mặt ở giữa), nhưng không nhỏ hơn 1,7 lần khuôn mặt
   const vua = Math.min(2 * cx, 2 * (W - cx), cy / 0.4, (H - cy) / 0.6);
   canh = Math.max(fh * 1.7, Math.min(canh, vua));
+  // Không bao giờ lấy ra ngoài ảnh gốc (tránh dải màu bù lộ viền): khung tối đa bằng cạnh ngắn của ảnh
+  canh = Math.min(canh, W, H);
   let sx = cx - canh / 2, sy = cy - canh * 0.4;
-  // Mặt sát mép ảnh: dịch khung vào trong ảnh (mặt lệch giữa một chút) thay vì bù dải màu nền
-  if (canh <= W) sx = Math.max(0, Math.min(W - canh, sx));
-  if (canh <= H) sy = Math.max(0, Math.min(H - canh, sy));
+  // Mặt sát mép ảnh: dịch khung vào trong ảnh (mặt lệch giữa một chút)
+  sx = Math.max(0, Math.min(W - canh, sx));
+  sy = Math.max(0, Math.min(H - canh, sy));
   // Giữ chất lượng ảnh gốc: lưu đúng cỡ vùng cắt (512–1024px), nén nhẹ
   const S = Math.round(Math.max(512, Math.min(1024, canh))), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.imageSmoothingQuality = 'high';
@@ -125,13 +127,13 @@ async function catChanDung(i) {
   blob.chanDung = true;
   return { blob, nen };
 }
-window.__catChanDung = catChanDung;
 // Căn lại ảnh của mọi khách là người đã tải lên trước đây (chạy một lần, bỏ qua ảnh đã căn)
-window.__canMatTatCa = async () => {
+// ep: căn lại cả ảnh đã căn; nguon: ảnh gốc theo tên khách (nếu còn) để cắt lại từ bản gốc
+window.__canMatTatCa = async (ep = false, nguon = {}) => {
   const kq2 = [];
-  for (const k of ds.filter(k => k.logo && CK_LA_NGUOI(k) && !/\/fac3[0-9a-f]{4}-/.test(k.logo))) {
+  for (const k of ds.filter(k => k.logo && CK_LA_NGUOI(k) && (ep || !/\/fac3[0-9a-f]{4}-/.test(k.logo)))) {
     try {
-      const b = await (await fetch(k.logo, { cache: 'no-store' })).blob(), i = await docAnh(b), r = await catChanDung(i);
+      const b = await (await fetch(nguon[k.ten] || k.logo, { cache: 'no-store' })).blob(), i = await docAnh(b), r = await catChanDung(i);
       if (!r) { kq2.push(k.ten + ': không thấy khuôn mặt'); continue; }
       const url = await len(r.blob, 'webp', 'image/webp', 'fac3');
       const n = kq(await sb.from('ck_khach').update({ logo: url, logo_nen: r.nen }).eq('id', k.id).select(COT).single());
