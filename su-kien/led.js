@@ -195,6 +195,8 @@ const _vao = C.vao.bind(C); C.vao = (i, gg) => { napNhac((window.__DS || [])[i]?
 // ---------- Lệnh từ trang quản trị và lễ tân ----------
 function boQua() {
   if (!C.ban) return;
+  // Đang trong khe chuẩn bị chào người kế tiếp: bỏ qua người đó luôn
+  if (C.cho) { clearTimeout(C.cho); C.cho = 0; }
   dungNhacKhach(true);
   if (huyHieuUng) { huyHieuUng(); huyHieuUng = null; }
   cancelAnimationFrame(C.raf);
@@ -217,6 +219,7 @@ function lenh(l) {
     case 'chao_lai': if (i >= 0) chao(i, true); break;
     case 'huy': taiSau(); break;
     case 'bo_qua': if (window.__LUC_DAI_DANG) window.__LUC_DAI_XONG(); else boQua(); break;
+    case 'thu_ld': case 'thu_dg': if (window.__DOAN_THU) window.__DOAN_THU(l.loai === 'thu_ld' ? 'luc-dai' : 'dai-gia-dinh'); break;
     case 'hien_ten': clearTimeout(C.hen); C.setState({ ds: false, tam: false }); break;
     case 'hien_ds': clearTimeout(C.hen); C.setState({ tam: true }); if (!C.state.ds) C.hen = setTimeout(() => C.setState({ tam: false }), 15000); break;
     case 'len_dau': if (C.hang && i >= 0) { const k = C.hang.findIndex(h => h.i === i); if (k > 0) C.hang.unshift(C.hang.splice(k, 1)[0]); } break;
@@ -422,19 +425,14 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
   const LOGO_CHU_NHA = 'anh/logo-clb.png';
   const anhKhach = (k, du) => k.logo || du;
 
+  // Logo dự phòng khi khách chưa có logo (nhận ra CLB nằm trong doan.js)
   const LUC_DAI = [
-    { ma: 'ICHI', khop: /quoc te|ichi/, anh: 'anh/tt-khoaqt.jpg' },
-    { ma: 'TUEBA', khop: /kinh te|tueba/, anh: 'anh/tt-tueba.jpg' },
-    { ma: 'ICTU', chuNha: true, anh: LOGO_CHU_NHA },
-    { ma: 'TNUS', khop: /khoa hoc|tnus/, anh: 'anh/tt-tnus.jpg' },
-    { ma: 'SFL', khop: /ngoai ngu|sfl|3c/, anh: 'anh/hanngu-3c.jpg' },
-    { ma: 'TNUT', khop: /ky thuat cong nghiep|tnut|\bhj\b/, anh: 'anh/tt-hj-tnut.jpg' },
+    { ma: 'ICHI', anh: 'anh/tt-khoaqt.jpg' }, { ma: 'TUEBA', anh: 'anh/tt-tueba.jpg' }, { ma: 'ICTU', chuNha: true, anh: LOGO_CHU_NHA },
+    { ma: 'TNUS', anh: 'anh/tt-tnus.jpg' }, { ma: 'SFL', anh: 'anh/hanngu-3c.jpg' }, { ma: 'TNUT', anh: 'anh/tt-hj-tnut.jpg' },
   ];
   const DOAN = [
     { ten: 'luc-dai', khoa: 'ck-luc-dai-da', kieu: 'kieu-ld', cot: ['nhac_ld', 'nhac_ld_tu', 'ld_giay'],
-      // Phải là CLB tiếng Trung / Hán ngữ, khớp tên trường
-      tim() { const ds = window.__DS || [];
-        return LUC_DAI.map(c => c.chuNha ? { c, i: -1 } : { c, i: ds.findIndex(k => { const t = chu(k); return laCLB(t) && /tieng trung|han ngu|chinese/.test(t) && c.khop.test(t); }) }); },
+      tim() { return CK_DOAN.lucDai(window.__DS || []).map(x => ({ c: LUC_DAI.find(c => c.ma === x.ma), i: x.i })); },
       ve(ds) {
         return '<div class="ld-noi"><div class="ld-zh">六大家族 · 齐聚一堂</div><div class="ld-tt">LỤC ĐẠI GIA TỘC</div>' +
           '<div class="ld-hang">' + ds.map((x, n) => { const k = (window.__DS || [])[x.i] || {};
@@ -443,11 +441,7 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
           '</div><div class="ld-co">ĐÃ CÓ MẶT</div></div>';
       } },
     { ten: 'dai-gia-dinh', khoa: 'ck-dai-gia-dinh-da', kieu: 'kieu-dg', cot: ['nhac_dg', 'nhac_dg_tu', 'dg_giay'],
-      // CLB của trường ICTU: tên có "CLB", đơn vị là Trường ĐH CNTT&TT / ICTU
-      tim() { const ds = window.__DS || [], r = [{ c: { chuNha: true }, i: -1 }];
-        ds.forEach((k, i) => { const t = bo(k.ten), dv = bo([k.don_vi, k.ten_chay].join(' '));
-          if (laCLB(t) && /cntt|ictu|cong nghe thong tin/.test(dv)) r.push({ c: {}, i }); });
-        return r.length > 2 ? r : []; },
+      tim() { const r = CK_DOAN.daiGiaDinh(window.__DS || []); return r.length >= 2 ? [{ c: { chuNha: true }, i: -1 }, ...r.map(x => ({ c: {}, i: x.i }))] : []; },
       ve(ds) {
         const kh = ds.filter(x => !x.c.chuNha), N = kh.length;
         const RX = 650, RY = 236, CY = 560, chuVi = 2 * Math.PI * Math.sqrt((RX * RX + RY * RY) / 2);
@@ -486,8 +480,8 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
     window.__LUC_DAI_DANG = false;
     setTimeout(() => { C.ban = false; C.tiep(); }, 900);
   }
-  function chay(d, ds) {
-    window.__LUC_DAI_DANG = d.ten; ghi(d.khoa, kyHieu(ds));
+  function chay(d, ds, thuThoi) {
+    window.__LUC_DAI_DANG = d.ten; if (!thuThoi) ghi(d.khoa, kyHieu(ds));
     C.ban = true; C.dang = null;
     try {
       window.__LD.datGiam(true);
@@ -507,6 +501,9 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
   function thu() {
     if (window.__LUC_DAI_DANG) return true;
     if (window.__TAM || C.state.mat) return false;
+    // Phát thử từ trang quản trị: chạy ngay khi màn rảnh, không tính là đã chào
+    if (choThu) { const d = DOAN.find(x => x.ten === choThu); choThu = null; const ds = d && d.tim();
+      if (d && ds.length) { chay(d, ds, true); return true; } }
     for (const d of DOAN) {
       const ds = d.tim(), k = kyHieu(ds);
       if (!daDu(ds)) { if (ds.length && ds.every(x => x.c.chuNha || x.i >= 0) && doc(d.khoa) === k) ghi(d.khoa, ''); continue; }
@@ -515,6 +512,8 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
     }
     return false;
   }
+  let choThu = null;
+  window.__DOAN_THU = ten => { choThu = ten; if (!C.ban && !(C.hang || []).length) thu(); };
   window.__LUC_DAI_THU = thu; window.__LUC_DAI_XONG = xong;
   setInterval(() => { if (!C.ban && !(C.hang || []).length) thu(); }, 1500);
 })();

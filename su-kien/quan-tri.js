@@ -323,8 +323,18 @@ $('nghe').onclick = () => {
 };
 
 // ---------- Màn chào chung theo đoàn (Lục Đại Gia Tộc, Đại gia đình CLB ICTU): nhạc nền riêng ----------
-function khoiDoan(sfx, cNhac, cTu, cGiay, mac, ten) {
+function khoiDoan(sfx, cNhac, cTu, cGiay, mac, ten, lenhThu, tim) {
   let a = null;
+  $('thu' + sfx).onclick = async () => { if (await lenhLed(lenhThu)) bao('Đã gửi lệnh. Màn LED phát thử ngay khi chào xong khách đang chào (không tính là đã chào).'); };
+  // Tình trạng: bao nhiêu CLB của màn này đã đến, còn thiếu ai
+  function tinhTrang() {
+    const l = tim(ds).filter(x => !x.chuNha), tong = l.length;
+    if (!tong) return 'Chưa có CLB nào của màn này trong danh sách khách mời.';
+    const den = l.filter(x => x.i >= 0 && ds[x.i].den_luc).length;
+    if (den === tong) return 'Đủ ' + den + '/' + tong + ' CLB đã đến. Màn LED tự chào chung sau khi chào xong CLB cuối cùng.';
+    const thieu = l.filter(x => !(x.i >= 0 && ds[x.i].den_luc)).map(x => x.i >= 0 ? x.ma : x.ma + ' (chưa có trong danh sách khách)');
+    return 'Đã đến ' + den + '/' + tong + '. Còn: ' + thieu.slice(0, 8).join(', ') + (thieu.length > 8 ? ' và ' + (thieu.length - 8) + ' CLB khác' : '') + '.';
+  }
   const dung = () => { if (a) { a.pause(); clearTimeout(a._het); } $('nghe' + sfx).textContent = 'Nghe thử'; };
   $('taiNhac' + sfx).onclick = async () => {
     const f = await chonFile('fNhac' + sfx); if (!f) return;
@@ -357,13 +367,14 @@ function khoiDoan(sfx, cNhac, cTu, cGiay, mac, ten) {
     o.addEventListener('change', luu); o.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); o.blur(); } });
   }
   return { ve() {
+    $('tt' + sfx).textContent = tinhTrang();
     $('tenNhac' + sfx).textContent = cd[cNhac] ? 'Đã có file nhạc' : 'Chưa có file nhạc';
     $('nghe' + sfx).disabled = $('boNhac' + sfx).disabled = !cd[cNhac];
     if (document.activeElement !== $('tu' + sfx)) $('tu' + sfx).value = cd[cTu] ?? 0;
     if (document.activeElement !== $('giay' + sfx)) $('giay' + sfx).value = cd[cGiay] ?? mac;
   } };
 }
-var KHOI_DOAN = [khoiDoan('LD', 'nhac_ld', 'nhac_ld_tu', 'ld_giay', 14, 'Lục Đại Gia Tộc'), khoiDoan('DG', 'nhac_dg', 'nhac_dg_tu', 'dg_giay', 16, 'Đại gia đình các CLB ICTU')];
+var KHOI_DOAN = [khoiDoan('LD', 'nhac_ld', 'nhac_ld_tu', 'ld_giay', 14, 'Lục Đại Gia Tộc', 'thu_ld', CK_DOAN.lucDai), khoiDoan('DG', 'nhac_dg', 'nhac_dg_tu', 'dg_giay', 16, 'Đại gia đình các CLB ICTU', 'thu_dg', CK_DOAN.daiGiaDinh)];
 
 // ---------- Màn hình chương trình: nội dung + song ngữ ----------
 const LOGO0 = ['anh/logo-truong.jpg', 'anh/logo-hoi.png', 'anh/logo-clb.png'];

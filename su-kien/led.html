@@ -230,7 +230,7 @@ class Component extends DCLogic {
     this.dang = null; this.hang = this.hang || [];
     if (this.state.mat || window.__TAM) return;
     const n = this.hang.shift(); this.setState({ q: this.hang.length });
-    if (n) setTimeout(() => this.batDau(n.i, n.gg), 400);
+    if (n) { this.ban = true; this.dang = n.i; clearTimeout(this.cho); this.cho = setTimeout(() => { this.cho = 0; this.batDau(n.i, n.gg); }, 400); }
   }
   keng(vip){
     try {
@@ -409,6 +409,6 @@ function co(){const k=Math.min(innerWidth/1920,innerHeight/1080),el=document.get
 addEventListener('resize',co);co();
 ve();if(C.componentDidMount)C.componentDidMount();
 </script>
-<script src="am-thanh.js?v=1"></script>
-<script src="led.js?v=15"></script>
+<script src="am-thanh.js?v=1"></script><script src="doan.js?v=1"></script>
+<script src="led.js?v=17"></script>
 </body></html>

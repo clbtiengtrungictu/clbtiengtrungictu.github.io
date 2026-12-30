@@ -55,7 +55,7 @@ create table if not exists public.ck_luot (
 create index if not exists ck_luot_luc on public.ck_luot (luc desc);
 alter table public.ck_luot drop constraint if exists ck_luot_loai_check;
 alter table public.ck_luot drop constraint if exists ck_luot_loai;
-alter table public.ck_luot add constraint ck_luot_loai check (loai in ('vao','chao_lai','huy','bo_qua','hien_ten','hien_ds','len_dau','bo_hang'));
+alter table public.ck_luot add constraint ck_luot_loai check (loai in ('vao','chao_lai','huy','bo_qua','hien_ten','hien_ds','len_dau','bo_hang','thu_ld','thu_dg'));
 
 -- Nhạc nền màn LED
 alter table public.ck_cai_dat add column if not exists nhac text not null default '';
@@ -184,7 +184,7 @@ create or replace function public.ck_lenh(p_loai text, p_id uuid default null) r
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.co_quyen('su_kien') then raise exception 'Tài khoản chưa có quyền'; end if;
-  if p_loai not in ('chao_lai','bo_qua','hien_ten','hien_ds','len_dau','bo_hang') then raise exception 'Lệnh không hợp lệ'; end if;
+  if p_loai not in ('chao_lai','bo_qua','hien_ten','hien_ds','len_dau','bo_hang','thu_ld','thu_dg') then raise exception 'Lệnh không hợp lệ'; end if;
   if p_loai in ('chao_lai','len_dau','bo_hang') and not exists (select 1 from public.ck_khach where id = p_id and den_luc is not null) then raise exception 'Khách chưa check-in'; end if;
   insert into public.ck_luot (khach_id, loai) values (case when p_loai in ('chao_lai','len_dau','bo_hang') then p_id end, p_loai);
 end $$;
