@@ -73,7 +73,8 @@ function napFace() {
   });
   return faceSan;
 }
-async function catChanDung(i) {
+// Tìm khung vuông đầu–vai quanh khuôn mặt; trả về vùng cắt trên ảnh gốc { x, y, c } và màu nền góc ảnh
+async function timKhung(i) {
   const fa = await napFace();
   // Dò ở nhiều cỡ rồi gộp: mỗi khuôn mặt lấy điểm cao nhất (một cỡ dò đơn lẻ hay bỏ sót mặt to hoặc mặt nhỏ)
   const mat = [];
@@ -119,13 +120,66 @@ async function catChanDung(i) {
   sx = Math.max(0, Math.min(W - canh, sx));
   sy = Math.max(0, Math.min(H - canh, sy));
   // Giữ chất lượng ảnh gốc: lưu đúng cỡ vùng cắt (512–1024px), nén nhẹ
-  const S = Math.round(Math.max(512, Math.min(1024, canh))), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  return { x: X0 + sx, y: Y0 + sy, c: canh, nen };
+}
+const mauGoc = i => { const t = document.createElement('canvas'); t.width = t.height = 1; const x = t.getContext('2d'); x.drawImage(i, 0, 0, 1, 1, 0, 0, 1, 1); const p = x.getImageData(0, 0, 1, 1).data; return '#' + [p[0], p[1], p[2]].map(v => v.toString(16).padStart(2, '0')).join(''); };
+// Cắt đúng vùng { x, y, c } ra ảnh vuông. Giữ chất lượng ảnh gốc: lưu đúng cỡ vùng cắt (512–1024px), nén nhẹ
+async function veKhung(i, k, nen) {
+  const S = Math.round(Math.max(512, Math.min(1024, k.c))), c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.imageSmoothingQuality = 'high';
   x.fillStyle = nen; x.fillRect(0, 0, S, S);
-  x.drawImage(i, X0 + sx, Y0 + sy, canh, canh, 0, 0, S, S);
+  x.drawImage(i, k.x, k.y, k.c, k.c, 0, 0, S, S);
   const blob = await new Promise(r => c.toBlob(r, 'image/webp', .95));
   blob.chanDung = true;
-  return { blob, nen };
+  return { blob, nen, khung: k };
+}
+async function catChanDung(i) { const k = await timKhung(i); return k ? veKhung(i, k, k.nen) : null; }
+
+// ---------- Căn khung ảnh thủ công: kéo để di chuyển, thanh trượt / lăn chuột để phóng to ----------
+function canKhung(i, batDau, nen) {
+  return new Promise(xong => {
+    const V = 360, W = i.naturalWidth, H = i.naturalHeight, smin = V / Math.min(W, H), smax = smin * 6;
+    let s = smin, ox = (V - W * s) / 2, oy = (V - H * s) / 2;
+    if (batDau) { s = Math.max(smin, Math.min(smax, V / batDau.c)); ox = -batDau.x * s; oy = -batDau.y * s; }
+    const lop = document.createElement('div'); lop.className = 'can-lop';
+    lop.innerHTML = `<div class="can-hop" role="dialog" aria-modal="true" aria-labelledby="canTd"><h2 id="canTd">Căn khung ảnh</h2>
+      <p class="goi-y">Kéo ảnh để di chuyển. Kéo thanh trượt hoặc lăn chuột để phóng to, thu nhỏ. Vòng tròn là khung chào trên màn LED, ô vuông là thẻ trên tường khách.</p>
+      <div class="can-san" tabindex="0" aria-label="Vùng ảnh, dùng phím mũi tên để di chuyển, phím + và − để phóng to thu nhỏ"><canvas width="720" height="720"></canvas><div class="can-vong"></div></div>
+      <label class="can-zoom"><span>Thu nhỏ</span><input type="range" min="0" max="1000" value="0" aria-label="Phóng to"><span>Phóng to</span></label>
+      <div class="nut-hang"><button class="nut nhe" type="button" data-l="mat">Tự tìm mặt</button><button class="nut nhe" type="button" data-l="huy">Hủy</button><button class="nut" type="button" data-l="luu">Lưu khung</button></div></div>`;
+    document.body.appendChild(lop);
+    const san = lop.querySelector('.can-san'), cv = lop.querySelector('canvas'), g = cv.getContext('2d'), zoom = lop.querySelector('input');
+    g.imageSmoothingQuality = 'high';
+    const kep = () => { ox = Math.min(0, Math.max(V - W * s, ox)); oy = Math.min(0, Math.max(V - H * s, oy)); };
+    const ve = () => { kep(); g.fillStyle = nen; g.fillRect(0, 0, 720, 720); g.drawImage(i, ox * 2, oy * 2, W * s * 2, H * s * 2); zoom.value = Math.round(1000 * Math.log(s / smin) / Math.log(smax / smin)); };
+    const datS = (moi, px = V / 2, py = V / 2) => { moi = Math.max(smin, Math.min(smax, moi)); const ax = (px - ox) / s, ay = (py - oy) / s; s = moi; ox = px - ax * s; oy = py - ay * s; ve(); };
+    const tiLe = () => V / san.getBoundingClientRect().width;
+    let keo = null;
+    san.addEventListener('pointerdown', ev => { keo = { x: ev.clientX, y: ev.clientY }; san.setPointerCapture(ev.pointerId); san.classList.add('dang-keo'); });
+    san.addEventListener('pointermove', ev => { if (!keo) return; const k = tiLe(); ox += (ev.clientX - keo.x) * k; oy += (ev.clientY - keo.y) * k; keo = { x: ev.clientX, y: ev.clientY }; ve(); });
+    const tha = () => { keo = null; san.classList.remove('dang-keo'); };
+    san.addEventListener('pointerup', tha); san.addEventListener('pointercancel', tha);
+    san.addEventListener('wheel', ev => { ev.preventDefault(); const r = san.getBoundingClientRect(), k = tiLe(); datS(s * Math.pow(1.0015, -ev.deltaY), (ev.clientX - r.left) * k, (ev.clientY - r.top) * k); }, { passive: false });
+    san.addEventListener('keydown', ev => {
+      const b = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[ev.key];
+      if (b) { ev.preventDefault(); ox += b[0]; oy += b[1]; ve(); }
+      else if (ev.key === '+' || ev.key === '=') { ev.preventDefault(); datS(s * 1.08); }
+      else if (ev.key === '-') { ev.preventDefault(); datS(s / 1.08); }
+    });
+    zoom.addEventListener('input', () => datS(smin * Math.pow(smax / smin, zoom.value / 1000)));
+    const dong = kq3 => { document.removeEventListener('keydown', esc, true); lop.remove(); xong(kq3); };
+    const esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); dong(null); } };
+    document.addEventListener('keydown', esc, true);
+    lop.addEventListener('click', async ev => {
+      const l = ev.target.closest('[data-l]')?.dataset.l; if (!l) return;
+      if (l === 'huy') dong(null);
+      else if (l === 'luu') dong({ x: -ox / s, y: -oy / s, c: V / s });
+      else if (l === 'mat') { const nut = ev.target; nut.disabled = true; nut.textContent = 'Đang tìm…';
+        try { const k = await timKhung(i); if (k) { s = Math.max(smin, Math.min(smax, V / k.c)); ox = -k.x * s; oy = -k.y * s; ve(); } else bao('Không thấy khuôn mặt rõ, anh chị tự kéo ảnh nhé.'); } catch {}
+        nut.disabled = false; nut.textContent = 'Tự tìm mặt'; }
+    });
+    ve(); san.focus();
+  });
 }
 // Căn lại ảnh của mọi khách là người đã tải lên trước đây (chạy một lần, bỏ qua ảnh đã căn)
 // ep: căn lại cả ảnh đã căn; nguon: ảnh gốc theo tên khách (nếu còn) để cắt lại từ bản gốc
@@ -248,7 +302,7 @@ $('themKh').onclick = () => suaKh(null);
 function suaKh(k) {
   const moi = !k, vtMd = 'phai';
   const g = k ? { ...k } : { ten: '', nhom: 'Đại biểu', don_vi: '', ten_chay: '', vi_tri: vtMd, thu_tu: Math.max(0, ...ds.filter(x => x.vi_tri === vtMd).map(x => x.thu_tu + 1)), logo: '', logo_nen: '#ffffff' };
-  let blob = null, nhacF = null, nhacUrl = g.nhac || '', thu = null;
+  let blob = null, nhacF = null, nhacUrl = g.nhac || '', thu = null, nguon = null, khungCu = null;
   moHop(`<h2>${moi ? 'Thêm khách mời' : 'Sửa khách mời'}</h2><p class="loi-o" id="kLoi" hidden></p>
     <label class="truong"><span>Họ tên hoặc tên CLB</span><input id="kTen" maxlength="120" value="${e(g.ten)}" placeholder="Ví dụ: TS. Nguyễn Văn A, CLB Tin học"></label>
     <label class="truong"><span>Đơn vị, chức vụ</span><input id="kDv" maxlength="200" value="${e(g.don_vi)}" placeholder="Ví dụ: Trường ĐH CNTT&TT"><small>Hiện dưới tên trong lời chào. Viết tắt "Trường ĐH CNTT&TT" sẽ tự hiện đầy đủ trên màn LED.</small></label>
@@ -258,7 +312,7 @@ function suaKh(k) {
     <div class="hai"><label class="truong"><span>Thứ tự trong dãy</span><input id="kTt" type="number" min="0" max="9999" value="${g.thu_tu}"><small>Số nhỏ đứng trước. Hàng VIP nên có tối đa 6 khách.</small></label>
     <label class="truong"><span>Thời gian chào riêng (giây)</span><input id="kGiay" type="number" min="3" max="60" value="${g.giay || ''}" placeholder="Theo cài đặt chung"><small id="kGiayGy"></small></label></div>
     <div class="truong"><span>Logo hoặc ảnh</span><div class="logo-o"><div class="c-anh" id="kAnh">${anh(g)}</div><div>
-      <button class="nut be" id="kChon" type="button">Chọn ảnh</button> <button class="nut be canh" id="kBo" type="button"${g.logo ? '' : ' hidden'}>Bỏ ảnh</button>
+      <button class="nut be" id="kChon" type="button">Chọn ảnh</button> <button class="nut be" id="kCan" type="button"${g.logo ? '' : ' hidden'}>Căn khung ảnh</button> <button class="nut be canh" id="kBo" type="button"${g.logo ? '' : ' hidden'}>Bỏ ảnh</button>
       <p class="goi-y" style="margin:8px 0 0">Màu nền ô: <input type="color" id="kMau" value="${mau(g.logo_nen)}"> tự lấy theo màu góc ảnh.</p></div></div></div>
     <div class="truong"><span>Nhạc chào riêng</span>
       <div class="nhac-o"><span id="kNhacTen" class="nhac-ten">${g.nhac ? 'Đã có nhạc' : 'Chưa có nhạc'}</span>
@@ -268,7 +322,7 @@ function suaKh(k) {
       <label class="nhac-tu">Bắt đầu phát từ giây <input id="kNhacTu" type="number" min="0" max="900" value="${g.nhac_tu || 0}"></label>
       <small id="kNhacGy"></small></div>
     <div class="nut-hang"><button class="nut nhe" data-dong>Hủy</button><button class="nut chinh" id="kLuu">${moi ? 'Thêm khách' : 'Lưu'}</button></div>`);
-  const veAnh = () => { $('kAnh').innerHTML = blob ? `<img src="${URL.createObjectURL(blob)}" alt="" style="background:${mau($('kMau').value)}">` : anh({ ...g, logo_nen: $('kMau').value }); $('kBo').hidden = !(blob || g.logo); };
+  const veAnh = () => { $('kAnh').innerHTML = blob ? `<img src="${URL.createObjectURL(blob)}" alt="" style="background:${mau($('kMau').value)}">` : anh({ ...g, logo_nen: $('kMau').value }); $('kBo').hidden = $('kCan').hidden = !(blob || g.logo); };
   $('kMau').oninput = veAnh;
   const giayRieng = () => { const v = parseInt($('kGiay').value, 10); return v >= 3 && v <= 60 ? v : 0; };
   const giayKhach = () => giayRieng() || (cd?.giay || 12) + ($('kVt').value === 'vip' && cd?.vip_hieu_ung !== false ? 3 : 0);
@@ -297,13 +351,23 @@ function suaKh(k) {
     const f = await chonFile('fAnh'); if (!f) return;
     try {
       // Khách là người: thử căn giữa khuôn mặt; không thấy mặt thì xử lý như logo
-      let r = null;
-      if (CK_LA_NGUOI({ ten: $('kTen').value, nhom: $('kNhom').value })) { bao('Đang tìm khuôn mặt để căn giữa ảnh…'); try { r = await catChanDung(await docAnh(f)); } catch {} if (!r) bao('Không thấy khuôn mặt rõ, ảnh được giữ nguyên khung.'); else bao('Đã căn giữa khuôn mặt.'); }
-      if (!r) r = await xuLyLogo(f);
+      let r = null; nguon = await docAnh(f); khungCu = null;
+      if (CK_LA_NGUOI({ ten: $('kTen').value, nhom: $('kNhom').value })) { bao('Đang tìm khuôn mặt để căn giữa ảnh…'); try { r = await catChanDung(nguon); } catch {} if (!r) bao('Không thấy khuôn mặt rõ, ảnh được giữ nguyên khung. Bấm "Căn khung ảnh" để tự căn.'); else bao('Đã căn giữa khuôn mặt. Bấm "Căn khung ảnh" nếu muốn chỉnh thêm.'); }
+      if (r) khungCu = r.khung; else r = await xuLyLogo(f);
       blob = r.blob; $('kMau').value = r.nen; veAnh();
     } catch (x) { bao(x.message, true); }
   };
   $('kBo').onclick = () => { blob = null; g.logo = ''; veAnh(); };
+  // Căn khung thủ công: dùng ảnh vừa chọn (bản gốc), hoặc ảnh đang lưu nếu không chọn ảnh mới
+  $('kCan').onclick = async ev => {
+    const nut = ev.target; nut.disabled = true;
+    try {
+      if (!nguon) { bao('Đang mở ảnh…'); nguon = await docAnh(await (await fetch(g.logo, { cache: 'no-store' })).blob()); khungCu = null; }
+      const nen = mauGoc(nguon), k = await canKhung(nguon, khungCu, nen);
+      if (k) { const r = await veKhung(nguon, k, nen); khungCu = k; blob = r.blob; $('kMau').value = nen; veAnh(); bao('Đã căn khung. Bấm Lưu để cập nhật lên màn LED.'); }
+    } catch (x) { bao('Không mở được ảnh để căn: ' + x.message, true); }
+    nut.disabled = false;
+  };
   $('kLuu').onclick = async ev => {
     const gR = $('kGiay').value.trim();
     if (gR && !giayRieng()) { const l = $('kLoi'); l.hidden = false; l.textContent = 'Thời gian chào riêng phải từ 3 đến 60 giây, hoặc để trống.'; $('kGiay').focus(); return; }
