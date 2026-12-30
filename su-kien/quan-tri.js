@@ -472,9 +472,9 @@ function veDem() {
   const p = $('lichDem');
   if (!url) { p.textContent = ''; return; }
   if (!demDai) { p.textContent = 'Đang đọc độ dài bài…'; return; }
-  const tu = Math.min(Math.max(0, cd.nhac_dem_tu || 0), demDai - 1), dai = demDai - tu, kt = new Date(cd.bat_dau), bd = new Date(kt.getTime() - dai * 1000);
+  const tu = Math.min(Math.max(0, cd.nhac_dem_tu || 0), demDai - 1), dai = demDai - tu, gio = new Date(cd.bat_dau), tich = new Date(gio.getTime() - 15000), bd = new Date(tich.getTime() - dai * 1000);
   const g = d => d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  p.textContent = `Màn LED sẽ bắt đầu phát lúc ${g(bd)} ngày ${bd.toLocaleDateString('vi-VN')}, phát ${phut(dai)} và kết thúc đúng ${g(kt)} khi đồng hồ đếm về 0.` + (cd.dem_bat === false ? ' (Đang tắt đếm ngược nên nhạc sẽ không phát.)' : '');
+  p.textContent = `Màn LED phát nhạc từ ${g(bd)} đến ${g(tich)} ngày ${gio.toLocaleDateString('vi-VN')} (${phut(dai)}), sau đó 15 giây tích tắc đếm giờ và ngân chuông đúng ${g(gio)}.` + (cd.dem_bat === false ? ' (Đang tắt đếm ngược nên sẽ không phát.)' : '');
 }
 $('taiNhacDem').onclick = async () => {
   const f = await chonFile('fNhacDem'); if (!f) return;

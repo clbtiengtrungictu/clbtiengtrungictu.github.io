@@ -112,7 +112,7 @@
         <div class="dong"><span><b>Giờ bắt đầu</b></span><input type="datetime-local" id="batDau"></div>
         <div class="dong"><span><b>Nhạc đếm ngược</b><small id="tenNhacDem">Chưa có file nhạc</small></span>
           <span><button class="nut" id="taiNhacDem">Tải file nhạc lên</button> <button class="nut" id="ngheDem">Nghe thử</button> <button class="nut canh" id="boNhacDem">Bỏ nhạc</button></span></div>
-        <div class="dong"><span><b>Bỏ qua đoạn đầu bài</b><small>Bài phát từ giây này; điểm kết thúc của bài luôn trùng giờ bắt đầu.</small></span><span><input type="number" id="demTu" min="0" max="1800" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+        <div class="dong"><span><b>Bỏ qua đoạn đầu bài</b><small>Bài phát từ giây này; bài luôn kết thúc khi còn 15 giây tới giờ bắt đầu, rồi tới 15 giây tích tắc.</small></span><span><input type="number" id="demTu" min="0" max="1800" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
         <p class="goi-y" id="lichDem" aria-live="polite"></p>
       </div>
       <div class="khoi">
@@ -172,5 +172,5 @@
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
 <script src="doan.js?v=3"></script>
-<script src="quan-tri.js?v=23"></script>
+<script src="quan-tri.js?v=24"></script>
 </body></html>
