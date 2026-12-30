@@ -166,7 +166,15 @@ const layDs = c => {
   if (!l.length && c.nhac && c.nhac.startsWith(KHO)) l.push({ url: c.nhac, tu: 0 });
   return l;
 };
-const canPhatNen = () => !!(nhac && window.__daBam && window.__CD?.nhac_bat && dsNhac.length);
+// Đến giờ bắt đầu sự kiện thì nhạc nền tự tắt (nhỏ dần rồi dừng); đổi giờ bắt đầu về sau thì nhạc nền phát lại
+const quaGio = () => { const g = Date.parse(window.__CD?.bat_dau); return isFinite(g) && Date.now() >= g; };
+const canPhatNen = () => !!(nhac && window.__daBam && window.__CD?.nhac_bat && dsNhac.length && !quaGio());
+let daQuaGio = null;
+setInterval(() => {
+  const q = quaGio(); if (q === daQuaGio) return; daQuaGio = q;
+  if (!nhac) return;
+  if (q) amLuong(); else if (canPhatNen() && nhac.paused && !dangChuyen) nhac.play().then(() => amLuong()).catch(() => {});
+}, 500);
 // Kiểm tra mỗi 5 giây: nhạc nền đang bật mà bị dừng thì phát lại
 setInterval(() => { if (canPhatNen() && nhac.paused && !dangChuyen) nhac.play().catch(() => {}); }, 5000);
 function vaoBai(k) {
@@ -199,13 +207,13 @@ function datNhac(c) {
     if (dang >= 0 && nhac.src) viTri = dang; else { vaoBai(0); return; }
   }
   amLuong();
-  if (window.__daBam && nhac.paused && !dangChuyen) nhac.play().catch(() => {});
+  if (canPhatNen() && nhac.paused && !dangChuyen) nhac.play().catch(() => {});
 }
 function amLuong() {
   if (!nhac || !window.__CD) return;
-  const goc = (window.__CD.am_luong ?? 60) / 100, dich = giamManh ? 0 : giam && window.__CD.tu_giam !== false ? goc * 0.25 : goc;
+  const goc = (window.__CD.am_luong ?? 60) / 100, tat = quaGio(), dich = giamManh || tat ? 0 : giam && window.__CD.tu_giam !== false ? goc * 0.25 : goc;
   const bd = nhac.volume, t0 = performance.now();
-  const b = now => { const u = Math.min(1, (now - t0) / 600); nhac.volume = Math.max(0, Math.min(1, bd + (dich - bd) * u)); if (u < 1) requestAnimationFrame(b); };
+  const b = now => { const u = Math.min(1, (now - t0) / 600); nhac.volume = Math.max(0, Math.min(1, bd + (dich - bd) * u)); if (u < 1) requestAnimationFrame(b); else if (tat && quaGio()) nhac.pause(); };
   requestAnimationFrame(b);
 }
 function datGiam(v) { if (giam === v) return; giam = v; amLuong(); }
@@ -426,7 +434,7 @@ function batDau() {
   window.__daBam = true; cham.remove();
   try { const A = C.ac || (C.ac = new (window.AudioContext || window.webkitAudioContext)()); A.resume(); } catch {}
   const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {});
-  if (nhac && window.__CD?.nhac_bat) nhac.play().then(() => amLuong()).catch(() => {});
+  if (canPhatNen()) nhac.play().then(() => amLuong()).catch(() => {});
   giuSang(); baoTT();
 }
 cham.addEventListener('click', batDau);
