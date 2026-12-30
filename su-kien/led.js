@@ -53,7 +53,7 @@ async function tai(lanDau) {
 // Là ảnh người khi: khách là người (Giảng viên, Cựu thành viên, hoặc tên bắt đầu bằng Ông/Bà/Anh/Chị/TS./ThS....)
 // và ảnh trông như ảnh chụp (gần như không còn khoảng nền bên trong). Xử lý một lần cho mỗi ảnh, giữ trong bộ nhớ của màn LED.
 const ANH_NGUOI = new Map();
-const laNguoi = k => ['Giảng viên', 'Cựu thành viên'].includes(k.nhom) || /^\s*(ông|bà|anh|chị|thầy|cô|ts|ths|pgs|gs|ncs|bs)\b\.?\s/i.test(k.ten || '');
+const laNguoi = k => ['Giảng viên', 'Cựu thành viên'].includes(k.nhom) || /^\s*(ông|bà|anh|chị|thầy|cô|ts|ths|pgs|gs|ncs|bs)(\.|\s)/i.test(k.ten || '');
 function xuLyAnhNguoi(url, nen) {
   return new Promise((ok, loi) => {
     const im = new Image(); im.crossOrigin = 'anonymous';
