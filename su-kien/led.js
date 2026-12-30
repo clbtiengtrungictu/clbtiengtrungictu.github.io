@@ -51,7 +51,7 @@ async function tai(lanDau) {
 }
 // ---------- Ảnh chân dung: cắt viền thừa rồi lấp đầy khung tròn (logo đơn vị giữ nguyên) ----------
 // Là ảnh người khi: khách là người (Giảng viên, Cựu thành viên, hoặc tên bắt đầu bằng Ông/Bà/Anh/Chị/TS./ThS....)
-// và ảnh trông như ảnh chụp (gần như không còn khoảng nền bên trong). Xử lý một lần cho mỗi ảnh, giữ trong bộ nhớ của màn LED.
+// thì ảnh luôn lấp đầy khung (chân dung kín khung hoặc ảnh chụp nền trơn). Xử lý một lần cho mỗi ảnh, giữ trong bộ nhớ của màn LED.
 const ANH_NGUOI = new Map();
 const laNguoi = k => ['Giảng viên', 'Cựu thành viên'].includes(k.nhom) || /^\s*(ông|bà|anh|chị|thầy|cô|ts|ths|pgs|gs|ncs|bs)(\.|\s)/i.test(k.ten || '');
 function xuLyAnhNguoi(url, nen) {
@@ -72,11 +72,17 @@ function xuLyAnhNguoi(url, nen) {
         let nenTrong = 0;
         for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) { const p = (y * W + X) * 4;
           if (d[p + 3] <= 20 || Math.abs(d[p] - n[0]) + Math.abs(d[p + 1] - n[1]) + Math.abs(d[p + 2] - n[2]) <= 36) nenTrong++; }
-        if (nenTrong / (bw * bh) > 0.06) return ok(null);
-        // Cắt vuông lấp đầy, ảnh dọc thì lấy lệch lên trên để giữ khuôn mặt
-        const canh = Math.min(bw, bh), sx = x0 + (bw - canh) / 2, sy = y0 + (bh - canh) * 0.2;
-        const o = document.createElement('canvas'); o.width = o.height = 512;
-        o.getContext('2d').drawImage(c, sx, sy, canh, canh, 0, 0, 512, 512);
+        const o = document.createElement('canvas'); o.width = o.height = 512; const ox = o.getContext('2d');
+        let canh, sx, sy;
+        if (nenTrong / (bw * bh) > 0.06) {
+          // Ảnh chụp nền trơn (vd. ảnh thẻ nền trắng): khung vuông quanh người, từ đầu xuống ngang bụng, phần thiếu bù bằng màu nền
+          canh = Math.max(bw * 1.15, bh * 0.72); sx = x0 + bw / 2 - canh / 2; sy = y0 - canh * 0.06;
+          ox.fillStyle = 'rgb(' + n.join(',') + ')'; ox.fillRect(0, 0, 512, 512);
+        } else {
+          // Ảnh kín khung: cắt vuông lấp đầy, ảnh dọc thì lấy lệch lên trên để giữ khuôn mặt
+          canh = Math.min(bw, bh); sx = x0 + (bw - canh) / 2; sy = y0 + (bh - canh) * 0.2;
+        }
+        ox.drawImage(c, sx, sy, canh, canh, 0, 0, 512, 512);
         ok(o.toDataURL('image/webp', 0.9));
       } catch (e) { loi(e); }
     };
