@@ -129,8 +129,16 @@
         <p class="goi-y">Màn chào chung hiện khi đủ 6 CLB tiếng Trung (ICHI, TUEBA, ICTU, TNUS, SFL, TNUT) đã được chào.</p>
         <div class="dong"><span><b>Nhạc nền riêng</b><small id="tenNhacLD">Chưa có file nhạc</small></span>
           <span><button class="nut" id="taiNhacLD">Tải file nhạc lên</button> <button class="nut" id="ngheLD">Nghe thử</button> <button class="nut canh" id="boNhacLD">Bỏ nhạc</button></span></div>
-        <div class="dong"><span><b>Phát từ giây</b><small>Bỏ qua đoạn đầu bài, bắt đầu ngay vào đoạn hay.</small></span><span><input type="number" id="ldTu" min="0" max="900" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
-        <div class="dong"><span><b>Thời gian hiện</b><small>Từ 8 đến 90 giây. Nhạc nhỏ dần rồi tắt khi màn chào kết thúc.</small></span><span><input type="number" id="ldGiay" min="8" max="90" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+        <div class="dong"><span><b>Phát từ giây</b><small>Bỏ qua đoạn đầu bài, bắt đầu ngay vào đoạn hay.</small></span><span><input type="number" id="tuLD" min="0" max="900" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+        <div class="dong"><span><b>Thời gian hiện</b><small>Từ 8 đến 90 giây, mặc định 14. Nhạc nhỏ dần rồi tắt khi màn chào kết thúc.</small></span><span><input type="number" id="giayLD" min="8" max="90" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+      </div>
+      <div class="khoi">
+        <h2>Đại gia đình các CLB ICTU</h2>
+        <p class="goi-y">Màn chào chung hiện khi tất cả CLB của trường ICTU trong danh sách khách mời đã được chào. CLB Tiếng Trung ở giữa, nổi bật nhất.</p>
+        <div class="dong"><span><b>Nhạc nền riêng</b><small id="tenNhacDG">Chưa có file nhạc</small></span>
+          <span><button class="nut" id="taiNhacDG">Tải file nhạc lên</button> <button class="nut" id="ngheDG">Nghe thử</button> <button class="nut canh" id="boNhacDG">Bỏ nhạc</button></span></div>
+        <div class="dong"><span><b>Phát từ giây</b><small>Bỏ qua đoạn đầu bài, bắt đầu ngay vào đoạn hay.</small></span><span><input type="number" id="tuDG" min="0" max="900" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+        <div class="dong"><span><b>Thời gian hiện</b><small>Từ 8 đến 90 giây, mặc định 16. Nhạc nhỏ dần rồi tắt khi màn chào kết thúc.</small></span><span><input type="number" id="giayDG" min="8" max="90" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
       </div>
     </div>
     <div class="khoi">
@@ -147,11 +155,12 @@
 <input type="file" id="fAnh" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNen" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNhac" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
+<input type="file" id="fNhacDG" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
 <input type="file" id="fNhacLD" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
 <input type="file" id="fXl" accept=".xlsx,.xls,.csv" hidden>
 <script src="../thu-vien/supabase-2.120.0.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
 <script src="../config.js?v=2"></script>
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
-<script src="quan-tri.js?v=15"></script>
+<script src="quan-tri.js?v=16"></script>
 </body></html>
