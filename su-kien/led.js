@@ -243,6 +243,7 @@ function giayChao(i) {
 window.__GIAY = giayChao;
 function phatNhacKhach(i) {
   dungNhacKhach(true);
+  if (window.__DEM_NHAC && window.__DEM_NHAC()) return; // đang phát nhạc đếm ngược: không chồng nhạc riêng của khách
   const k = (window.__DS || [])[i], cd = window.__CD || {};
   if (!k || cd.nhac_khach_bat === false || !window.__daBam) return;
   const a = napNhac(k.nhac); if (!a) return;
@@ -330,6 +331,7 @@ function baoTT() {
 // Nhạc nền riêng của màn Lục Đại Gia Tộc: dùng chung đường phát nhạc chào khách (nhạc nền tắt hẳn rồi trở lại)
 function phatNhacLD(url, tu, giuMs) {
   dungNhacKhach(true);
+  if (window.__DEM_NHAC && window.__DEM_NHAC()) return;
   const cd = window.__CD || {};
   if (!window.__daBam) return;
   const a = napNhac(url); if (!a) return;
@@ -343,6 +345,27 @@ function phatNhacLD(url, tu, giuMs) {
   }, 900));
   p.hen.push(setTimeout(() => { if (dangPhat === p) dungNhacKhach(false); }, Math.max(2000, giuMs - 1200)));
 }
+// ---------- Nhạc đếm ngược: phát sao cho bài kết thúc đúng giờ bắt đầu ----------
+// Mở màn LED muộn giữa chừng thì nhạc vào đúng đoạn khớp với đồng hồ. Khi phát: nhạc nền tắt hẳn, nhạc riêng của khách không phát.
+let demA = null, demDai = 0, demUrl = '', demPhat = false;
+window.__DEM_NHAC = () => demPhat;
+setInterval(() => {
+  const c = window.__CD || {}, url = typeof c.nhac_dem === 'string' && c.nhac_dem.startsWith(KHO) ? c.nhac_dem : '';
+  const tat = () => { if (!demPhat) return; demPhat = false; const a = demA; lamMo(a, a.volume, 0, 900, () => a.pause()); setTimeout(() => { if (!dangPhat) datGiamManh(false); }, 300); };
+  if (!url || c.dem_bat === false) { tat(); return; }
+  if (url !== demUrl) { tat(); demUrl = url; demDai = 0; demA = new Audio(); demA.preload = 'auto'; demA.src = url; demA.addEventListener('loadedmetadata', () => { demDai = demA.duration; }); }
+  if (!demDai || !isFinite(demDai)) return;
+  const tu = Math.max(0, Math.min(demDai - 1, +c.nhac_dem_tu || 0)), dai = demDai - tu, ketThuc = Date.parse(c.bat_dau), batDauPhat = ketThuc - dai * 1000, now = Date.now();
+  if (window.__daBam && now >= batDauPhat && now < ketThuc - 150) {
+    const vt = tu + (now - batDauPhat) / 1000, am = (c.am_luong ?? 60) / 100;
+    if (!demPhat) {
+      demPhat = true; dungNhacKhach(true); datGiamManh(true);
+      clearInterval(demA._mo); demA.volume = 0;
+      try { demA.currentTime = vt; } catch {}
+      demA.play().then(() => lamMo(demA, 0, am, 1500)).catch(() => { demPhat = false; });
+    } else if (!demA.paused && Math.abs(demA.currentTime - vt) > 0.8) { try { demA.currentTime = vt; } catch {} }
+  } else tat();
+}, 300);
 window.__LD = { datGiam: v => datGiam(v), baoTT: () => baoTT(), phatNhac: (u, t, g) => phatNhacLD(u, t, g), dungNhac: n => dungNhacKhach(n) };
 function datKetNoi(v) { ketNoi = v; den.classList.toggle('mat', !v); baoTT(); }
 

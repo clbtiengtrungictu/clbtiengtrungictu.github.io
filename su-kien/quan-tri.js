@@ -431,7 +431,7 @@ function veLed() {
   if (document.activeElement !== $('amLuong')) $('amLuong').value = cd.am_luong; $('amSo').textContent = cd.am_luong;
   if (document.activeElement !== $('amKhach')) $('amKhach').value = cd.am_luong_khach ?? 80; $('amKhachSo').textContent = cd.am_luong_khach ?? 80;
   $('soNhacKhach').textContent = `${ds.filter(k => k.nhac).length} / ${ds.length} khách đã có nhạc. Gắn nhạc trong mục Khách mời, bấm ⋯ rồi Sửa thông tin.`;
-  veDsNhac();
+  veDsNhac(); veDem();
   (KHOI_DOAN || []).forEach(k => k.ve());
   const tuy = cd.nen.startsWith(KHO);
   $('nen').innerHTML = NEN.map(([k, t, s]) => `<button data-nen="${k}" class="${cd.nen === k ? 'chon' : ''}"><img src="${s}" alt="" loading="lazy"><span>${t}</span></button>`).join('')
@@ -460,6 +460,43 @@ $('taiNen').onclick = async () => {
   const url = await lam(async () => len(await xuLyNen(f), 'jpg', 'image/jpeg'));
   if (url) luuCD({ nen: url }, 'Đã đổi sang ảnh nền mới');
 };
+// ---------- Nhạc đếm ngược: bài kết thúc đúng giờ bắt đầu ----------
+let demDai = 0, demUrlDai = '', ngheDem = null;
+function veDem() {
+  if (!cd) return;
+  const url = cd.nhac_dem || '';
+  $('tenNhacDem').textContent = url ? (demDai ? 'Bài dài ' + phut(demDai) : 'Đã có file nhạc') : 'Chưa có file nhạc';
+  $('ngheDem').disabled = $('boNhacDem').disabled = !url;
+  if (document.activeElement !== $('demTu')) $('demTu').value = cd.nhac_dem_tu ?? 0;
+  if (url && url !== demUrlDai) { demUrlDai = url; demDai = 0; const a = new Audio(); a.preload = 'metadata'; a.src = url; a.onloadedmetadata = () => { demDai = a.duration; veDem(); }; }
+  const p = $('lichDem');
+  if (!url) { p.textContent = ''; return; }
+  if (!demDai) { p.textContent = 'Đang đọc độ dài bài…'; return; }
+  const tu = Math.min(Math.max(0, cd.nhac_dem_tu || 0), demDai - 1), dai = demDai - tu, kt = new Date(cd.bat_dau), bd = new Date(kt.getTime() - dai * 1000);
+  const g = d => d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  p.textContent = `Màn LED sẽ bắt đầu phát lúc ${g(bd)} ngày ${bd.toLocaleDateString('vi-VN')}, phát ${phut(dai)} và kết thúc đúng ${g(kt)} khi đồng hồ đếm về 0.` + (cd.dem_bat === false ? ' (Đang tắt đếm ngược nên nhạc sẽ không phát.)' : '');
+}
+$('taiNhacDem').onclick = async () => {
+  const f = await chonFile('fNhacDem'); if (!f) return;
+  const duoi = (/\.(mp3|m4a|ogg)$/i.exec(f.name) || [])[1]?.toLowerCase();
+  if (!duoi) { bao('Chỉ nhận file nhạc MP3, M4A hoặc OGG.', true); return; }
+  if (f.size > 15e6) { bao('File nhạc lớn hơn 15MB. Hãy dùng bản nén nhỏ hơn.', true); return; }
+  bao('Đang tải nhạc lên…');
+  const url = await lam(async () => len(f, duoi, { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg' }[duoi]));
+  if (url) luuCD({ nhac_dem: url }, 'Đã tải nhạc đếm ngược lên');
+};
+const dungNgheDem = () => { if (ngheDem) { ngheDem.pause(); ngheDem = null; } $('ngheDem').textContent = 'Nghe thử'; };
+// Nghe thử 20 giây cuối: đoạn sẽ vang lên ngay trước giờ bắt đầu
+$('ngheDem').onclick = () => {
+  if (ngheDem) { dungNgheDem(); return; }
+  const a = new Audio(cd.nhac_dem); ngheDem = a; a.volume = (cd.am_luong ?? 60) / 100;
+  a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.max(cd.nhac_dem_tu || 0, a.duration - 20); } catch {} a.play().then(() => { $('ngheDem').textContent = 'Dừng'; }).catch(() => { bao('Không phát được file nhạc này.', true); dungNgheDem(); }); }, { once: true });
+  a.addEventListener('ended', dungNgheDem);
+};
+$('boNhacDem').onclick = async () => { if (await xacNhan('Bỏ nhạc đếm ngược?', 'Bỏ nhạc')) { dungNgheDem(); luuCD({ nhac_dem: '' }, 'Đã bỏ nhạc đếm ngược'); } };
+$('demTu').addEventListener('change', () => { const o = $('demTu'); let v = Math.round(+o.value || 0); v = Math.max(0, Math.min(demDai ? Math.floor(demDai) - 5 : 1800, v)); o.value = v; if (v !== cd.nhac_dem_tu) luuCD({ nhac_dem_tu: v }, 'Đã lưu'); });
+$('demTu').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.target.blur(); } });
+
 // ---------- Nhạc nền nhiều bài: phát lần lượt 1 → 2 → … → cuối → lại 1; mỗi bài chọn phát từ giây – đến giây ----------
 const DAI = new Map();
 const phut = g => Math.floor(g / 60) + ':' + String(Math.floor(g % 60)).padStart(2, '0');

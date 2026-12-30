@@ -110,6 +110,10 @@
           <div class="buoc"><button class="nut" data-buoc="-1" aria-label="Giảm">−</button><b id="giay">6</b> giây<button class="nut" data-buoc="1" aria-label="Tăng">+</button></div></div>
         <label class="cong"><input type="checkbox" data-cd="dem_bat"><span><b>Đếm ngược đến giờ bắt đầu</b><small>Đếm theo giờ thật, chỉ chạy trong ngày diễn ra sự kiện; tới giờ thì hiện lại giờ bắt đầu.</small></span></label>
         <div class="dong"><span><b>Giờ bắt đầu</b></span><input type="datetime-local" id="batDau"></div>
+        <div class="dong"><span><b>Nhạc đếm ngược</b><small id="tenNhacDem">Chưa có file nhạc</small></span>
+          <span><button class="nut" id="taiNhacDem">Tải file nhạc lên</button> <button class="nut" id="ngheDem">Nghe thử</button> <button class="nut canh" id="boNhacDem">Bỏ nhạc</button></span></div>
+        <div class="dong"><span><b>Bỏ qua đoạn đầu bài</b><small>Bài phát từ giây này; điểm kết thúc của bài luôn trùng giờ bắt đầu.</small></span><span><input type="number" id="demTu" min="0" max="1800" step="1" inputmode="numeric" class="so-nho"> giây</span></div>
+        <p class="goi-y" id="lichDem" aria-live="polite"></p>
       </div>
       <div class="khoi">
         <h2>Âm thanh</h2>
@@ -158,6 +162,7 @@
 <input type="file" id="fAnh" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNen" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="fNhac" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
+<input type="file" id="fNhacDem" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
 <input type="file" id="fNhacNen" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" multiple hidden>
 <input type="file" id="fNhacDG" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
 <input type="file" id="fNhacLD" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" hidden>
@@ -167,5 +172,5 @@
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
 <script src="doan.js?v=3"></script>
-<script src="quan-tri.js?v=22"></script>
+<script src="quan-tri.js?v=23"></script>
 </body></html>
