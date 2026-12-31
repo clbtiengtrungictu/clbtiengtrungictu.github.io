@@ -17,29 +17,31 @@ window.CK_CHAT = { gan(o) {
     <div class="ct-nhanh">${(o.nhanh || []).map(c => `<button type="button" data-c="${e(c)}">${e(c)}</button>`).join('')}</div>
     <form class="ct-go"><input maxlength="500" placeholder="Nhắn cho cả đội…" aria-label="Nội dung tin nhắn" enterkeyhint="send" autocomplete="off"><button class="ct-gui">Gửi</button></form>
   </div>`;
+  const laToi = m => m.uid === toi && m.trang === trang;
   const ds = vung.querySelector('.ct-ds'), o_ = vung.querySelector('.ct-go input'), tt = vung.querySelector('.ct-tt');
 
   const ve = () => {
     const sat = ds.scrollHeight - ds.scrollTop - ds.clientHeight < 60;
     if (!tin.length) { ds.innerHTML = '<li class="ct-rong">Chưa có tin nhắn. Gõ bên dưới để nhắn cho cả đội.</li>'; return; }
     ds.innerHTML = tin.map((m, i) => {
-      const t = m.uid === toi, lien = i && tin[i - 1].uid === m.uid && new Date(m.luc) - new Date(tin[i - 1].luc) < 120000;
+      const t = laToi(m), lien = i && tin[i - 1].uid === m.uid && tin[i - 1].trang === m.trang && new Date(m.luc) - new Date(tin[i - 1].luc) < 120000;
       return `<li class="${t ? 'toi' : ''}${lien ? ' lien' : ''}">${lien ? '' : `<div class="ct-ai"><b>${t ? 'Bạn' : e(m.ten)}</b><i>${NHAN[m.trang] || ''}</i><time>${gio(m.luc)}</time></div>`}<p>${e(m.noi_dung)}</p></li>`;
     }).join('');
-    if (sat || tin[tin.length - 1]?.uid === toi) ds.scrollTop = ds.scrollHeight;
+    if (sat || (tin.length && laToi(tin[tin.length - 1]))) ds.scrollTop = ds.scrollHeight;
   };
   const tieng = () => {
     try { const A = ac || (ac = new (window.AudioContext || window.webkitAudioContext)()); if (A.state === 'suspended') A.resume();
-      const t = A.currentTime; [[880, 0], [1320, 0.11]].forEach(([f, d]) => { const v = A.createOscillator(), g = A.createGain(); v.frequency.value = f;
-        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.18, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25); v.connect(g).connect(A.destination); v.start(t + d); v.stop(t + d + 0.3); }); } catch {}
+      const t = A.currentTime + 0.02; [[988, 0], [1319, 0.13], [1760, 0.26]].forEach(([f, d]) => { const v = A.createOscillator(), g = A.createGain(); v.type = 'triangle'; v.frequency.value = f;
+        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.5, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.45); v.connect(g).connect(A.destination); v.start(t + d); v.stop(t + d + 0.5); }); } catch {}
     try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch {}
   };
   const them = (rows, baoMoi) => {
     let moi = 0;
-    rows.forEach(r => { if (tin.some(m => m.id === r.id)) return; tin.push(r); if (r.uid !== toi) moi++; cuoi = Math.max(cuoi, r.id); });
+    rows.forEach(r => { if (tin.some(m => m.id === r.id)) return; tin.push(r); if (!laToi(r)) moi++; cuoi = Math.max(cuoi, r.id); });
     if (!moi && !rows.length) return;
     tin.sort((a, b) => a.id - b.id); if (tin.length > 200) tin = tin.slice(-200);
     ve();
+    if (baoMoi && moi && document.hidden) { anTin += moi; document.title = '(' + anTin + ') Tin nhắn mới · ' + tieuDe; }
     if (baoMoi && moi) { tieng(); if (!(o.hien ? o.hien() : true) || document.hidden) { chuaDoc += moi; o.onDem && o.onDem(chuaDoc); } }
   };
   const taiMoi = async baoMoi => {
@@ -67,6 +69,10 @@ window.CK_CHAT = { gan(o) {
     if (!ok) return; const { error } = await sb.rpc('ck_chat_xoa'); if (!error) taiLai();
   };
 
+  const tieuDe = document.title; let anTin = 0;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && anTin) { anTin = 0; document.title = tieuDe; } });
+  const moKhoa = () => { try { const A = ac || (ac = new (window.AudioContext || window.webkitAudioContext)()); if (A.state === 'suspended') A.resume(); } catch {} };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(k => addEventListener(k, moKhoa, { passive: true }));
   (async () => {
     try { const { data } = await sb.auth.getSession(); toi = data?.session?.user?.id || ''; } catch {}
     await taiLai();
