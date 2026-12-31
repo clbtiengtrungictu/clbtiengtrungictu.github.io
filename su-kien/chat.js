@@ -45,6 +45,13 @@ window.CK_CHAT = { gan(o) {
     if (baoMoi && moi) { tieng(); if (!(o.hien ? o.hien() : true) || document.hidden) { chuaDoc += moi; o.onDem && o.onDem(chuaDoc); } }
   };
   const taiMoi = async baoMoi => {
+    if (o.doc) {   // lễ tân đăng nhập bằng mã: lấy tin qua hàm riêng
+      const r = await o.doc(cuoi);
+      if (r.error) { tt.className = 'ct-tt mat'; return; }
+      tt.className = 'ct-tt on';
+      if (cuoi && (r.moiNhat == null || r.moiNhat < cuoi)) { tin = []; cuoi = 0; const r2 = await o.doc(0); if (!r2.error) them(r2.rows || [], false); ve(); return; }
+      them(r.rows || [], baoMoi); return;
+    }
     const q = sb.from('ck_chat').select('id,luc,uid,ten,trang,noi_dung').order('id', { ascending: false }).limit(100);
     const { data, error } = cuoi ? await q.gt('id', cuoi) : await q;
     if (error) { tt.className = 'ct-tt mat'; return; }
@@ -57,7 +64,7 @@ window.CK_CHAT = { gan(o) {
   vung.querySelector('.ct-nhanh').addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (b) gui(b.dataset.c); });
   async function gui(t) {
     dangGui = true; vung.querySelector('.ct-gui').disabled = true;
-    const { error } = await sb.rpc('ck_chat_gui', { p_noi_dung: t, p_trang: trang });
+    const { error } = o.gui ? { error: await o.gui(t) } : await sb.rpc('ck_chat_gui', { p_noi_dung: t, p_trang: trang });
     dangGui = false; vung.querySelector('.ct-gui').disabled = false;
     if (error) { o_.value = t; o_.placeholder = 'Chưa gửi được: ' + (error.message || 'lỗi mạng'); o_.classList.add('loi'); setTimeout(() => { o_.placeholder = 'Nhắn cho cả đội…'; o_.classList.remove('loi'); }, 4000); return; }
     if (o_.value.trim() === t) o_.value = '';
@@ -74,8 +81,9 @@ window.CK_CHAT = { gan(o) {
   const moKhoa = () => { try { const A = ac || (ac = new (window.AudioContext || window.webkitAudioContext)()); if (A.state === 'suspended') A.resume(); } catch {} };
   ['pointerdown', 'keydown', 'touchstart'].forEach(k => addEventListener(k, moKhoa, { passive: true }));
   (async () => {
-    try { const { data } = await sb.auth.getSession(); toi = data?.session?.user?.id || ''; } catch {}
+    if (o.toi) toi = o.toi; else try { const { data } = await sb.auth.getSession(); toi = data?.session?.user?.id || ''; } catch {}
     await taiLai();
+    if (o.khongRealtime) { setInterval(() => { if (navigator.onLine && !document.hidden) taiMoi(true); }, o.chuKy || 3000); addEventListener('online', () => taiMoi(true)); return; }
     sb.channel('ck-chat-' + trang)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ck_chat' }, p => them([p.new], true))
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'ck_chat' }, () => { clearTimeout(henXoa); henXoa = setTimeout(taiLai, 300); })

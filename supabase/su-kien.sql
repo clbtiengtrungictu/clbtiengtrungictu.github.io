@@ -353,3 +353,184 @@ do $$ begin
     alter publication supabase_realtime add table public.ck_chat; end if;
 end $$;
 notify pgrst, 'reload schema';
+
+-- ============ Lễ tân đăng nhập bằng mã (không cần tài khoản CLB) ============
+-- Chủ nhiệm, Phó nhập họ tên lễ tân ở trang quản trị, hệ thống sinh mã 6 số. Lễ tân mở trang lễ tân, nhập mã là dùng được:
+-- check-in, hoàn tác, chào lại, nhắn tin. Đổi mã hoặc xóa lễ tân thì máy đang dùng mã đó bị đẩy ra ngay.
+create table if not exists public.ck_le_tan (
+  id uuid primary key default gen_random_uuid(),
+  ten text not null,
+  ma text not null unique,
+  tao timestamptz not null default now()
+);
+alter table public.ck_le_tan drop constraint if exists ck_le_tan_hop_le;
+alter table public.ck_le_tan add constraint ck_le_tan_hop_le check (char_length(btrim(ten)) between 1 and 80 and ma ~ '^[0-9]{6}$');
+create table if not exists public.ck_lt_phien (
+  token text primary key,
+  le_tan_id uuid not null references public.ck_le_tan(id) on delete cascade,
+  tao timestamptz not null default now(),
+  lan_cuoi timestamptz not null default now()
+);
+create table if not exists public.ck_lt_sai (id bigint generated always as identity primary key, ip text not null, luc timestamptz not null default now());
+create index if not exists ck_lt_sai_ip on public.ck_lt_sai (ip, luc);
+alter table public.ck_le_tan enable row level security;
+alter table public.ck_lt_phien enable row level security;
+alter table public.ck_lt_sai enable row level security;
+revoke all on public.ck_le_tan, public.ck_lt_phien, public.ck_lt_sai from anon, authenticated;
+
+-- Kiểm tra phiên lễ tân; trả về lễ tân hoặc báo lỗi (dùng nội bộ)
+create or replace function public.ck_lt_kiem(p_phien text) returns public.ck_le_tan
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan;
+begin
+  select t.* into l from public.ck_lt_phien p join public.ck_le_tan t on t.id = p.le_tan_id
+    where p.token = p_phien and p.lan_cuoi > now() - interval '3 days';
+  if not found then raise exception 'Phiên đăng nhập lễ tân đã hết hoặc mã đã bị đổi. Nhập lại mã.'; end if;
+  update public.ck_lt_phien set lan_cuoi = now() where token = p_phien and lan_cuoi < now() - interval '15 seconds';
+  return l;
+end $$;
+
+create or replace function public.ck_lt_vao(p_ma text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare h json := nullif(current_setting('request.headers', true), '')::json; v_ip text; l public.ck_le_tan; tk text;
+begin
+  v_ip := left(coalesce(nullif(btrim(split_part(h ->> 'x-forwarded-for', ',', 1)), ''), h ->> 'cf-connecting-ip', h ->> 'x-real-ip', 'khong-ro'), 80);
+  delete from public.ck_lt_sai where luc < now() - interval '1 day';
+  if (select count(*) from public.ck_lt_sai where ip = v_ip and luc > now() - interval '15 minutes') >= 10
+     or (select count(*) from public.ck_lt_sai where luc > now() - interval '15 minutes') >= 300 then
+    return jsonb_build_object('loi', 'Nhập sai quá nhiều lần. Đợi 15 phút rồi thử lại, hoặc nhờ ban tổ chức kiểm tra mã.'); end if;
+  select * into l from public.ck_le_tan where ma = btrim(coalesce(p_ma, ''));
+  -- Ghi lần nhập sai rồi trả lỗi (không raise để lần ghi không bị hủy)
+  if not found then insert into public.ck_lt_sai (ip) values (v_ip); return jsonb_build_object('loi', 'Mã đăng nhập không đúng'); end if;
+  tk := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  insert into public.ck_lt_phien (token, le_tan_id) values (tk, l.id);
+  return jsonb_build_object('phien', tk, 'id', l.id, 'ten', l.ten);
+end $$;
+
+create or replace function public.ck_lt_ai(p_phien text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan := public.ck_lt_kiem(p_phien);
+begin return jsonb_build_object('id', l.id, 'ten', l.ten); end $$;
+
+create or replace function public.ck_lt_ra(p_phien text) returns void
+language sql security definer set search_path = '' as $$ delete from public.ck_lt_phien where token = p_phien $$;
+
+create or replace function public.ck_lt_check_in(p_phien text, p_id uuid, p_luc timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan := public.ck_lt_kiem(p_phien); v public.ck_khach;
+begin
+  select * into v from public.ck_khach where id = p_id for update;
+  if not found then raise exception 'Không tìm thấy khách'; end if;
+  if v.den_luc is not null then return jsonb_build_object('da_den', true, 'luc', v.den_luc); end if;
+  update public.ck_khach set den_luc = case when p_luc is null then now() else least(greatest(p_luc, now() - interval '1 day'), now()) end, den_boi = null
+    where id = p_id returning * into v;
+  insert into public.ck_luot (khach_id, loai) values (p_id, 'vao');
+  return jsonb_build_object('da_den', false, 'luc', v.den_luc);
+end $$;
+
+create or replace function public.ck_lt_huy(p_phien text, p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan := public.ck_lt_kiem(p_phien);
+begin
+  update public.ck_khach set den_luc = null, den_boi = null where id = p_id;
+  if not found then raise exception 'Không tìm thấy khách'; end if;
+  insert into public.ck_luot (khach_id, loai) values (p_id, 'huy');
+end $$;
+
+create or replace function public.ck_lt_chao_lai(p_phien text, p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan := public.ck_lt_kiem(p_phien);
+begin
+  if not exists (select 1 from public.ck_khach where id = p_id and den_luc is not null) then raise exception 'Khách chưa check-in'; end if;
+  insert into public.ck_luot (khach_id, loai) values (p_id, 'chao_lai');
+end $$;
+
+create or replace function public.ck_lt_chat_gui(p_phien text, p_noi_dung text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan := public.ck_lt_kiem(p_phien); t text := btrim(coalesce(p_noi_dung, '')); i bigint;
+begin
+  if t = '' then raise exception 'Tin nhắn trống'; end if;
+  if char_length(t) > 500 then raise exception 'Tin nhắn dài quá 500 ký tự'; end if;
+  if (select count(*) from public.ck_chat where uid = l.id and luc > now() - interval '1 minute') >= 30 then
+    raise exception 'Gửi nhanh quá, đợi một chút rồi gửi tiếp'; end if;
+  insert into public.ck_chat (uid, ten, trang, noi_dung) values (l.id, left(l.ten, 80), 'le_tan', t) returning id into i;
+  return i;
+end $$;
+
+-- Lễ tân dùng mã không nhận tin tức thì được nên lấy tin mới vài giây một lần; "moi_nhat" để biết khi tin đã bị xóa
+create or replace function public.ck_lt_chat_doc(p_phien text, p_sau bigint default 0) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan := public.ck_lt_kiem(p_phien);
+begin
+  return jsonb_build_object('moi_nhat', (select max(id) from public.ck_chat),
+    'ds', coalesce((select jsonb_agg(to_jsonb(x) order by x.id) from (select id, luc, uid, ten, trang, noi_dung from public.ck_chat where id > coalesce(p_sau, 0) order by id desc limit 100) x), '[]'::jsonb));
+end $$;
+
+-- Quản lý lễ tân (Chủ nhiệm, Phó)
+create or replace function public.ck_lt_ma_ngau_nhien() returns text
+language plpgsql security definer set search_path = '' as $$
+declare m text;
+begin
+  loop
+    m := lpad((floor(random() * 900000) + 100000)::int::text, 6, '0');
+    exit when not exists (select 1 from public.ck_le_tan where ma = m);
+  end loop;
+  return m;
+end $$;
+
+create or replace function public.ck_lt_ds() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm quản lý lễ tân'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'ten', t.ten, 'ma', t.ma, 'tao', t.tao,
+      'lan_cuoi', (select max(p.lan_cuoi) from public.ck_lt_phien p where p.le_tan_id = t.id),
+      'so_may', (select count(*) from public.ck_lt_phien p where p.le_tan_id = t.id and p.lan_cuoi > now() - interval '2 minutes')) order by t.tao)
+    from public.ck_le_tan t), '[]'::jsonb);
+end $$;
+
+create or replace function public.ck_lt_them(p_ten text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l public.ck_le_tan;
+begin
+  if not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm quản lý lễ tân'; end if;
+  if char_length(btrim(coalesce(p_ten, ''))) not between 1 and 80 then raise exception 'Họ tên từ 1 đến 80 ký tự'; end if;
+  if (select count(*) from public.ck_le_tan) >= 50 then raise exception 'Tối đa 50 lễ tân'; end if;
+  insert into public.ck_le_tan (ten, ma) values (btrim(p_ten), public.ck_lt_ma_ngau_nhien()) returning * into l;
+  return to_jsonb(l);
+end $$;
+
+create or replace function public.ck_lt_sua(p_id uuid, p_ten text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm quản lý lễ tân'; end if;
+  if char_length(btrim(coalesce(p_ten, ''))) not between 1 and 80 then raise exception 'Họ tên từ 1 đến 80 ký tự'; end if;
+  update public.ck_le_tan set ten = btrim(p_ten) where id = p_id;
+end $$;
+
+create or replace function public.ck_lt_doi_ma(p_id uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare m text;
+begin
+  if not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm quản lý lễ tân'; end if;
+  m := public.ck_lt_ma_ngau_nhien();
+  update public.ck_le_tan set ma = m where id = p_id;
+  if not found then raise exception 'Không tìm thấy lễ tân'; end if;
+  delete from public.ck_lt_phien where le_tan_id = p_id;
+  return m;
+end $$;
+
+create or replace function public.ck_lt_xoa(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm quản lý lễ tân'; end if;
+  delete from public.ck_le_tan where id = p_id;
+end $$;
+
+revoke all on function public.ck_lt_kiem(text), public.ck_lt_ma_ngau_nhien() from public, anon, authenticated;
+revoke all on function public.ck_lt_vao(text), public.ck_lt_ai(text), public.ck_lt_ra(text), public.ck_lt_check_in(text, uuid, timestamptz), public.ck_lt_huy(text, uuid),
+  public.ck_lt_chao_lai(text, uuid), public.ck_lt_chat_gui(text, text), public.ck_lt_chat_doc(text, bigint),
+  public.ck_lt_ds(), public.ck_lt_them(text), public.ck_lt_sua(uuid, text), public.ck_lt_doi_ma(uuid), public.ck_lt_xoa(uuid) from public;
+grant execute on function public.ck_lt_vao(text), public.ck_lt_ai(text), public.ck_lt_ra(text), public.ck_lt_check_in(text, uuid, timestamptz), public.ck_lt_huy(text, uuid),
+  public.ck_lt_chao_lai(text, uuid), public.ck_lt_chat_gui(text, text), public.ck_lt_chat_doc(text, bigint) to anon, authenticated;
+grant execute on function public.ck_lt_ds(), public.ck_lt_them(text), public.ck_lt_sua(uuid, text), public.ck_lt_doi_ma(uuid), public.ck_lt_xoa(uuid) to authenticated;
+notify pgrst, 'reload schema';

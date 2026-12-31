@@ -718,12 +718,49 @@ $('ndLogo').addEventListener('click', async ev => {
   if (url) luuCD({ ['logo_' + b.dataset.lg]: url }, 'Đã đổi logo trên màn LED');
 });
 
+// ---------- Tài khoản lễ tân (đăng nhập bằng mã) ----------
+let dsLT = [];
+const LINK_LT = new URL('le-tan.html', location.href).href;
+const chep = async (txt, ok) => { try { await navigator.clipboard.writeText(txt); bao(ok); } catch { bao('Không chép được, hãy bôi đen rồi chép tay.', true); } };
+const maDep = m => String(m).replace(/^(\d{3})(\d{3})$/, '$1 $2');
+function veLT() {
+  $('nLt').textContent = dsLT.length;
+  $('ltLink').textContent = LINK_LT;
+  const tg = t => { const d = new Date(t); return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }); };
+  $('ltDs').innerHTML = dsLT.length ? dsLT.map(l => `<li>
+      <b>${e(l.ten)}</b>
+      <span class="lt-ma" title="Mã đăng nhập">${maDep(l.ma)}</span>
+      <span class="lt-tt${l.so_may ? ' on' : ''}">${l.so_may ? `Đang dùng${l.so_may > 1 ? ` trên ${l.so_may} máy` : ''}` : l.lan_cuoi ? 'Dùng lần cuối ' + tg(l.lan_cuoi) : 'Chưa đăng nhập'}</span>
+      <span class="lt-nut"><button class="nut be" data-lt="nhan" data-id="${e(l.id)}">Chép lời nhắn</button><button class="nut be" data-lt="ma" data-id="${e(l.id)}">Đổi mã</button><button class="nut be canh" data-lt="xoa" data-id="${e(l.id)}">Xóa</button></span>
+    </li>`).join('') : '<li class="rong">Chưa có lễ tân nào. Nhập họ tên ở trên để tạo mã đăng nhập.</li>';
+}
+async function taiLT() { try { dsLT = kq(await sb.rpc('ck_lt_ds')) || []; veLT(); } catch (x) { if (tab === 'lt') bao(loiVN(x), true); } }
+$('ltChep').onclick = () => chep(LINK_LT, 'Đã chép link trang lễ tân');
+$('ltForm').addEventListener('submit', async ev => {
+  ev.preventDefault(); const o = $('ltTen'), ten = o.value.trim(); if (!ten) { o.focus(); return; }
+  try { const l = kq(await sb.rpc('ck_lt_them', { p_ten: ten })); o.value = ''; bao(`Đã tạo mã ${maDep(l.ma)} cho ${l.ten}`); await taiLT(); o.focus(); } catch (x) { bao(loiVN(x), true); }
+});
+$('ltDs').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-lt]'); if (!b) return; const l = dsLT.find(x => x.id === b.dataset.id); if (!l) return;
+  if (b.dataset.lt === 'nhan') return chep(`Chào ${l.ten}, đây là thông tin đăng nhập trang lễ tân check-in Kỷ niệm 3 năm CLB Tiếng Trung ICTU:\nLink: ${LINK_LT}\nMã đăng nhập: ${l.ma}`, `Đã chép lời nhắn cho ${l.ten}, dán vào Zalo hoặc Messenger để gửi`);
+  if (b.dataset.lt === 'ma') {
+    if (!await xacNhan({ tieuDe: `Đổi mã của ${l.ten}?`, noiDung: 'Mã cũ hết hiệu lực, máy đang dùng mã cũ bị đăng xuất ngay. Nhớ gửi mã mới cho bạn ấy.', nut: 'Đổi mã' })) return;
+    try { const m = kq(await sb.rpc('ck_lt_doi_ma', { p_id: l.id })); bao(`Mã mới của ${l.ten}: ${maDep(m)}`); taiLT(); } catch (x) { bao(loiVN(x), true); }
+  }
+  if (b.dataset.lt === 'xoa') {
+    if (!await xacNhan({ tieuDe: `Xóa lễ tân ${l.ten}?`, noiDung: 'Mã đăng nhập bị thu hồi, máy đang dùng bị đăng xuất ngay. Các lượt check-in đã làm vẫn giữ nguyên.', nut: 'Xóa', nguyHiem: true })) return;
+    try { kq(await sb.rpc('ck_lt_xoa', { p_id: l.id })); bao(`Đã xóa ${l.ten}`); taiLT(); } catch (x) { bao(loiVN(x), true); }
+  }
+});
+setInterval(() => { if (tab === 'lt' && !document.hidden && sb) taiLT(); }, 15000);
+
 // ---------- Tab, đồng bộ ----------
 function veTat() { veDk(); veKh(); veLed(); }
 document.querySelector('.tab').addEventListener('click', ev => {
   const b = ev.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab;
   document.querySelectorAll('.tab button').forEach(x => { x.classList.toggle('chon', x === b); x.setAttribute('aria-selected', x === b); });
-  ['dk', 'kh', 'led'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
+  ['dk', 'kh', 'led', 'lt'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
+  if (tab === 'lt') taiLT();
   try { history.replaceState(null, '', '#' + tab); } catch {}
 });
 async function taiHet() {
@@ -744,7 +781,8 @@ async function taiHet() {
     if (!ok) { document.body.innerHTML = '<div class="ngoai"><h1>Tài khoản chưa có quyền</h1><p>Tài khoản này chưa được giao quyền "Sự kiện". Nhờ Chủ nhiệm bật quyền trong mục phân quyền, rồi tải lại trang.</p><a class="nut" href="../">Về trang quản trị</a></div>'; return; }
     await taiHet();
   } catch (x) { document.body.innerHTML = `<div class="ngoai"><h1>Chưa mở được trang</h1><p>${e(loiVN(x))}</p><a class="nut" href="">Tải lại</a></div>`; return; }
-  const h = (location.hash || '').slice(1); if (['kh', 'led'].includes(h)) document.querySelector(`[data-tab="${h}"]`).click();
+  taiLT();
+  const h = (location.hash || '').slice(1); if (['kh', 'led', 'lt'].includes(h)) document.querySelector(`[data-tab="${h}"]`).click();
   // Live chat với lễ tân: tin mới khi đang ở tab khác thì hiện số đỏ trên tab "Điều khiển"
   if (window.CK_CHAT) {
     const chat = CK_CHAT.gan({ sb, trang: 'quan_tri', vung: $('chatQT'), coXoa: true,

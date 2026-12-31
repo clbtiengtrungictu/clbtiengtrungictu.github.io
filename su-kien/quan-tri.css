@@ -231,3 +231,20 @@
 /* Live chat */
 .khoi-chat{padding:0;border:0;background:none;height:460px}
 .tab i.chat-dem{background:#d23a3a;color:#fff;font-weight:700}
+
+/* Tài khoản lễ tân */
+.lt-them{display:flex;gap:10px;margin-bottom:12px}
+.lt-them input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 14px;border:2px solid var(--vien);border-radius:12px;background:#fff}
+.lt-them input:focus{outline:none;border-color:var(--do2)}
+.lt-link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#fbf5ea;border:1px dashed var(--vien);margin-bottom:14px;font-size:14px;color:var(--mo)}
+.lt-link code{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--chu);font-size:14px}
+.lt-ds{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lt-ds li{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--vien);border-radius:12px;background:#fff}
+.lt-ds li.rong{display:block;text-align:center;color:var(--mo);border-style:dashed;background:none}
+.lt-ds b{font-size:16px;overflow-wrap:anywhere}
+.lt-ma{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--do);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lt-tt{font-size:13px;color:var(--mo);display:flex;align-items:center;gap:6px}
+.lt-tt::before{content:"";width:8px;height:8px;border-radius:50%;background:#c9bcae;flex:none}
+.lt-tt.on{color:#1f7a4d;font-weight:600}.lt-tt.on::before{background:#1f9d5a;box-shadow:0 0 0 3px rgba(31,157,90,.18)}
+.lt-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:720px){.lt-ds li{grid-template-columns:1fr auto}.lt-tt{grid-column:1/-1}.lt-nut{grid-column:1/-1;justify-content:flex-start}}

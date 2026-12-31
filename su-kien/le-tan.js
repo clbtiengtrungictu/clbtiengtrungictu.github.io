@@ -3,7 +3,7 @@
 'use strict';
 const CH = window.CAU_HINH || {};
 const KHO_ANH = 'https://tbmauxgqwnqffuoqpclm.supabase.co/storage/v1/object/public/su-kien/';
-const K_HANG = 'ck_hang_v1', K_DS = 'ck_ds_v1';
+const K_HANG = 'ck_hang_v1', K_DS = 'ck_ds_v1', K_LT = 'ck_lt_phien_v1';
 const $ = s => document.getElementById(s);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
@@ -11,7 +11,7 @@ const gio = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minu
 const docKho = (k, md) => { try { return JSON.parse(localStorage.getItem(k)) ?? md; } catch { return md; } };
 const ghiKho = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-let sb, ds = docKho(K_DS, []), hang = docKho(K_HANG, []), loc = 'chua', dangGui = false, ketNoi = 'dang', moId = null, henBao;
+let sb, lt = null, ds = docKho(K_DS, []), hang = docKho(K_HANG, []), loc = 'chua', dangGui = false, ketNoi = 'dang', moId = null, henBao;
 
 function ngoai(h) { document.body.innerHTML = `<div class="ngoai">${h}</div>`; }
 if (window.top !== window.self) { ngoai('<h1>Không mở được trong khung</h1><p>Hãy mở trang này trong cửa sổ riêng.</p>'); return; }
@@ -56,6 +56,52 @@ async function taiDs() {
   apHang(); ghiKho(K_DS, ds); ve();
 }
 
+// ---------- Gọi máy chủ: tài khoản CLB hoặc lễ tân đăng nhập bằng mã ----------
+const api = {
+  vao: (id, luc) => lt ? sb.rpc('ck_lt_check_in', { p_phien: lt.phien, p_id: id, p_luc: luc }) : sb.rpc('ck_vao', { p_id: id, p_luc: luc }),
+  huy: id => lt ? sb.rpc('ck_lt_huy', { p_phien: lt.phien, p_id: id }) : sb.rpc('ck_huy', { p_id: id }),
+  chao: id => lt ? sb.rpc('ck_lt_chao_lai', { p_phien: lt.phien, p_id: id }) : sb.rpc('ck_lenh', { p_loai: 'chao_lai', p_id: id }),
+};
+const hetPhien = er => /Phiên đăng nhập lễ tân/i.test(er?.message || '');
+function dangXuat(bao) { try { localStorage.removeItem(K_LT); } catch {} if (bao) sessionStorage.setItem('ck_lt_bao', bao); location.reload(); }
+
+// Hộp nhập mã đăng nhập lễ tân. Trả về { phien, id, ten } khi đăng nhập xong.
+async function dangNhapMa() {
+  const cu = docKho(K_LT, null);
+  if (cu?.phien) {
+    const { data, error } = await sb.rpc('ck_lt_ai', { p_phien: cu.phien });
+    if (!error) { cu.ten = data.ten; cu.id = data.id; ghiKho(K_LT, cu); return cu; }
+    if (loiMang(error)) return cu;   // mất mạng: tạm tin phiên đã lưu
+    try { localStorage.removeItem(K_LT); } catch {}
+  }
+  return new Promise(xong => {
+    const n = document.createElement('div');
+    n.className = 'chan lt-chan';
+    const baoTruoc = sessionStorage.getItem('ck_lt_bao') || ''; sessionStorage.removeItem('ck_lt_bao');
+    n.innerHTML = `<form class="the-chan lt-dn" role="dialog" aria-modal="true" aria-labelledby="ltT" novalidate>
+      <h2 id="ltT">Đăng nhập lễ tân</h2>
+      <p>Nhập mã 6 số ban tổ chức đã gửi cho bạn.</p>
+      <input id="ltMa" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••" aria-label="Mã đăng nhập">
+      <p class="lt-loi" id="ltLoi" role="alert">${e(baoTruoc)}</p>
+      <button class="nut chinh" id="ltVao">Vào trang lễ tân</button>
+      <a class="lt-tk" href="../">Ban Chủ nhiệm: đăng nhập bằng tài khoản CLB</a>
+    </form>`;
+    document.body.appendChild(n);
+    const o = n.querySelector('#ltMa'), loi = n.querySelector('#ltLoi'), nut = n.querySelector('#ltVao');
+    o.addEventListener('input', () => { o.value = o.value.replace(/\D/g, '').slice(0, 6); loi.textContent = ''; });
+    setTimeout(() => o.focus(), 50);
+    n.querySelector('form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      if (!/^\d{6}$/.test(o.value)) { loi.textContent = 'Mã gồm đúng 6 chữ số.'; o.focus(); return; }
+      nut.disabled = true; nut.textContent = 'Đang kiểm tra…';
+      const { data, error } = await sb.rpc('ck_lt_vao', { p_ma: o.value });
+      nut.disabled = false; nut.textContent = 'Vào trang lễ tân';
+      if (error || data?.loi) { loi.textContent = error ? (loiMang(error) ? 'Chưa có mạng, kiểm tra Wi-Fi hoặc 4G rồi thử lại.' : error.message) : data.loi; o.select(); return; }
+      ghiKho(K_LT, data); n.remove(); xong(data);
+    });
+  });
+}
+
 // ---------- Kết nối ----------
 const loiMang = er => !navigator.onLine || /fetch|network|load failed|timeout|abort/i.test(er?.message || '') || (er?.status >= 500);
 function veMang() {
@@ -71,9 +117,10 @@ async function guiBu() {
   try {
     while (hang.length) {
       const h = hang[0];
-      const { error } = await sb.rpc('ck_vao', { p_id: h.id, p_luc: h.luc });
+      const { error } = await api.vao(h.id, h.luc);
       if (error) {
         if (loiMang(error)) { ketNoi = 'mat'; break; }
+        if (hetPhien(error)) { dangXuat('Mã đăng nhập đã bị đổi hoặc thu hồi. Nhập mã mới để gửi tiếp các lượt check-in đang chờ.'); return; }
         hang.shift(); ghiKho(K_HANG, hang);
         const k = ds.find(x => x.id === h.id); bao(`Không gửi được check-in${k ? ' của ' + k.ten : ''}: ${error.message}`, true);
         if (/quyền/i.test(error.message)) break;
@@ -89,8 +136,9 @@ async function checkIn(id) {
   const k = ds.find(x => x.id === id); if (!k || k.den_luc) return;
   const luc = new Date().toISOString();
   k.den_luc = luc; dongThe(); ve();
-  const { data, error } = await sb.rpc('ck_vao', { p_id: id, p_luc: luc });
+  const { data, error } = await api.vao(id, luc);
   if (error) {
+    if (hetPhien(error)) { hang.push({ id, luc }); ghiKho(K_HANG, hang); dangXuat('Mã đăng nhập đã bị đổi hoặc thu hồi. Nhập mã mới, lượt check-in vừa rồi sẽ được gửi tiếp.'); return; }
     if (loiMang(error)) { hang.push({ id, luc }); ghiKho(K_HANG, hang); ketNoi = 'mat'; veMang(); ve(); bao(`Đã ghi ${k.ten}. Máy sẽ tự gửi khi có mạng.`); return; }
     k.den_luc = null; ve(); bao(error.message, true); return;
   }
@@ -104,15 +152,17 @@ async function huy(id, nhanh) {
   const k = ds.find(x => x.id === id); if (!k) return;
   if (choGui(id)) { hang = hang.filter(h => h.id !== id); ghiKho(K_HANG, hang); k.den_luc = null; dongThe(); veMang(); ve(); bao(`Đã hoàn tác ${k.ten}`); return; }
   if (!nhanh && !await xacNhan({ tieuDe: `Hoàn tác check-in của ${k.ten}?`, noiDung: 'Khách sẽ trở về "Chưa đến" và ô trên màn LED tắt sáng.', nut: 'Hoàn tác' })) return;
-  const { error } = await sb.rpc('ck_huy', { p_id: id });
-  if (error) { bao(loiMang(error) ? 'Cần có mạng để hoàn tác. Thử lại sau ít giây.' : error.message, true); return; }
+  const { error } = await api.huy(id);
+  if (error) {
+    if (hetPhien(error)) return dangXuat('Mã đăng nhập đã bị đổi hoặc thu hồi.'); bao(loiMang(error) ? 'Cần có mạng để hoàn tác. Thử lại sau ít giây.' : error.message, true); return; }
   k.den_luc = null; ghiKho(K_DS, ds); dongThe(); ve(); bao(`Đã hoàn tác ${k.ten}`);
 }
 
 async function chaoLai(id) {
   const k = ds.find(x => x.id === id); if (!k) return;
-  const { error } = await sb.rpc('ck_lenh', { p_loai: 'chao_lai', p_id: id });
-  if (error) { bao(loiMang(error) ? 'Cần có mạng để chào lại.' : error.message, true); return; }
+  const { error } = await api.chao(id);
+  if (error) {
+    if (hetPhien(error)) return dangXuat('Mã đăng nhập đã bị đổi hoặc thu hồi.'); bao(loiMang(error) ? 'Cần có mạng để chào lại.' : error.message, true); return; }
   dongThe(); bao(`Màn LED sẽ chào lại ${k.ten}`);
 }
 
@@ -144,21 +194,34 @@ function bao(chu, loi, nut, fn) {
     if (!window.supabase || !CH.SUPABASE_URL) throw new Error('Không tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.');
     sb = window.supabase.createClient(CH.SUPABASE_URL, CH.SUPABASE_KEY);
     const { data: { session } } = await sb.auth.getSession();
-    if (!session && navigator.onLine) {
-      ngoai('<h1>Cần đăng nhập</h1><p>Mở trang quản trị CLB, đăng nhập bằng tài khoản Ban Chủ nhiệm, rồi quay lại trang này.</p><a class="nut chinh" href="../">Mở trang quản trị</a> <button class="nut" id="tl">Tải lại</button>');
-      document.getElementById('tl').onclick = () => location.reload(); return;
+    // Tài khoản CLB có quyền "Sự kiện" thì vào thẳng; không thì đăng nhập bằng mã lễ tân
+    let coTK = false;
+    if (session && !docKho(K_LT, null)) {
+      if (!navigator.onLine) coTK = true;
+      else { const { data: ok, error } = await sb.rpc('co_quyen', { k: 'su_kien' }); coTK = !error && !!ok; }
     }
-    if (navigator.onLine) {
-      const { data: ok, error } = await sb.rpc('co_quyen', { k: 'su_kien' });
-      if (!error && !ok) { ngoai('<h1>Tài khoản chưa có quyền</h1><p>Tài khoản này chưa được giao quyền "Sự kiện". Nhờ Chủ nhiệm bật quyền trong mục phân quyền, rồi tải lại trang.</p><a class="nut" href="../">Về trang quản trị</a>'); return; }
-    }
+    if (!coTK) lt = await dangNhapMa();
   } catch (x) { ngoai(`<h1>Chưa mở được trang</h1><p>${e(x.message)}</p><button class="nut" id="tl">Tải lại</button>`); document.getElementById('tl').onclick = () => location.reload(); return; }
 
   apHang(); ve(); veMang();
+  if (lt) {
+    const t = document.querySelector('.tieu');
+    const b = document.createElement('button'); b.className = 'ra-lt'; b.type = 'button';
+    b.innerHTML = `Lễ tân: <b>${e(lt.ten)}</b> · Đăng xuất`;
+    b.onclick = async () => { if (!await xacNhan({ tieuDe: 'Đăng xuất khỏi trang lễ tân?', noiDung: 'Lần sau vào lại cần nhập mã đăng nhập.', nut: 'Đăng xuất' })) return; sb.rpc('ck_lt_ra', { p_phien: lt.phien }).then(() => dangXuat(), () => dangXuat()); };
+    t.appendChild(b);
+    // 30 giây kiểm tra mã một lần: bị đổi mã hoặc xóa thì đăng xuất ngay
+    setInterval(async () => { if (!navigator.onLine) return; const { error } = await sb.rpc('ck_lt_ai', { p_phien: lt.phien }); if (error && hetPhien(error)) dangXuat('Mã đăng nhập đã bị đổi hoặc thu hồi. Nhập mã mới để tiếp tục.'); }, 30000);
+  }
   // Live chat với quản trị (thay bộ đàm)
   if (window.CK_CHAT) {
     const rong = matchMedia('(min-width:1100px)'), dock = $('chatDock');
-    const chat = CK_CHAT.gan({ sb, trang: 'le_tan', vung: dock,
+    const maLT = lt ? {
+      toi: lt.id, khongRealtime: true, chuKy: 3000,
+      doc: async sau => { const { data, error } = await sb.rpc('ck_lt_chat_doc', { p_phien: lt.phien, p_sau: sau }); if (error) { if (hetPhien(error)) dangXuat('Mã đăng nhập đã bị đổi hoặc thu hồi.'); return { error }; } return { rows: data.ds, moiNhat: data.moi_nhat }; },
+      gui: async t => (await sb.rpc('ck_lt_chat_gui', { p_phien: lt.phien, p_noi_dung: t })).error,
+    } : {};
+    const chat = CK_CHAT.gan({ sb, trang: 'le_tan', vung: dock, ...maLT,
       nhanh: ['Đã nhận', 'Khách VIP vừa tới', 'Cần thêm người ở bàn lễ tân', 'Không tìm thấy tên khách', 'Màn LED chưa chào'],
       hien: () => rong.matches || dock.classList.contains('mo'), onDem: n => { $('chatDem').hidden = !n; $('chatDem').textContent = n; } });
     $('chatNut').onclick = () => { dock.classList.add('mo'); chat.daDoc(); };

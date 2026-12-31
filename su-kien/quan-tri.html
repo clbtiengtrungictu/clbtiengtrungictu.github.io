@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#7a0f1c">
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="le-tan.css?v=7">
-<link rel="stylesheet" href="quan-tri.css?v=18">
+<link rel="stylesheet" href="le-tan.css?v=10">
+<link rel="stylesheet" href="quan-tri.css?v=19">
 <link rel="stylesheet" href="chat.css?v=1">
 </head><body class="qt">
 <header class="dau">
@@ -25,6 +25,7 @@
   <button role="tab" data-tab="dk" class="chon">Điều khiển <i id="nChat" class="chat-dem" hidden></i></button>
   <button role="tab" data-tab="kh">Khách mời <i id="nKh">0</i></button>
   <button role="tab" data-tab="led">Màn LED</button>
+  <button role="tab" data-tab="lt">Lễ tân <i id="nLt">0</i></button>
 </nav>
 <main>
   <section id="tab-dk">
@@ -69,6 +70,16 @@
       <thead><tr><th>Ảnh</th><th>Họ tên / Tên CLB</th><th>Đơn vị</th><th>Nhóm</th><th>Vị trí</th><th>Trạng thái</th><th class="tac">Thao tác</th><th></th></tr></thead>
       <tbody id="bang"></tbody>
     </table></div>
+  </section>
+
+  <section id="tab-lt" hidden>
+    <div class="khoi">
+      <h2>Tài khoản lễ tân</h2>
+      <p class="goi-y">Nhập họ tên từng bạn lễ tân, hệ thống tạo mã đăng nhập 6 số. Gửi cho bạn ấy link trang lễ tân và mã. Lễ tân chỉ check-in, hoàn tác, chào lại khách và nhắn tin được, không vào được trang quản trị. Đổi mã hoặc xóa thì máy đang dùng mã đó bị đăng xuất ngay.</p>
+      <form id="ltForm" class="lt-them" autocomplete="off"><input id="ltTen" maxlength="80" placeholder="Họ tên lễ tân, ví dụ: Nguyễn Thị Lan" aria-label="Họ tên lễ tân"><button class="nut chinh">Thêm lễ tân</button></form>
+      <div class="lt-link"><span>Link trang lễ tân</span><code id="ltLink"></code><button class="nut be" type="button" id="ltChep">Chép link</button></div>
+      <ul id="ltDs" class="lt-ds"></ul>
+    </div>
   </section>
 
   <section id="tab-led" hidden>
@@ -176,6 +187,6 @@
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
 <script src="doan.js?v=3"></script>
-<script src="chat.js?v=2"></script>
-<script src="quan-tri.js?v=26"></script>
+<script src="chat.js?v=3"></script>
+<script src="quan-tri.js?v=27"></script>
 </body></html>
