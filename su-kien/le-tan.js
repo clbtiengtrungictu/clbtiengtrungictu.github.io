@@ -81,23 +81,33 @@ async function dangNhapMa() {
     n.innerHTML = `<form class="the-chan lt-dn" role="dialog" aria-modal="true" aria-labelledby="ltT" novalidate>
       <h2 id="ltT">Đăng nhập lễ tân</h2>
       <p>Nhập mã 6 số ban tổ chức đã gửi cho bạn.</p>
-      <input id="ltMa" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••" aria-label="Mã đăng nhập">
+      <div class="lt-o" role="group" aria-label="Mã đăng nhập 6 số">${[0, 1, 2, 3, 4, 5].map(i => `<input inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Số thứ ${i + 1}"${i ? '' : ' autocomplete="one-time-code"'}>`).join('')}</div>
       <p class="lt-loi" id="ltLoi" role="alert">${e(baoTruoc)}</p>
       <button class="nut chinh" id="ltVao">Vào trang lễ tân</button>
-      <a class="lt-tk" href="../">Ban Chủ nhiệm: đăng nhập bằng tài khoản CLB</a>
     </form>`;
-    document.body.appendChild(n);
-    const o = n.querySelector('#ltMa'), loi = n.querySelector('#ltLoi'), nut = n.querySelector('#ltVao');
-    o.addEventListener('input', () => { o.value = o.value.replace(/\D/g, '').slice(0, 6); loi.textContent = ''; });
-    setTimeout(() => o.focus(), 50);
-    n.querySelector('form').addEventListener('submit', async ev => {
-      ev.preventDefault();
-      if (!/^\d{6}$/.test(o.value)) { loi.textContent = 'Mã gồm đúng 6 chữ số.'; o.focus(); return; }
-      nut.disabled = true; nut.textContent = 'Đang kiểm tra…';
-      const { data, error } = await sb.rpc('ck_lt_vao', { p_ma: o.value });
-      nut.disabled = false; nut.textContent = 'Vào trang lễ tân';
-      if (error || data?.loi) { loi.textContent = error ? (loiMang(error) ? 'Chưa có mạng, kiểm tra Wi-Fi hoặc 4G rồi thử lại.' : error.message) : data.loi; o.select(); return; }
-      ghiKho(K_LT, data); n.remove(); xong(data);
+    document.body.appendChild(n); document.body.classList.add('chua-dn');
+    const os = [...n.querySelectorAll('.lt-o input')], loi = n.querySelector('#ltLoi'), nut = n.querySelector('#ltVao'), form = n.querySelector('form');
+    const ma = () => os.map(x => x.value).join('');
+    const dien = (tu, chu) => { chu = chu.replace(/\D/g, ''); let i = tu; for (const c of chu) { if (i > 5) break; os[i++].value = c; } os[Math.min(i, 5)].focus(); if (ma().length === 6) form.requestSubmit(); };
+    os.forEach((x, i) => {
+      x.addEventListener('input', () => { const v = x.value.replace(/\D/g, ''); loi.textContent = ''; if (v.length > 1) { x.value = ''; dien(i, v); return; } x.value = v; if (v && i < 5) os[i + 1].focus(); if (ma().length === 6) form.requestSubmit(); });
+      x.addEventListener('keydown', ev => {
+        if (ev.key === 'Backspace' && !x.value && i) { os[i - 1].value = ''; os[i - 1].focus(); ev.preventDefault(); }
+        else if (ev.key === 'ArrowLeft' && i) os[i - 1].focus(); else if (ev.key === 'ArrowRight' && i < 5) os[i + 1].focus();
+      });
+      x.addEventListener('paste', ev => { ev.preventDefault(); dien(i, (ev.clipboardData || window.clipboardData).getData('text')); });
+      x.addEventListener('focus', () => x.select());
+    });
+    setTimeout(() => os[0].focus(), 50);
+    let dangKiem = false;
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault(); if (dangKiem) return;
+      if (!/^\d{6}$/.test(ma())) { loi.textContent = 'Mã gồm đúng 6 chữ số.'; os[Math.min(ma().length, 5)].focus(); return; }
+      dangKiem = true; nut.disabled = true; nut.textContent = 'Đang kiểm tra…';
+      const { data, error } = await sb.rpc('ck_lt_vao', { p_ma: ma() });
+      dangKiem = false; nut.disabled = false; nut.textContent = 'Vào trang lễ tân';
+      if (error || data?.loi) { loi.textContent = error ? (loiMang(error) ? 'Chưa có mạng, kiểm tra Wi-Fi hoặc 4G rồi thử lại.' : error.message) : data.loi; os.forEach(x => { x.value = ''; }); n.querySelector('.lt-o').classList.add('sai'); setTimeout(() => n.querySelector('.lt-o').classList.remove('sai'), 400); os[0].focus(); return; }
+      ghiKho(K_LT, data); n.remove(); document.body.classList.remove('chua-dn'); xong(data);
     });
   });
 }
