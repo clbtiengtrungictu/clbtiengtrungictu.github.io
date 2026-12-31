@@ -587,42 +587,50 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
       tim() { const r = CK_DOAN.daiGiaDinh(window.__DS || []); return r.length >= 2 ? [{ c: { chuNha: true }, i: -1 }, ...r.map(x => ({ c: {}, i: x.i }))] : []; },
       ve(ds) {
         const kh = ds.filter(x => !x.c.chuNha), N = kh.length;
-        // Xếp logo thành chữ "ICTU": nét chữ là đường vàng phát sáng (vẽ dần ra), logo xếp đều dọc theo các nét.
-        // Logo CLB Tiếng Trung đứng ở đỉnh chữ T, to hơn, có hào quang.
-        const H = 440, GAP = 0.22, RONG = [0.5, 0.76, 0.8, 0.76], TONG = (RONG.reduce((x, y) => x + y) + GAP * 3) * H;
-        const X0 = 960 - TONG / 2, Y0 = 572 - H / 2, cung = (cx, cy, rx, ry, a0, a1) => { const r = []; for (let k = 0; k <= 48; k++) { const g = (a0 + (a1 - a0) * k / 48) * Math.PI / 180; r.push([cx + rx * Math.cos(g), cy + ry * Math.sin(g)]); } return r; };
-        const CHU = [
-          [[[0.5, 0], [0.5, 1]], [[0, 0], [1, 0]], [[0, 1], [1, 1]]],
-          [cung(0.56, 0.5, 0.5, 0.5, -45, -315)],
-          [[[0.5, 0], [0.5, 1]], [[0.5, 0], [0, 0]], [[0.5, 0], [1, 0]]],
-          [[[0, 0], [0, 0.55]].concat(cung(0.5, 0.55, 0.5, 0.45, 180, 0).slice(1), [[1, 0]])],
+        // Xếp logo thành chữ "ICTU" theo mẫu: I 3 logo, C 6, T 3 ngang + 3 thân, U 7 (đủ 19 CLB).
+        // Đỉnh chữ T: logo Trường | logo CLB Tiếng Trung (to hơn, có hào quang) | logo Hội Sinh viên.
+        // Nhiều/ít CLB hơn thì thêm/bớt logo ở chữ C, U trước; nhiều hẳn thì cả chữ to theo.
+        const dem = k => ({ I: k, C: 2 * k, than: k, U: 2 * k + 1, ngang: 2 * Math.round(k / 3) + 1 });
+        const soCho = c => c.I + c.C + c.than + c.U + c.ngang - 3;
+        let k = 3; while (soCho(dem(k + 1)) <= N) k++;
+        const c = dem(k); let du = N - soCho(c), lan = 0;
+        const THEM = ['C', 'U', 'C', 'U', 'I', 'than'], MIN = { C: 3, U: 4, I: 2, than: 2 };
+        while (du > 0) { c[THEM[lan++ % 6]]++; du--; }
+        lan = 0; while (du < 0 && lan < 60) { const t = THEM[lan++ % 6]; if (c[t] > MIN[t]) { c[t]--; du++; } }
+        const g = k / 3, cung = (cx, cy, rx, ry, a0, a1) => { const r = []; for (let j = 0; j <= 60; j++) { const t = (a0 + (a1 - a0) * j / 60) * Math.PI / 180; r.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); } return r; };
+        // Toạ độ theo "bước" (khoảng cách 2 logo), mẫu gốc cao 3 bước, rộng 13 bước
+        const NET = [
+          { d: [[0, 0], [0, 3]], n: c.I },
+          { d: cung(3.51, 1.5, 1.27, 1.52, -55, -305), n: c.C },
+          { d: [[6.33, 0], [8.55, 0]], n: c.ngang, ngang: true },
+          { d: [[7.44, 0], [7.44, 3]], n: c.than, than: true },
+          { d: [[10.67, 0], [10.67, 1.6]].concat(cung(11.83, 1.6, 1.16, 1.4, 180, 0).slice(1), [[12.99, 0]]), n: c.U },
         ];
-        const NET = []; let x = X0;
-        CHU.forEach((c, k) => { const w = RONG[k] * H; c.forEach(d => NET.push(d.map(([u, v]) => [x + u * w, Y0 + v * H]))); x += w + GAP * H; });
-        const DINH_T = NET[4][0], CAT = [4, 5, 6], CHI_NET = [1, 2];   // 3 nét chữ T xuất phát từ đỉnh: chừa chỗ cho logo CLB Tiếng Trung; 2 nét ngang chữ I chỉ là đường vàng
-        const DAI = NET.map(d => { const L = [0]; for (let m = 1; m < d.length; m++) L.push(L[m - 1] + Math.hypot(d[m][0] - d[m - 1][0], d[m][1] - d[m - 1][1])); return L; });
-        const tai = (k, t) => { const d = NET[k], L = DAI[k]; let m = 1; while (m < d.length - 1 && L[m] < t) m++; const u = (t - L[m - 1]) / ((L[m] - L[m - 1]) || 1); return [d[m - 1][0] + (d[m][0] - d[m - 1][0]) * u, d[m - 1][1] + (d[m][1] - d[m - 1][1]) * u]; };
-        let co = 112, S = 230, R = 0, TONG_L = 0;
-        for (let lap = 0; lap < 6; lap++) {
-          S = Math.round(Math.min(230, co * 2.1)); R = S / 2 + co * 0.6;
-          TONG_L = DAI.reduce((t, L, k) => t + (CHI_NET.includes(k) ? 0 : Math.max(0, L[L.length - 1] - (CAT.includes(k) ? R : 0))), 0);
-          co = Math.round(Math.max(34, Math.min(112, TONG_L / Math.max(1, N) * 0.86)));
-        }
-        // Chia số logo cho từng nét theo chiều dài (phần dư chia cho nét dài nhất)
-        const dl = DAI.map((L, k) => { const l = CHI_NET.includes(k) ? 0 : Math.max(0, L[L.length - 1] - (CAT.includes(k) ? R : 0)); return l < co * 0.9 ? 0 : l; });
-        TONG_L = dl.reduce((x, y) => x + y, 0) || 1;
-        const so = dl.map(l => Math.floor(l / TONG_L * N)); let du = N - so.reduce((x, y) => x + y, 0);
-        dl.map((l, k) => [l / TONG_L * N - so[k], k]).sort((p, q) => q[0] - p[0]).slice(0, du).forEach(([, k]) => so[k]++);
-        const diemCo = [];
-        NET.forEach((d, k) => { const bd = CAT.includes(k) ? R : 0; for (let j = 0; j < so[k]; j++) diemCo.push(tai(k, bd + dl[k] * (j + 0.5) / so[k])); });
-        const duong = NET.map((d, k) => '<path pathLength="1" style="animation-delay:' + (1.1 + k * 0.12).toFixed(2) + 's" d="M' + d.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + '"/>').join('');
-        const vong = diemCo.map((p, j) => {
-          const k = (window.__DS || [])[kh[j].i] || {};
-          const ten = String(k.ten || '').replace(/^\s*(CLB|Câu lạc bộ)\s*/i, '');
-          const ruot = k.logo ? '<img src="' + e(k.logo) + '" alt="">' : '<span>' + e(ten) + '</span>';
-          return '<div class="dg-o" style="--n:' + j + ';left:' + (p[0] - co / 2).toFixed(0) + 'px;top:' + (p[1] - co / 2).toFixed(0) + 'px;width:' + co + 'px;height:' + co + 'px;background:' + e(k.logo_nen || '#fff') + '">' + ruot + '</div>'; }).join('');
-        const net = '<style>#lucDai .dg-net{position:absolute;inset:0;width:1920px;height:1080px;overflow:visible}#lucDai .dg-net path{fill:none;stroke:url(#dgVang);stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 10px rgba(255,200,90,.85))}#lucDai.hien .dg-net path{animation:dg-ve .9s cubic-bezier(.4,0,.2,1) forwards}@keyframes dg-ve{to{stroke-dashoffset:0}}</style>' +
-          '<svg class="dg-net" viewBox="0 0 1920 1080" aria-hidden="true"><defs><linearGradient id="dgVang" gradientUnits="userSpaceOnUse" x1="0" y1="' + Y0 + '" x2="0" y2="' + (Y0 + H) + '"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f0b43c"/><stop offset="1" stop-color="#c98a22"/></linearGradient></defs>' + duong + '</svg>';
+        const tl = Math.min(1680 / (13 * g + 0.9), 580 / (3 * g + 0.9)), X0 = 960 - 13 * g * tl / 2, Y0 = 575 - 3 * g * tl / 2;
+        NET.forEach(o => { o.d = o.d.map(([u, v]) => [X0 + u * g * tl, Y0 + v * g * tl]); const L = [0]; for (let m = 1; m < o.d.length; m++) L.push(L[m - 1] + Math.hypot(o.d[m][0] - o.d[m - 1][0], o.d[m][1] - o.d[m - 1][1])); o.L = L; });
+        const tai = (o, t) => { const d = o.d, L = o.L; let m = 1; while (m < d.length - 1 && L[m] < t) m++; const u = (t - L[m - 1]) / ((L[m] - L[m - 1]) || 1); return [d[m - 1][0] + (d[m][0] - d[m - 1][0]) * u, d[m - 1][1] + (d[m][1] - d[m - 1][1]) * u]; };
+        const DINH_T = NET[2].d[0].map((v, j) => (v + NET[2].d[1][j]) / 2);
+        const cho = [];   // các chỗ đặt logo, theo thứ tự viết chữ
+        NET.forEach(o => { const T = o.L[o.L.length - 1];
+          if (o.than) { const bd = Math.min(T * 0.38, 1.08 * tl); for (let j = 1; j <= o.n; j++) cho.push({ p: tai(o, bd + (T - bd) * (j - 1) / Math.max(1, o.n - 1)) }); return; }
+          for (let j = 0; j < o.n; j++) { const p = tai(o, o.n > 1 ? T * j / (o.n - 1) : T / 2);
+            if (o.ngang) { const giua = (o.n - 1) / 2; cho.push({ p, loai: j === giua ? 'icc' : j === giua - 1 ? 'truong' : j === giua + 1 ? 'hsv' : '' }); } else cho.push({ p }); } });
+        let kc = 1e9; cho.forEach((x, i) => cho.forEach((y, j) => { if (j > i && x.loai !== 'icc' && y.loai !== 'icc') kc = Math.min(kc, Math.hypot(x.p[0] - y.p[0], x.p[1] - y.p[1])); }));
+        const co = Math.round(Math.max(34, Math.min(118, kc * 0.86, g * tl * 0.86))), S = Math.round(co * 1.2);
+        const duong = NET.map((o, j) => '<path pathLength="1" style="animation-delay:' + (1.1 + j * 0.15).toFixed(2) + 's" d="M' + o.d.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + '"/>').join('');
+        let n = 0;
+        const o = (p, j, bg, ruot) => '<div class="dg-o" style="--n:' + j + ';left:' + (p[0] - co / 2).toFixed(0) + 'px;top:' + (p[1] - co / 2).toFixed(0) + 'px;width:' + co + 'px;height:' + co + 'px;background:' + bg + '">' + ruot + '</div>';
+        const vong = cho.map((x, j) => {
+          if (x.loai === 'icc') return '';
+          if (x.loai === 'truong') return o(x.p, j, '#fff', '<img src="anh/logo-truong.jpg?v=1" alt="Trường ĐH CNTT&amp;TT">');
+          if (x.loai === 'hsv') return o(x.p, j, '#fff', '<img src="anh/logo-hoi.png?v=1" alt="Hội Sinh viên">');
+          if (n >= N) return '';
+          const kk = (window.__DS || [])[kh[n++].i] || {};
+          const ten = String(kk.ten || '').replace(/^\s*(CLB|Câu lạc bộ)\s*/i, '');
+          return o(x.p, j, e(kk.logo_nen || '#fff'), kk.logo ? '<img src="' + e(kk.logo) + '" alt="">' : '<span>' + e(ten) + '</span>'); }).join('');
+        const Y0n = Y0, Hn = 3 * g * tl;
+        const net = '<style>#lucDai .dg-net{position:absolute;inset:0;width:1920px;height:1080px;overflow:visible}#lucDai .dg-net path{fill:none;stroke:url(#dgVang);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 10px rgba(255,200,90,.85))}#lucDai.hien .dg-net path{animation:dg-ve .9s cubic-bezier(.4,0,.2,1) forwards}@keyframes dg-ve{to{stroke-dashoffset:0}}</style>' +
+          '<svg class="dg-net" viewBox="0 0 1920 1080" aria-hidden="true"><defs><linearGradient id="dgVang" gradientUnits="userSpaceOnUse" x1="0" y1="' + Y0n + '" x2="0" y2="' + (Y0n + Hn) + '"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f0b43c"/><stop offset="1" stop-color="#c98a22"/></linearGradient></defs>' + duong + '</svg>';
         return '<div class="dg-zh">ICTU 社团大家庭 · 欢聚一堂</div><div class="dg-tt">ĐẠI GIA ĐÌNH CÁC CLB ICTU</div>' +
           net + '<div class="dg-vong" style="--tong:' + N + '">' + vong + '</div>' +
           '<div class="dg-giua" style="left:' + DINH_T[0].toFixed(0) + 'px;top:' + DINH_T[1].toFixed(0) + 'px"><div class="dg-hao" style="left:' + -S + 'px;top:' + -S + 'px;width:' + 2 * S + 'px;height:' + 2 * S + 'px"></div><div class="dg-tron" style="left:' + -S / 2 + 'px;top:' + -S / 2 + 'px;width:' + S + 'px;height:' + S + 'px;border-width:' + Math.max(3, Math.round(S / 45)) + 'px"><img src="' + LOGO_CHU_NHA + '" alt=""></div></div>' +
