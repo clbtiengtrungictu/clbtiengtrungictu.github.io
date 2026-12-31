@@ -632,7 +632,7 @@ addEventListener('mousemove', () => { document.body.classList.remove('an-chuot')
         const net = '<style>#lucDai .dg-net{position:absolute;inset:0;width:1920px;height:1080px;overflow:visible}#lucDai .dg-net path{fill:none;stroke:url(#dgVang);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 10px rgba(255,200,90,.85))}#lucDai.hien .dg-net path{animation:dg-ve .9s cubic-bezier(.4,0,.2,1) forwards}@keyframes dg-ve{to{stroke-dashoffset:0}}</style>' +
           '<svg class="dg-net" viewBox="0 0 1920 1080" aria-hidden="true"><defs><linearGradient id="dgVang" gradientUnits="userSpaceOnUse" x1="0" y1="' + Y0n + '" x2="0" y2="' + (Y0n + Hn) + '"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f0b43c"/><stop offset="1" stop-color="#c98a22"/></linearGradient></defs>' + duong + '</svg>';
         return '<div class="dg-zh">ICTU 社团大家庭 · 欢聚一堂</div><div class="dg-tt">ĐẠI GIA ĐÌNH CÁC CLB ICTU</div>' +
-          net + '<div class="dg-vong" style="--tong:' + N + '">' + vong + '</div>' +
+          '<div class="dg-vong" style="--tong:' + N + '">' + vong + '</div>' +
           '<div class="dg-giua" style="left:' + DINH_T[0].toFixed(0) + 'px;top:' + DINH_T[1].toFixed(0) + 'px"><div class="dg-hao" style="left:' + -S + 'px;top:' + -S + 'px;width:' + 2 * S + 'px;height:' + 2 * S + 'px"></div><div class="dg-tron" style="left:' + -S / 2 + 'px;top:' + -S / 2 + 'px;width:' + S + 'px;height:' + S + 'px;border-width:' + Math.max(3, Math.round(S / 45)) + 'px"><img src="' + LOGO_CHU_NHA + '" alt=""></div></div>' +
           '<div class="dg-co">ĐÃ CÓ MẶT</div>';
       } },
