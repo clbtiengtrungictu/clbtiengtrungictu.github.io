@@ -161,12 +161,18 @@ grant select on public.ck_cai_dat to anon, authenticated;
 grant update (nen, hien_ds, chay_dv, giay, vip_hieu_ung, dem_bat, bat_dau, am, tam_dung, nhac, nhac_bat, am_luong, tu_giam, nhac_khach_bat, am_luong_khach, hieu_ung_am, dau_1, dau_2, logo_1, logo_2, logo_3, ct_1_vi, ct_2_vi, ct_3_vi, ct_1_zh, ct_2_zh, ct_3_zh, khau_hieu, ngon_ngu, tu_doi, doi_giay, logo_them, tai_tro_trai, tai_tro_phai, tieu_de_trai, tieu_de_phai, nhac_ld, nhac_ld_tu, ld_giay, nhac_dg, nhac_dg_tu, dg_giay, nhac_ds, nhac_dem, nhac_dem_tu) on public.ck_cai_dat to authenticated;
 grant select (id, khach_id, loai, luc) on public.ck_luot to anon, authenticated;
 
+-- Phân vai: Chủ nhiệm, Phó Chủ nhiệm quản trị sự kiện; Ủy viên (lễ tân) chỉ check-in, hoàn tác, chào lại và nhắn tin
+create or replace function public.ck_quan_tri() returns boolean language sql stable security definer set search_path = '' as $$
+  select public.co_quyen('su_kien') and coalesce(public.vai_tro_toi() in ('chu_nhiem', 'pho'), false) $$;
+revoke all on function public.ck_quan_tri() from public, anon;
+grant execute on function public.ck_quan_tri() to authenticated;
+
 drop policy if exists doc on public.ck_khach; create policy doc on public.ck_khach for select to anon, authenticated using (true);
-drop policy if exists them on public.ck_khach; create policy them on public.ck_khach for insert to authenticated with check ((select public.co_quyen('su_kien')));
-drop policy if exists sua on public.ck_khach; create policy sua on public.ck_khach for update to authenticated using ((select public.co_quyen('su_kien'))) with check ((select public.co_quyen('su_kien')));
-drop policy if exists xoa on public.ck_khach; create policy xoa on public.ck_khach for delete to authenticated using ((select public.co_quyen('su_kien')));
+drop policy if exists them on public.ck_khach; create policy them on public.ck_khach for insert to authenticated with check ((select public.ck_quan_tri()));
+drop policy if exists sua on public.ck_khach; create policy sua on public.ck_khach for update to authenticated using ((select public.ck_quan_tri())) with check ((select public.ck_quan_tri()));
+drop policy if exists xoa on public.ck_khach; create policy xoa on public.ck_khach for delete to authenticated using ((select public.ck_quan_tri()));
 drop policy if exists doc on public.ck_cai_dat; create policy doc on public.ck_cai_dat for select to anon, authenticated using (true);
-drop policy if exists sua on public.ck_cai_dat; create policy sua on public.ck_cai_dat for update to authenticated using ((select public.co_quyen('su_kien'))) with check ((select public.co_quyen('su_kien')));
+drop policy if exists sua on public.ck_cai_dat; create policy sua on public.ck_cai_dat for update to authenticated using ((select public.ck_quan_tri())) with check ((select public.ck_quan_tri()));
 drop policy if exists doc on public.ck_luot; create policy doc on public.ck_luot for select to anon, authenticated using (luc > now() - interval '2 days');
 
 create or replace function public.tg_ck_cap_nhat() returns trigger language plpgsql set search_path = '' as $$
@@ -205,6 +211,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if not public.co_quyen('su_kien') then raise exception 'Tài khoản chưa có quyền'; end if;
   if p_loai not in ('chao_lai','bo_qua','hien_ten','hien_ds','len_dau','bo_hang','thu_ld','thu_dg') then raise exception 'Lệnh không hợp lệ'; end if;
+  if p_loai <> 'chao_lai' and not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm điều khiển được màn LED'; end if;
   if p_loai in ('chao_lai','len_dau','bo_hang') and not exists (select 1 from public.ck_khach where id = p_id and den_luc is not null) then raise exception 'Khách chưa check-in'; end if;
   insert into public.ck_luot (khach_id, loai) values (case when p_loai in ('chao_lai','len_dau','bo_hang') then p_id end, p_loai);
 end $$;
@@ -224,7 +231,7 @@ create or replace function public.ck_dat_lai() returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
-  if not public.co_quyen('su_kien') then raise exception 'Tài khoản chưa có quyền'; end if;
+  if not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm được đặt lại'; end if;
   update public.ck_khach set den_luc = null, den_boi = null where den_luc is not null; get diagnostics n = row_count;
   delete from public.ck_luot where true;
   return n;
@@ -251,7 +258,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
   on conflict (id) do update set public = true, file_size_limit = 15000000, allowed_mime_types = array['image/jpeg','image/png','image/webp','audio/mpeg','audio/mp3','audio/mp4','audio/x-m4a','audio/m4a','audio/aac','audio/ogg'];
 drop policy if exists su_kien_them on storage.objects;
 create policy su_kien_them on storage.objects for insert to authenticated
-  with check (bucket_id = 'su-kien' and name ~ '^[0-9a-f-]{36}\.(jpg|png|webp|mp3|m4a|ogg)$' and (select public.co_quyen('su_kien')));
+  with check (bucket_id = 'su-kien' and name ~ '^[0-9a-f-]{36}\.(jpg|png|webp|mp3|m4a|ogg)$' and (select public.ck_quan_tri()));
 
 -- Danh sách điền trước (chỉ thêm khi bảng đang trống)
 insert into public.ck_khach (ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen)
@@ -333,7 +340,7 @@ create or replace function public.ck_chat_xoa() returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
-  if not public.co_quyen('su_kien') then raise exception 'Tài khoản chưa có quyền'; end if;
+  if not public.ck_quan_tri() then raise exception 'Chỉ Chủ nhiệm, Phó Chủ nhiệm được xóa tin nhắn'; end if;
   delete from public.ck_chat where true; get diagnostics n = row_count;
   return n;
 end $$;

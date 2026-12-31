@@ -738,6 +738,9 @@ async function taiHet() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { document.body.innerHTML = '<div class="ngoai"><h1>Cần đăng nhập</h1><p>Mở trang quản trị CLB, đăng nhập bằng tài khoản Ban Chủ nhiệm, rồi quay lại trang này.</p><a class="nut chinh" href="../">Mở trang quản trị</a></div>'; return; }
     const ok = kq(await sb.rpc('co_quyen', { k: 'su_kien' }));
+    // Ủy viên (lễ tân) chỉ dùng trang lễ tân: tự chuyển sang trang lễ tân
+    const qt = await sb.rpc('ck_quan_tri');
+    if (ok && !qt.error && qt.data === false) { location.replace('le-tan.html'); return; }
     if (!ok) { document.body.innerHTML = '<div class="ngoai"><h1>Tài khoản chưa có quyền</h1><p>Tài khoản này chưa được giao quyền "Sự kiện". Nhờ Chủ nhiệm bật quyền trong mục phân quyền, rồi tải lại trang.</p><a class="nut" href="../">Về trang quản trị</a></div>'; return; }
     await taiHet();
   } catch (x) { document.body.innerHTML = `<div class="ngoai"><h1>Chưa mở được trang</h1><p>${e(loiVN(x))}</p><a class="nut" href="">Tải lại</a></div>`; return; }
