@@ -214,12 +214,15 @@ function bao(chu, loi, nut, fn) {
   } catch (x) { ngoai(`<h1>Chưa mở được trang</h1><p>${e(x.message)}</p><button class="nut" id="tl">Tải lại</button>`); document.getElementById('tl').onclick = () => location.reload(); return; }
 
   apHang(); ve(); veMang();
+  // Khung chat ghim bên phải nằm ngay dưới thanh tiêu đề, dù thanh cao bao nhiêu
+  const doCao = () => document.documentElement.style.setProperty('--dau-cao', document.querySelector('.dau').offsetHeight + 'px');
+  addEventListener('resize', doCao); setTimeout(doCao, 0);
   if (lt) {
     const t = document.querySelector('.tieu');
     const b = document.createElement('button'); b.className = 'ra-lt'; b.type = 'button';
     b.innerHTML = `Lễ tân: <b>${e(lt.ten)}</b> · Đăng xuất`;
     b.onclick = async () => { if (!await xacNhan({ tieuDe: 'Đăng xuất khỏi trang lễ tân?', noiDung: 'Lần sau vào lại cần nhập mã đăng nhập.', nut: 'Đăng xuất' })) return; sb.rpc('ck_lt_ra', { p_phien: lt.phien }).then(() => dangXuat(), () => dangXuat()); };
-    t.appendChild(b);
+    t.querySelector('span').appendChild(b);
     // 30 giây kiểm tra mã một lần: bị đổi mã hoặc xóa thì đăng xuất ngay
     setInterval(async () => { if (!navigator.onLine) return; const { error } = await sb.rpc('ck_lt_ai', { p_phien: lt.phien }); if (error && hetPhien(error)) dangXuat('Mã đăng nhập đã bị đổi hoặc thu hồi. Nhập mã mới để tiếp tục.'); }, 30000);
   }
