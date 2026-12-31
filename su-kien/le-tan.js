@@ -155,6 +155,16 @@ function bao(chu, loi, nut, fn) {
   } catch (x) { ngoai(`<h1>Chưa mở được trang</h1><p>${e(x.message)}</p><button class="nut" id="tl">Tải lại</button>`); document.getElementById('tl').onclick = () => location.reload(); return; }
 
   apHang(); ve(); veMang();
+  // Live chat với quản trị (thay bộ đàm)
+  if (window.CK_CHAT) {
+    const rong = matchMedia('(min-width:1100px)'), dock = $('chatDock');
+    const chat = CK_CHAT.gan({ sb, trang: 'le_tan', vung: dock,
+      nhanh: ['Đã nhận', 'Khách VIP vừa tới', 'Cần thêm người ở bàn lễ tân', 'Không tìm thấy tên khách', 'Màn LED chưa chào'],
+      hien: () => rong.matches || dock.classList.contains('mo'), onDem: n => { $('chatDem').hidden = !n; $('chatDem').textContent = n; } });
+    $('chatNut').onclick = () => { dock.classList.add('mo'); chat.daDoc(); };
+    chat.nutDong(() => dock.classList.remove('mo'));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && (rong.matches || dock.classList.contains('mo'))) chat.daDoc(); });
+  }
   $('o').addEventListener('input', ve);
   $('xoaTim').onclick = () => { $('o').value = ''; ve(); $('o').focus(); };
   document.querySelector('.loc').addEventListener('click', ev => { const b = ev.target.closest('[data-loc]'); if (!b) return; loc = b.dataset.loc; $('o').value = ''; ve(); });

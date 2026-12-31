@@ -117,3 +117,18 @@ main{max-width:none;padding:18px max(16px,2vw) 120px}
 @media (max-width:560px){
   .ds .tt-o.cho{display:inline-flex;grid-column:1;grid-row:2;justify-self:start;font-size:13px}
 }
+
+/* Live chat: màn hình rộng thì ghim bên phải, điện thoại thì bấm nút "Chat" mở lên từ dưới */
+.chat-nut{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:12px 18px;background:var(--do);color:#fff6e2;font-weight:700;font-size:16px;box-shadow:0 6px 18px rgba(80,10,20,.35)}
+.chat-nut i{font-style:normal;min-width:22px;height:22px;border-radius:99px;background:#ffd77a;color:#5a0a14;font-size:13px;display:grid;place-items:center;padding:0 6px}
+.chat-dock{position:fixed;left:0;right:0;bottom:0;z-index:20;height:min(72vh,560px);padding:0 8px max(8px,env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;pointer-events:none}
+.chat-dock.mo{transform:none;pointer-events:auto}
+.chat-dock .ct{box-shadow:0 -8px 30px rgba(40,10,10,.25);border-radius:18px 18px 16px 16px}
+@media (min-width:1100px){
+  main{padding-right:376px}
+  .chat-dock{left:auto;right:16px;top:92px;bottom:auto;width:344px;height:min(560px,calc(100vh - 108px));padding:0;transform:none;pointer-events:auto;z-index:4}
+  .chat-dock .ct{box-shadow:0 4px 16px rgba(60,20,10,.08);border-radius:16px}
+  .chat-dock .ct-dong{display:none !important}
+  .chat-nut{display:none}
+}
+@media (prefers-reduced-motion:reduce){.chat-dock{transition:none}}

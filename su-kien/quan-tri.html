@@ -7,7 +7,8 @@
 <title>Quản trị check-in · Kỷ niệm 3 năm CLB Tiếng Trung ICTU</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="le-tan.css?v=7">
-<link rel="stylesheet" href="quan-tri.css?v=17">
+<link rel="stylesheet" href="quan-tri.css?v=18">
+<link rel="stylesheet" href="chat.css?v=1">
 </head><body class="qt">
 <header class="dau">
   <div class="tieu">
@@ -21,7 +22,7 @@
   </nav>
 </header>
 <nav class="tab" role="tablist">
-  <button role="tab" data-tab="dk" class="chon">Điều khiển</button>
+  <button role="tab" data-tab="dk" class="chon">Điều khiển <i id="nChat" class="chat-dem" hidden></i></button>
   <button role="tab" data-tab="kh">Khách mời <i id="nKh">0</i></button>
   <button role="tab" data-tab="led">Màn LED</button>
 </nav>
@@ -45,10 +46,13 @@
         </div>
       </div>
     </div>
-    <div class="khoi">
-      <h2>Hàng chờ chào</h2>
-      <p class="goi-y">Khi nhiều khách check-in cùng lúc, màn LED chào lần lượt. Danh sách này lấy trực tiếp từ màn LED.</p>
-      <ol id="hang" class="hang"></ol>
+    <div class="luoi2">
+      <div class="khoi">
+        <h2>Hàng chờ chào</h2>
+        <p class="goi-y">Khi nhiều khách check-in cùng lúc, màn LED chào lần lượt. Danh sách này lấy trực tiếp từ màn LED.</p>
+        <ol id="hang" class="hang"></ol>
+      </div>
+      <div class="khoi khoi-chat" id="chatQT"></div>
     </div>
   </section>
 
@@ -172,5 +176,6 @@
 <script src="hop.js?v=1"></script>
 <script src="am-thanh.js?v=1"></script>
 <script src="doan.js?v=3"></script>
-<script src="quan-tri.js?v=24"></script>
+<script src="chat.js?v=1"></script>
+<script src="quan-tri.js?v=25"></script>
 </body></html>

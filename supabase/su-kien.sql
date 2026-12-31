@@ -295,3 +295,54 @@ select * from (values
   ('CLB An toàn thông tin','Đại biểu','Trường ĐH CNTT&TT','CLB An toàn thông tin','phai',36,'anh/attt.jpg','#ffffff')
 ) as v(ten, nhom, don_vi, ten_chay, vi_tri, thu_tu, logo, logo_nen)
 where not exists (select 1 from public.ck_khach);
+
+-- Live chat giữa lễ tân và quản trị (thay bộ đàm)
+create table if not exists public.ck_chat (
+  id bigint generated always as identity primary key,
+  luc timestamptz not null default now(),
+  uid uuid,
+  ten text not null default '',
+  trang text not null default 'le_tan',
+  noi_dung text not null
+);
+alter table public.ck_chat drop constraint if exists ck_chat_hop_le;
+alter table public.ck_chat add constraint ck_chat_hop_le check (char_length(noi_dung) between 1 and 500 and char_length(ten) <= 80 and trang in ('le_tan', 'quan_tri'));
+create index if not exists ck_chat_luc on public.ck_chat (luc desc);
+alter table public.ck_chat enable row level security;
+revoke all on public.ck_chat from anon, authenticated;
+grant select on public.ck_chat to authenticated;
+drop policy if exists doc on public.ck_chat; create policy doc on public.ck_chat for select to authenticated using ((select public.co_quyen('su_kien')));
+
+create or replace function public.ck_chat_gui(p_noi_dung text, p_trang text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare t text := btrim(coalesce(p_noi_dung, '')); n text; i bigint;
+begin
+  if not public.co_quyen('su_kien') then raise exception 'Tài khoản chưa có quyền'; end if;
+  if t = '' then raise exception 'Tin nhắn trống'; end if;
+  if char_length(t) > 500 then raise exception 'Tin nhắn dài quá 500 ký tự'; end if;
+  if (select count(*) from public.ck_chat where uid = auth.uid() and luc > now() - interval '1 minute') >= 30 then
+    raise exception 'Gửi nhanh quá, đợi một chút rồi gửi tiếp'; end if;
+  select left(b.ho_ten, 80) into n from public.bcn b where b.uid = auth.uid() limit 1;
+  n := coalesce(nullif(btrim(n), ''), split_part(coalesce(auth.jwt() ->> 'email', ''), '@', 1), 'Thành viên');
+  insert into public.ck_chat (uid, ten, trang, noi_dung)
+    values (auth.uid(), left(n, 80), case when p_trang = 'quan_tri' then 'quan_tri' else 'le_tan' end, t) returning id into i;
+  return i;
+end $$;
+
+create or replace function public.ck_chat_xoa() returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not public.co_quyen('su_kien') then raise exception 'Tài khoản chưa có quyền'; end if;
+  delete from public.ck_chat where true; get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.ck_chat_gui(text, text), public.ck_chat_xoa() from public, anon;
+grant execute on function public.ck_chat_gui(text, text), public.ck_chat_xoa() to authenticated;
+
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'ck_chat') then
+    alter publication supabase_realtime add table public.ck_chat; end if;
+end $$;
+notify pgrst, 'reload schema';

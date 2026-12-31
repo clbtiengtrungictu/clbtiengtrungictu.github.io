@@ -742,6 +742,14 @@ async function taiHet() {
     await taiHet();
   } catch (x) { document.body.innerHTML = `<div class="ngoai"><h1>Chưa mở được trang</h1><p>${e(loiVN(x))}</p><a class="nut" href="">Tải lại</a></div>`; return; }
   const h = (location.hash || '').slice(1); if (['kh', 'led'].includes(h)) document.querySelector(`[data-tab="${h}"]`).click();
+  // Live chat với lễ tân: tin mới khi đang ở tab khác thì hiện số đỏ trên tab "Điều khiển"
+  if (window.CK_CHAT) {
+    const chat = CK_CHAT.gan({ sb, trang: 'quan_tri', vung: $('chatQT'), coXoa: true,
+      nhanh: ['Đã nhận', 'Chuẩn bị đón khách VIP', 'Lễ tân ra cổng đón khách', 'Tạm dừng check-in', 'Tiếp tục check-in'],
+      hien: () => tab === 'dk', onDem: n => { $('nChat').hidden = !n; $('nChat').textContent = n; } });
+    document.querySelector('.tab').addEventListener('click', () => { if (tab === 'dk') chat.daDoc(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 'dk') chat.daDoc(); });
+  }
   sb.channel('ck-qt')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'ck_khach' }, p => {
       if (p.eventType === 'DELETE') ds = ds.filter(k => k.id !== p.old.id);

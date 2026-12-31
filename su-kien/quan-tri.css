@@ -227,3 +227,7 @@
 .ds-nhac label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 .ds-nhac input{width:88px;font:inherit;padding:6px 8px;border:2px solid var(--vien);border-radius:9px;text-align:center}
 .ds-nhac .nut-bai{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Live chat */
+.khoi-chat{padding:0;border:0;background:none;height:460px}
+.tab i.chat-dem{background:#d23a3a;color:#fff;font-weight:700}
